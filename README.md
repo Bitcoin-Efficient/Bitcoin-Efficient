@@ -1,3 +1,8 @@
+<p align="left">
+    <img src="https://raw.githubusercontent.com/Lonero-Team/Bitcoin-Efficient/master/Media/e%20logo.png" width="250" alt="cryptologo1">
+  </a>
+</p>
+
 Bitcoin Core integration/staging tree
 =====================================
 
