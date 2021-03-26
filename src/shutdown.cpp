@@ -8,7 +8,7 @@
 #include <logging.h>
 #include <util/tokenpipe.h>
 
-#include <config/bitcoin-config.h>
+#include <config/bitcoin-efficient-config.h>
 
 #include <assert.h>
 #include <atomic>

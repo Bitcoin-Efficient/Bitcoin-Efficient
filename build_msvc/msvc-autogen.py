@@ -12,15 +12,15 @@ SOURCE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'src'
 DEFAULT_PLATFORM_TOOLSET = R'v141'
 
 libs = [
-    'libbitcoin_cli',
-    'libbitcoin_common',
-    'libbitcoin_crypto',
-    'libbitcoin_server',
-    'libbitcoin_util',
-    'libbitcoin_wallet_tool',
-    'libbitcoin_wallet',
-    'libbitcoin_zmq',
-    'bench_bitcoin',
+    'libbitcoin-efficient_cli',
+    'libbitcoin-efficient_common',
+    'libbitcoin-efficient_crypto',
+    'libbitcoin-efficient_server',
+    'libbitcoin-efficient_util',
+    'libbitcoin-efficient_wallet_tool',
+    'libbitcoin-efficient_wallet',
+    'libbitcoin-efficient_zmq',
+    'bench_bitcoin-efficient',
     'libtest_util',
 ]
 
@@ -79,7 +79,7 @@ def main():
             with open(vcxproj_filename, 'w', encoding='utf-8') as vcxproj_file:
                 vcxproj_file.write(vcxproj_in_file.read().replace(
                     '@SOURCE_FILES@\n', content))
-    copyfile(os.path.join(SOURCE_DIR,'../build_msvc/bitcoin_config.h'), os.path.join(SOURCE_DIR, 'config/bitcoin-config.h'))
+    copyfile(os.path.join(SOURCE_DIR,'../build_msvc/bitcoin-efficient_config.h'), os.path.join(SOURCE_DIR, 'config/bitcoin-efficient-config.h'))
     copyfile(os.path.join(SOURCE_DIR,'../build_msvc/libsecp256k1_config.h'), os.path.join(SOURCE_DIR, 'secp256k1/src/libsecp256k1-config.h'))
 
 if __name__ == '__main__':

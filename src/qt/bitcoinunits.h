@@ -40,7 +40,7 @@ public:
      */
     enum Unit
     {
-        BTC,
+        BTCE,
         mBTC,
         uBTC,
         SAT

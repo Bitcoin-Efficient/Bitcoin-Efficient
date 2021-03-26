@@ -1,11 +1,11 @@
 Sample configuration files for:
 ```
-systemd: bitcoind.service
-Upstart: bitcoind.conf
-OpenRC:  bitcoind.openrc
-         bitcoind.openrcconf
-CentOS:  bitcoind.init
-macOS:   org.bitcoin.bitcoind.plist
+systemd: bitcoin-efficientd.service
+Upstart: bitcoin-efficientd.conf
+OpenRC:  bitcoin-efficientd.openrc
+         bitcoin-efficientd.openrcconf
+CentOS:  bitcoin-efficientd.init
+macOS:   org.bitcoin-efficient.bitcoin-efficientd.plist
 ```
 have been made available to assist packagers in creating node packages here.
 

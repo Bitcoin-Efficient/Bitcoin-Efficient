@@ -10,12 +10,12 @@ BUILDDIR=${BUILDDIR:-$TOPDIR}
 BINDIR=${BINDIR:-$BUILDDIR/src}
 MANDIR=${MANDIR:-$TOPDIR/doc/man}
 
-BITCOIND=${BITCOIND:-$BINDIR/bitcoind}
-BITCOINCLI=${BITCOINCLI:-$BINDIR/bitcoin-cli}
-BITCOINTX=${BITCOINTX:-$BINDIR/bitcoin-tx}
-WALLET_TOOL=${WALLET_TOOL:-$BINDIR/bitcoin-wallet}
-BITCOINUTIL=${BITCOINQT:-$BINDIR/bitcoin-util}
-BITCOINQT=${BITCOINQT:-$BINDIR/qt/bitcoin-qt}
+BITCOIND=${BITCOIND:-$BINDIR/bitcoin-efficientd}
+BITCOINCLI=${BITCOINCLI:-$BINDIR/bitcoin-efficient-cli}
+BITCOINTX=${BITCOINTX:-$BINDIR/bitcoin-efficient-tx}
+WALLET_TOOL=${WALLET_TOOL:-$BINDIR/bitcoin-efficient-wallet}
+BITCOINUTIL=${BITCOINQT:-$BINDIR/bitcoin-efficient-util}
+BITCOINQT=${BITCOINQT:-$BINDIR/qt/bitcoin-efficient-qt}
 
 [ ! -x $BITCOIND ] && echo "$BITCOIND not found or not executable." && exit 1
 
@@ -39,8 +39,8 @@ fi
 read -r -a BTCVER <<< "$($BITCOINCLI --version | head -n1 | awk -F'[ -]' '{ print $6, $7 }')"
 
 # Create a footer file with copyright content.
-# This gets autodetected fine for bitcoind if --version-string is not set,
-# but has different outcomes for bitcoin-qt and bitcoin-cli.
+# This gets autodetected fine for bitcoin-efficientd if --version-string is not set,
+# but has different outcomes for bitcoin-efficient-qt and bitcoin-efficient-cli.
 echo "[COPYRIGHT]" > footer.h2m
 $BITCOIND --version | sed -n '1!p' >> footer.h2m
 

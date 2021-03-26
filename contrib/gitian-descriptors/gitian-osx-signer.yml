@@ -1,5 +1,5 @@
 ---
-name: "bitcoin-dmg-signer"
+name: "bitcoin-efficient-dmg-signer"
 distro: "ubuntu"
 suites:
 - "focal"
@@ -10,13 +10,13 @@ packages:
 - "xorriso"
 - "python3-pip"
 remotes:
-- "url": "https://github.com/bitcoin-core/bitcoin-detached-sigs.git"
+- "url": "https://github.com/bitcoin-efficient-core/bitcoin-efficient-detached-sigs.git"
   "dir": "signature"
 - "url": "https://github.com/achow101/signapple.git"
   "dir": "signapple"
   "commit": "c7e73aa27a7615ac9506559173f787e2906b25eb"
 files:
-- "bitcoin-osx-unsigned.tar.gz"
+- "bitcoin-efficient-osx-unsigned.tar.gz"
 script: |
   set -e -o pipefail
 
@@ -42,9 +42,9 @@ script: |
   export PATH="$HOME/.local/bin":$PATH
   cd ..
 
-  UNSIGNED_TARBALL=bitcoin-osx-unsigned.tar.gz
+  UNSIGNED_TARBALL=bitcoin-efficient-osx-unsigned.tar.gz
   UNSIGNED_APP=dist/Bitcoin-Qt.app
-  SIGNED=bitcoin-osx-signed.dmg
+  SIGNED=bitcoin-efficient-osx-signed.dmg
 
   tar -xf ${UNSIGNED_TARBALL}
   OSX_VOLNAME="$(cat osx_volname)"
