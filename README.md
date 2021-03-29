@@ -13,6 +13,11 @@ What is Bitcoin Efficient?
 
 License
 -------
+Copyright (c) 2021-Current The Bitcoin Efficient Developers \
+Copyright (c) 2009-2021 The Bitcoin Core developers **(Since this is a hardfork)** \
+Copyright (c) 2009-2021 Bitcoin Developers **(Since this is a hardfork)** \
+The orginal license for Bitcoin Core was [MIT](https://github.com/bitcoin/bitcoin/blob/master/COPYING). \
+Bitcoin Efficient is licensed under [MIT](https://opensource.org/licenses/MIT) | [zlib](https://www.zlib.net/zlib_license.html) | [OPNL-2](https://github.com/StarkDrones/OPNL/blob/main/Version%202/LICENSE.md) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). 
 
 Regarding Progress
 --------------------
