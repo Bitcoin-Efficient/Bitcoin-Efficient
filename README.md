@@ -8,6 +8,15 @@ Welcome to Bitcoin Efficient!
 
 **Bitcoin Efficient** is a hard fork implementation of Bitcoin inspired by [this proposal](https://github.com/Mentors4EDU/bip-amkn-posthyb/blob/main/bip-draft.mediawiki), that focuses on limitations regarding mining and scalability.
 
+What is Bitcoin Efficient?
+----------------------------
+
+License
+-------
+
+Regarding Progress
+--------------------
+
 ---
 
 Bitcoin Core integration/staging tree
