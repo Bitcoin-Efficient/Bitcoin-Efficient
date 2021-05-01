@@ -10,6 +10,7 @@ Welcome to Bitcoin Efficient!
 
 What is Bitcoin Efficient?
 ----------------------------
+[Bitcoin Efficient](https://lonero.org/pocp.html) is a Proof of Computation **(PoCP)** hard fork of Bitcoin that aims to implement upgrades in relation to speed, scalability, environmental-friendliness, network efficiency and even security.
 
 License
 -------
