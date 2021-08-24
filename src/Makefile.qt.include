@@ -4,7 +4,7 @@
 
 bin_PROGRAMS += qt/bitcoin-efficient-qt
 
-if BUILD_BITCOIN_GUI
+if BUILD_BITCOIN_EFFICIENT_GUI
   bin_PROGRAMS += bitcoin-efficient-gui
 endif
 
