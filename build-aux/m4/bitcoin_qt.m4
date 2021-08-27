@@ -34,7 +34,7 @@ dnl Inputs: $3: Look for $2 here before $PATH
 dnl Inputs: $4: If "yes", don't fail if $2 is not found.
 dnl Output: $1 is set to the path of $2 if found. $2 are searched in order.
 AC_DEFUN([BITCOIN_EFFICIENT_QT_PATH_PROGS],[
-  BITCOIN_QT_CHECK([
+  BITCOIN_EFFICIENT_QT_CHECK([
     if test "x$3" != x; then
       AC_PATH_PROGS($1,$2,,$3)
     else
@@ -50,7 +50,7 @@ dnl Initialize qt input.
 dnl This must be called before any other BITCOIN_EFFICIENT_QT* macros to ensure that
 dnl input variables are set correctly.
 dnl CAUTION: Do not use this inside of a conditional.
-AC_DEFUN([BITCOIN_QT_INIT],[
+AC_DEFUN([BITCOIN_EFFICIENT_QT_INIT],[
   dnl enable qt support
   AC_ARG_WITH([gui],
     [AS_HELP_STRING([--with-gui@<:@=no|qt5|auto@:>@],
@@ -97,23 +97,23 @@ AC_DEFUN([BITCOIN_QT_INIT],[
 
 dnl Find Qt libraries and includes.
 dnl
-dnl   BITCOIN_QT_CONFIGURE([MINIMUM-VERSION])
+dnl   BITCOIN_EFFICIENT_QT_CONFIGURE([MINIMUM-VERSION])
 dnl
-dnl Outputs: See _BITCOIN_QT_FIND_LIBS
+dnl Outputs: See _BITCOIN_EFFICIENT_QT_FIND_LIBS
 dnl Outputs: Sets variables for all qt-related tools.
 dnl Outputs: bitcoin-efficient_enable_qt, bitcoin-efficient_enable_qt_dbus, bitcoin-efficient_enable_qt_test
-AC_DEFUN([BITCOIN_QT_CONFIGURE],[
+AC_DEFUN([BITCOIN_EFFICIENT_QT_CONFIGURE],[
   qt_version=">= $1"
   qt_lib_prefix="Qt5"
-  BITCOIN_QT_CHECK([_BITCOIN_QT_FIND_LIBS])
+  BITCOIN_QT_CHECK([_BITCOIN_EFFICIENT_QT_FIND_LIBS])
 
   dnl This is ugly and complicated. Yuck. Works as follows:
   dnl For Qt5, we can check a header to find out whether Qt is build
   dnl statically. When Qt is built statically, some plugins must be linked into
   dnl the final binary as well.
-  dnl _BITCOIN_QT_CHECK_STATIC_PLUGIN does a quick link-check and appends the
+  dnl _BITCOIN_EFFICIENT_QT_CHECK_STATIC_PLUGIN does a quick link-check and appends the
   dnl results to QT_LIBS.
-  BITCOIN_QT_CHECK([
+  BITCOIN_EFFICIENT_QT_CHECK([
   TEMP_CPPFLAGS=$CPPFLAGS
   TEMP_CXXFLAGS=$CXXFLAGS
   CPPFLAGS="$QT_INCLUDES $CPPFLAGS"
