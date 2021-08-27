@@ -27,7 +27,7 @@ The interface is defined in the C header `bitcoin-efficientconsensus.h` located 
 - `bitcoin-efficientconsensus_error* err` - Will have the error/success code for the operation *(see below)*.
 
 ##### Script Flags
-- `bitcoin-efficientc onsensus_SCRIPT_FLAGS_VERIFY_NONE`
+- `bitcoin-efficient consensus_SCRIPT_FLAGS_VERIFY_NONE`
 - `bitcoin-efficient consensus_SCRIPT_FLAGS_VERIFY_P2SH` - Evaluate P2SH ([BIP16](https://github.com/bitcoin-efficient/bips/blob/master/bip-0016.mediawiki)) subscripts
 - `bitcoin-efficient consensus_SCRIPT_FLAGS_VERIFY_DERSIG` - Enforce strict DER ([BIP66](https://github.com/bitcoin-efficient/bips/blob/master/bip-0066.mediawiki)) compliance
 - `bitcoin-efficient consensus_SCRIPT_FLAGS_VERIFY_NULLDUMMY` - Enforce NULLDUMMY ([BIP147](https://github.com/bitcoin-efficient/bips/blob/master/bip-0147.mediawiki))
