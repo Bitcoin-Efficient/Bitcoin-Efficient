@@ -105,7 +105,7 @@ dnl Outputs: bitcoin-efficient_enable_qt, bitcoin-efficient_enable_qt_dbus, bitc
 AC_DEFUN([BITCOIN_EFFICIENT_QT_CONFIGURE],[
   qt_version=">= $1"
   qt_lib_prefix="Qt5"
-  BITCOIN_QT_CHECK([_BITCOIN_EFFICIENT_QT_FIND_LIBS])
+  BITCOIN_EFFICIENT_QT_CHECK([_BITCOIN_EFFICIENT_QT_FIND_LIBS])
 
   dnl This is ugly and complicated. Yuck. Works as follows:
   dnl For Qt5, we can check a header to find out whether Qt is build
@@ -118,9 +118,9 @@ AC_DEFUN([BITCOIN_EFFICIENT_QT_CONFIGURE],[
   TEMP_CXXFLAGS=$CXXFLAGS
   CPPFLAGS="$QT_INCLUDES $CPPFLAGS"
   CXXFLAGS="$PIC_FLAGS $CXXFLAGS"
-  _BITCOIN_QT_IS_STATIC
+  _BITCOIN_EFFICIENT_QT_IS_STATIC
   if test "x$bitcoin-efficient_cv_static_qt" = xyes; then
-    _BITCOIN_QT_CHECK_STATIC_LIBS
+    _BITCOIN_EFFICIENT_QT_CHECK_STATIC_LIBS
 
     if test "x$qt_plugin_path" != x; then
       if test -d "$qt_plugin_path/platforms"; then
