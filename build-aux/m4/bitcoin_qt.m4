@@ -4,7 +4,7 @@ dnl file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 dnl Helper for cases where a qt dependency is not met.
 dnl Output: If qt version is auto, set bitcoin-efficient_enable_qt to false. Else, exit.
-AC_DEFUN([BITCOIN_QT_FAIL],[
+AC_DEFUN([BITCOIN_EFFICIENT_QT_FAIL],[
   if test "x$bitcoin-efficient_qt_want_version" = xauto && test "x$bitcoin-efficient_qt_force" != xyes; then
     if test "x$bitcoin-efficient_enable_qt" != xno; then
       AC_MSG_WARN([$1; bitcoin-efficient-qt frontend will not be built])
@@ -16,7 +16,7 @@ AC_DEFUN([BITCOIN_QT_FAIL],[
   fi
 ])
 
-AC_DEFUN([BITCOIN_QT_CHECK],[
+AC_DEFUN([BITCOIN_EFFICIENT_QT_CHECK],[
   if test "x$bitcoin-efficient_enable_qt" != xno && test "x$bitcoin-efficient_qt_want_version" != xno; then
     true
     $1
@@ -47,7 +47,7 @@ AC_DEFUN([BITCOIN_QT_PATH_PROGS],[
 ])
 
 dnl Initialize qt input.
-dnl This must be called before any other BITCOIN_QT* macros to ensure that
+dnl This must be called before any other BITCOIN_EFFICIENT_QT* macros to ensure that
 dnl input variables are set correctly.
 dnl CAUTION: Do not use this inside of a conditional.
 AC_DEFUN([BITCOIN_QT_INIT],[
@@ -310,7 +310,7 @@ AC_DEFUN([_BITCOIN_QT_IS_STATIC],[
 
 dnl Internal. Check if the link-requirements for a static plugin are met.
 dnl
-dnl _BITCOIN_QT_CHECK_STATIC_PLUGIN(PLUGIN, LIBRARIES)
+dnl _BITCOIN_EFFICIENT_QT_CHECK_STATIC_PLUGIN(PLUGIN, LIBRARIES)
 dnl --------------------------------------------------
 dnl
 dnl Requires: INCLUDES and LIBS must be populated as necessary.
@@ -326,13 +326,13 @@ AC_DEFUN([_BITCOIN_QT_CHECK_STATIC_PLUGIN], [
       Q_IMPORT_PLUGIN($1)
     ]])],
     [AC_MSG_RESULT([yes]); QT_LIBS="$2${qt_lib_suffix} $QT_LIBS"],
-    [AC_MSG_RESULT([no]); BITCOIN_QT_FAIL([$1 not found.])])
+    [AC_MSG_RESULT([no]); BITCOIN_EFFICIENT_QT_FAIL([$1 not found.])])
   LIBS="$CHECK_STATIC_PLUGINS_TEMP_LIBS"
 ])
 
 dnl Internal. Check Qt static libs with PKG_CHECK_MODULES.
 dnl
-dnl _BITCOIN_QT_CHECK_STATIC_LIBS
+dnl _BITCOIN_EFFICIENT_QT_CHECK_STATIC_LIBS
 dnl -----------------------------
 dnl
 dnl Inputs: no inputs.
