@@ -1,15 +1,15 @@
-Bitcoin Core
+Bitcoin Efficient Core
 =============
 
 Setup
 ---------------------
-Bitcoin Core is the original Bitcoin client and it builds the backbone of the network. It downloads and, by default, stores the entire history of Bitcoin transactions, which requires a few hundred gigabytes of disk space. Depending on the speed of your computer and network connection, the synchronization process can take anywhere from a few hours to a day or more.
+Bitcoin Efficient Core is the original Bitcoin Efficient client and it builds the backbone of the network. It downloads and, by default, stores the entire history of Bitcoin Efficient transactions, which requires a few hundred gigabytes of disk space. Depending on the speed of your computer and network connection, the synchronization process can take anywhere from a few hours to a day or more.
 
-To download Bitcoin Core, visit [bitcoin-efficientcore.org](https://bitcoin-efficientcore.org/en/download/).
+To download Bitcoin Efficient Core, visit [lonero.org](https://lonero.org/pocp.html).
 
 Running
 ---------------------
-The following are some helpful notes on how to run Bitcoin Core on your native platform.
+The following are some helpful notes on how to run Bitcoin Efficient Core on your native platform.
 
 ### Unix
 
@@ -28,7 +28,7 @@ Drag Bitcoin Core to your applications folder, and then run Bitcoin Core.
 
 ### Need Help?
 
-* See the documentation at the [Bitcoin Wiki](https://en.bitcoin-efficient.it/wiki/Main_Page)
+* See the documentation at the [Bitcoin Efficient Wiki](https://en.bitcoin-efficient.it/wiki/Main_Page)
 for help and more information.
 * Ask for help on [#bitcoin-efficient](https://webchat.freenode.net/#bitcoin-efficient) on Freenode. If you don't have an IRC client, use [webchat here](https://webchat.freenode.net/#bitcoin-efficient).
 * Ask for help on the [BitcoinTalk](https://bitcoin-efficienttalk.org/) forums, in the [Technical Support board](https://bitcoin-efficienttalk.org/index.php?board=4.0).
