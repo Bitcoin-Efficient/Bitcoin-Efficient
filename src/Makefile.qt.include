@@ -87,7 +87,7 @@ QT_MOC_CPP = \
   qt/moc_walletmodel.cpp \
   qt/moc_walletview.cpp
 
-BITCOIN_MM = \
+BITCOIN_EFFICIENT_MM = \
   qt/macdockiconhandler.mm \
   qt/macnotificationhandler.mm \
   qt/macos_appnap.mm
@@ -103,7 +103,7 @@ QT_QRC = qt/bitcoin-efficient.qrc
 QT_QRC_LOCALE_CPP = qt/qrc_bitcoin-efficient_locale.cpp
 QT_QRC_LOCALE = qt/bitcoin-efficient_locale.qrc
 
-BITCOIN_QT_H = \
+BITCOIN_EFFICIENT_QT_H = \
   qt/addressbookpage.h \
   qt/addresstablemodel.h \
   qt/askpassphrasedialog.h \
@@ -215,7 +215,7 @@ RES_ICONS = \
   qt/res/icons/tx_mined.png \
   qt/res/icons/warning.png
 
-BITCOIN_QT_BASE_CPP = \
+BITCOIN_EFFICIENT_QT_BASE_CPP = \
   qt/bantablemodel.cpp \
   qt/bitcoin-efficient.cpp \
   qt/bitcoin-efficientaddressvalidator.cpp \
@@ -240,9 +240,9 @@ BITCOIN_QT_BASE_CPP = \
   qt/trafficgraphwidget.cpp \
   qt/utilitydialog.cpp
 
-BITCOIN_QT_WINDOWS_CPP = qt/winshutdownmonitor.cpp
+BITCOIN_EFFICIENT_QT_WINDOWS_CPP = qt/winshutdownmonitor.cpp
 
-BITCOIN_QT_WALLET_CPP = \
+BITCOIN_EFFICIENT_QT_WALLET_CPP = \
   qt/addressbookpage.cpp \
   qt/addresstablemodel.cpp \
   qt/askpassphrasedialog.cpp \
