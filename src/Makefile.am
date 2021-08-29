@@ -360,10 +360,10 @@ libbitcoin_efficient_server_a_SOURCES = \
   $(BITCOIN_CORE_H)
 
 if ENABLE_WALLET
-libbitcoin_server_a_SOURCES += wallet/init.cpp
+libbitcoin_efficient_server_a_SOURCES += wallet/init.cpp
 endif
 if !ENABLE_WALLET
-libbitcoin_server_a_SOURCES += dummywallet.cpp
+libbitcoin_efficient_server_a_SOURCES += dummywallet.cpp
 endif
 
 if ENABLE_ZMQ
