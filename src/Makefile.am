@@ -114,7 +114,7 @@ endif
 
 .PHONY: FORCE check-symbols check-security
 # bitcoin-efficient core #
-BITCOIN_CORE_H = \
+BITCOIN_EFFICIENT_CORE_H = \
   addrdb.h \
   addrman.h \
   attributes.h \
