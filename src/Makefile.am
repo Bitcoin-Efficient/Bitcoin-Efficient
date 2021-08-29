@@ -86,24 +86,24 @@ noinst_PROGRAMS =
 TESTS =
 BENCHMARKS =
 
-if BUILD_BITCOIND
+if BUILD_BITCOIN_EFFICIENTD
   bin_PROGRAMS += bitcoin-efficientd
 endif
 
-if BUILD_BITCOIN_NODE
+if BUILD_BITCOIN_EFFICIENT_NODE
   bin_PROGRAMS += bitcoin-efficient-node
 endif
 
-if BUILD_BITCOIN_CLI
+if BUILD_BITCOIN_EFFICIENT_CLI
   bin_PROGRAMS += bitcoin-efficient-cli
 endif
 
-if BUILD_BITCOIN_TX
+if BUILD_BITCOIN_EFFICIENT_TX
   bin_PROGRAMS += bitcoin-efficient-tx
 endif
 
 if ENABLE_WALLET
-if BUILD_BITCOIN_WALLET
+if BUILD_BITCOIN_EFFICIENT_WALLET
   bin_PROGRAMS += bitcoin-efficient-wallet
 endif
 endif
