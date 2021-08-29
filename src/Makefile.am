@@ -25,11 +25,11 @@ else
 LIBUNIVALUE = $(UNIVALUE_LIBS)
 endif
 
-BITCOIN_INCLUDES=-I$(builddir) -I$(srcdir)/secp256k1/include $(BDB_CPPFLAGS) $(BOOST_CPPFLAGS) $(LEVELDB_CPPFLAGS)
+BITCOIN_EFFICIENT_INCLUDES=-I$(builddir) -I$(srcdir)/secp256k1/include $(BDB_CPPFLAGS) $(BOOST_CPPFLAGS) $(LEVELDB_CPPFLAGS)
 
-BITCOIN_INCLUDES += $(UNIVALUE_CFLAGS)
+BITCOIN_EFFICIENT_INCLUDES += $(UNIVALUE_CFLAGS)
 
-LIBBITCOIN_SERVER=libbitcoin-efficient_server.a
+LIBBITCOIN_EFFICIENT_SERVER=libbitcoin-efficient_server.a
 LIBBITCOIN_COMMON=libbitcoin-efficient_common.a
 LIBBITCOIN_CONSENSUS=libbitcoin-efficient_consensus.a
 LIBBITCOIN_CLI=libbitcoin-efficient_cli.a
