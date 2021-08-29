@@ -102,13 +102,13 @@ if BUILD_BITCOIN_EFFICIENT_TX
   bin_PROGRAMS += bitcoin-efficient-tx
 endif
 
-if ENABLE_WALLET
+if ENABLE_EFFICIENT_WALLET
 if BUILD_BITCOIN_EFFICIENT_WALLET
   bin_PROGRAMS += bitcoin-efficient-wallet
 endif
 endif
 
-if BUILD_BITCOIN_UTIL
+if BUILD_BITCOIN_EFFICIENT_UTIL
   bin_PROGRAMS += bitcoin-efficient-util
 endif
 
