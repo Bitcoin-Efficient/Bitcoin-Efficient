@@ -30,23 +30,23 @@ BITCOIN_EFFICIENT_INCLUDES=-I$(builddir) -I$(srcdir)/secp256k1/include $(BDB_CPP
 BITCOIN_EFFICIENT_INCLUDES += $(UNIVALUE_CFLAGS)
 
 LIBBITCOIN_EFFICIENT_SERVER=libbitcoin-efficient_server.a
-LIBBITCOIN_COMMON=libbitcoin-efficient_common.a
-LIBBITCOIN_CONSENSUS=libbitcoin-efficient_consensus.a
-LIBBITCOIN_CLI=libbitcoin-efficient_cli.a
-LIBBITCOIN_UTIL=libbitcoin-efficient_util.a
-LIBBITCOIN_CRYPTO_BASE=crypto/libbitcoin-efficient_crypto_base.a
-LIBBITCOINQT=qt/libbitcoin-efficientqt.a
+LIBBITCOIN_EFFICIENT_COMMON=libbitcoin-efficient_common.a
+LIBBITCOIN_EFFICIENT_CONSENSUS=libbitcoin-efficient_consensus.a
+LIBBITCOIN_EFFICIENT_CLI=libbitcoin-efficient_cli.a
+LIBBITCOIN_EFFICIENT_UTIL=libbitcoin-efficient_util.a
+LIBBITCOIN_EFFICIENT_CRYPTO_BASE=crypto/libbitcoin-efficient_crypto_base.a
+LIBBITCOINEFFICIENTQT=qt/libbitcoin-efficientqt.a
 LIBSECP256K1=secp256k1/libsecp256k1.la
 
 if ENABLE_ZMQ
-LIBBITCOIN_ZMQ=libbitcoin-efficient_zmq.a
+LIBBITCOINEFFICIENT_ZMQ=libbitcoin-efficient_zmq.a
 endif
-if BUILD_BITCOIN_LIBS
-LIBBITCOINCONSENSUS=libbitcoin-efficientconsensus.la
+if BUILD_BITCOIN_EFFICIENT_LIBS
+LIBBITCOINEFFICIENTCONSENSUS=libbitcoin-efficientconsensus.la
 endif
 if ENABLE_WALLET
-LIBBITCOIN_WALLET=libbitcoin-efficient_wallet.a
-LIBBITCOIN_WALLET_TOOL=libbitcoin-efficient_wallet_tool.a
+LIBBITCOINEFFICIENT_WALLET=libbitcoin-efficient_wallet.a
+LIBBITCOINEFFICIENT_WALLET_TOOL=libbitcoin-efficient_wallet_tool.a
 endif
 
 LIBBITCOIN_CRYPTO= $(LIBBITCOIN_CRYPTO_BASE)
