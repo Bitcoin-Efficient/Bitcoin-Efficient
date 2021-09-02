@@ -1,4 +1,4 @@
-# Bitcoin Core file system
+# Bitcoin Efficient Core file system
 
 **Contents**
 
