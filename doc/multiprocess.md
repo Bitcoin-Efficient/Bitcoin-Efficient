@@ -1,4 +1,4 @@
-# Multiprocess Bitcoin
+# Multiprocess Bitcoin Efficient
 
 On unix systems, the `--enable-multiprocess` build option can be passed to `./configure` to build new `bitcoin-efficient-node`, `bitcoin-efficient-wallet`, and `bitcoin-efficient-gui` executables alongside existing `bitcoin-efficientd` and `bitcoin-efficient-qt` executables.
 
