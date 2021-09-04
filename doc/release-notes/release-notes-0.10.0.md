@@ -1,4 +1,4 @@
-Bitcoin Core version 0.10.0 is now available from:
+Bitcoin Efficient Core version 0.10.0 is now available from:
 
   https://bitcoin.org/bin/0.10.0/
 
@@ -7,7 +7,7 @@ bug fixes.
 
 Please report bugs using the issue tracker at github:
 
-  https://github.com/bitcoin/bitcoin/issues
+  https://github.com/Lonero-Team/Bitcoin-Efficient/issues
 
 Upgrading and downgrading
 =========================
