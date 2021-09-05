@@ -19,14 +19,14 @@ fi
 RETVAL=0
 
 prog=bitcoin-efficientd
-# you can override the lockfile via BITCOIND_LOCKFILE in /etc/sysconfig/bitcoin-efficientd
-lockfile=${BITCOIND_LOCKFILE-/var/lock/subsys/bitcoin-efficientd}
+# you can override the lockfile via BITCOIN_EFFICIENTD_LOCKFILE in /etc/sysconfig/bitcoin-efficientd
+lockfile=${BITCOIN_EFFICIENTD_LOCKFILE-/var/lock/subsys/bitcoin-efficientd}
 
-# bitcoin-efficientd defaults to /usr/bin/bitcoin-efficientd, override with BITCOIND_BIN
-bitcoin-efficientd=${BITCOIND_BIN-/usr/bin/bitcoin-efficientd}
+# bitcoin-efficientd defaults to /usr/bin/bitcoin-efficientd, override with BITCOIN_EFFICIENTD_BIN
+bitcoin-efficientd=${BITCOIN_EFFICIENTD_BIN-/usr/bin/bitcoin-efficientd}
 
-# bitcoin-efficientd opts default to -disablewallet, override with BITCOIND_OPTS
-bitcoin-efficientd_opts=${BITCOIND_OPTS--disablewallet}
+# bitcoin-efficientd opts default to -disablewallet, override with BITCOIN_EFFICIENTD_OPTS
+bitcoin-efficientd_opts=${BITCOIN_EFFICIENTD_OPTS--disablewallet}
 
 start() {
     echo -n $"Starting $prog: "
