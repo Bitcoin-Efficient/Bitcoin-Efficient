@@ -1,4 +1,4 @@
-//
+// Copyright (c) 2021 The Bitcoin Efficient developers
 // Copyright (c) 2009-2018 The Bitcoin Core developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
@@ -11,6 +11,7 @@
 #include <QUrl>
 
 void URITests::uriTests()
+    // Bitcoin addresses need updating
 {
     SendCoinsRecipient rv;
     QUrl uri;
