@@ -8,7 +8,7 @@ The Bitcoin Efficient project has been designed to support multiple localisation
 ### Helping to translate (using Transifex)
 Transifex is setup to monitor the GitHub repo for updates, and when code containing new translations is found, Transifex will process any changes. It may take several hours after a pull-request has been merged, to appear in the Transifex web interface.
 
-Multiple language support is critical in assisting Bitcoin’s global adoption, and growth. One of Bitcoin’s greatest strengths is cross-border money transfers, any help making that easier is greatly appreciated.
+Multiple language support is critical in assisting Bitcoin Efficient’s global adoption, and growth. One of Bitcoin’s greatest strengths is cross-border money transfers, any help making that easier is greatly appreciated.
 
 See the [Transifex Bitcoin Efficient project](https://www.transifex.com/bitcoin-efficient/bitcoin-efficient/) to assist in translations. You should also join the translation mailing list for announcements - see details below.
 
