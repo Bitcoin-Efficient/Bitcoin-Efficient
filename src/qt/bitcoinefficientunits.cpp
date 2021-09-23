@@ -2,23 +2,23 @@
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-#include <qt/bitcoinunits.h>
+#include <qt/bitcoinefficientunits.h>
 
 #include <QStringList>
 
 #include <cassert>
 
-static constexpr auto MAX_DIGITS_BTC = 16;
+static constexpr auto MAX_DIGITS_BTCE = 16;
 
-BitcoinUnits::BitcoinUnits(QObject *parent):
+BitcoinUnits::BitcoinEfficientUnits(QObject *parent):
         QAbstractListModel(parent),
         unitlist(availableUnits())
 {
 }
 
-QList<BitcoinUnits::Unit> BitcoinUnits::availableUnits()
+QList<BitcoinEfficientUnits::Unit> BitcoinEfficientUnits::availableUnits()
 {
-    QList<BitcoinUnits::Unit> unitlist;
+    QList<BitcoinEfficientUnits::Unit> unitlist;
     unitlist.append(BTCE);
     unitlist.append(mBTC);
     unitlist.append(uBTC);
