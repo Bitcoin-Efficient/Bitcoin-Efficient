@@ -1,3 +1,4 @@
+// Copyright (c) 2021-Present Bitcoin Efficient developers
 // Copyright (c) 2011-2020 The Bitcoin Core developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
@@ -20,16 +21,16 @@ public:
     State validate(QString &input, int &pos) const override;
 };
 
-/** Bitcoin address widget validator, checks for a valid bitcoin address.
+/** Bitcoin Efficient address widget validator, checks for a valid bitcoin efficient address.
  */
-class BitcoinAddressCheckValidator : public QValidator
+class BitcoinEfficientAddressCheckValidator : public QValidator
 {
     Q_OBJECT
 
 public:
-    explicit BitcoinAddressCheckValidator(QObject *parent);
+    explicit BitcoinEfficientAddressCheckValidator(QObject *parent);
 
     State validate(QString &input, int &pos) const override;
 };
 
-#endif // BITCOIN_QT_BITCOINADDRESSVALIDATOR_H
+#endif // BITCOIN_QT_BITCOINEFFICIENTADDRESSVALIDATOR_H
