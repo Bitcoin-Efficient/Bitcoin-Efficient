@@ -1,3 +1,5 @@
+##### THIS NEEDS UPDATING
+
 *After branching off for a major version release of Bitcoin Core, use this
 template to create the initial release notes draft.*
 
