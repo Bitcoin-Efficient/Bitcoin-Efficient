@@ -224,7 +224,7 @@ int BitcoinEfficientUnits::rowCount(const QModelIndex &parent) const
     return unitlist.size();
 }
 
-QVariant BitcoinUnits::data(const QModelIndex &index, int role) const
+QVariant BitcoinEfficientUnits::data(const QModelIndex &index, int role) const
 {
     int row = index.row();
     if(row >= 0 && row < unitlist.size())
@@ -244,7 +244,7 @@ QVariant BitcoinUnits::data(const QModelIndex &index, int role) const
     return QVariant();
 }
 
-CAmount BitcoinUnits::maxMoney()
+CAmount BitcoinEfficientUnits::maxMoney()
 {
     return MAX_MONEY;
 }
