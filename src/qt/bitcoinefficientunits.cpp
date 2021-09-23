@@ -20,19 +20,19 @@ QList<BitcoinEfficientUnits::Unit> BitcoinEfficientUnits::availableUnits()
 {
     QList<BitcoinEfficientUnits::Unit> unitlist;
     unitlist.append(BTCE);
-    unitlist.append(mBTC);
-    unitlist.append(uBTC);
+    unitlist.append(mBTCE);
+    unitlist.append(uBTCE);
     unitlist.append(SAT);
     return unitlist;
 }
 
-bool BitcoinUnits::valid(int unit)
+bool BitcoinEfficientUnits::valid(int unit)
 {
     switch(unit)
     {
     case BTCE:
-    case mBTC:
-    case uBTC:
+    case mBTCE:
+    case uBTCE:
     case SAT:
         return true;
     default:
@@ -40,29 +40,29 @@ bool BitcoinUnits::valid(int unit)
     }
 }
 
-QString BitcoinUnits::longName(int unit)
+QString BitcoinEfficientUnits::longName(int unit)
 {
     switch(unit)
     {
     case BTCE: return QString("BTCE");
-    case mBTC: return QString("mBTC");
-    case uBTC: return QString::fromUtf8("µBTC (bits)");
+    case mBTCE: return QString("mBTCE");
+    case uBTCE: return QString::fromUtf8("µBTCE (bits)");
     case SAT: return QString("Satoshi (sat)");
     default: return QString("???");
     }
 }
 
-QString BitcoinUnits::shortName(int unit)
+QString BitcoinEfficientUnits::shortName(int unit)
 {
     switch(unit)
     {
-    case uBTC: return QString::fromUtf8("bits");
+    case uBTCE: return QString::fromUtf8("bits");
     case SAT: return QString("sat");
     default: return longName(unit);
     }
 }
 
-QString BitcoinUnits::description(int unit)
+QString BitcoinEfficientUnits::description(int unit)
 {
     switch(unit)
     {
@@ -74,7 +74,7 @@ QString BitcoinUnits::description(int unit)
     }
 }
 
-qint64 BitcoinUnits::factor(int unit)
+qint64 BitcoinEfficientUnits::factor(int unit)
 {
     switch(unit)
     {
