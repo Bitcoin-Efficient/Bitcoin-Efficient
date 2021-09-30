@@ -1,9 +1,9 @@
 .PHONY: FORCE
 all: FORCE
-	$(MAKE) -C .. bitcoin_qt test_bitcoin_qt
+	$(MAKE) -C .. bitcoinefficient_qt test_bitcoinefficient_qt
 clean: FORCE
-	$(MAKE) -C .. bitcoin_qt_clean test_bitcoin_qt_clean
+	$(MAKE) -C .. bitcoinefficient_qt_clean test_bitcoinefficient_qt_clean
 check: FORCE
-	$(MAKE) -C .. test_bitcoin_qt_check
-bitcoin-qt bitcoin-qt.exe: FORCE
-	 $(MAKE) -C .. bitcoin_qt
+	$(MAKE) -C .. test_bitcoinefficient_qt_check
+bitcoinefficient-qt bitcoinefficient-qt.exe: FORCE
+	 $(MAKE) -C .. bitcoinefficient_qt
