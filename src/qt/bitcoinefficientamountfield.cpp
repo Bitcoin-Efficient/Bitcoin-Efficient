@@ -1,3 +1,4 @@
+// Copyright (c) 2021-Present The Bitcoin Efficient developers
 // Copyright (c) 2011-2020 The Bitcoin Core developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
@@ -122,7 +123,7 @@ public:
 
             const QFontMetrics fm(fontMetrics());
             int h = lineEdit()->minimumSizeHint().height();
-            int w = GUIUtil::TextWidth(fm, BitcoinUnits::format(BitcoinEfficientUnits::BTCE, BitcoinEfficientUnits::maxMoney(), false, BitcoinEfficientUnits::SeparatorStyle::ALWAYS));
+            int w = GUIUtil::TextWidth(fm, BitcoinEfficientUnits::format(BitcoinEfficientUnits::BTCE, BitcoinEfficientUnits::maxMoney(), false, BitcoinEfficientUnits::SeparatorStyle::ALWAYS));
             w += 2; // cursor blinking space
 
             QStyleOptionSpinBox opt;
