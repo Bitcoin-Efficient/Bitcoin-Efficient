@@ -1,9 +1,10 @@
-# bash programmable completion for bitcoin-efficient-cli(1)
+# bash programmable completion for bitcoinefficient-cli(1)
+# Copyright (c) 2021-Present Bitcoin Efficient developers
 # Copyright (c) 2012-2019 The Bitcoin Core developers
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-# call $bitcoin-efficient-cli for RPC
+# call $bitcoinefficient-cli for RPC
 _bitcoin-efficient_rpc() {
     # determine already specified args necessary for RPC
     local rpcargs=()
@@ -14,16 +15,16 @@ _bitcoin-efficient_rpc() {
                 ;;
         esac
     done
-    $bitcoin-efficient_cli "${rpcargs[@]}" "$@"
+    $bitcoinefficient_cli "${rpcargs[@]}" "$@"
 }
 
-_bitcoin-efficient_cli() {
+_bitcoinefficient_cli() {
     local cur prev words=() cword
-    local bitcoin-efficient_cli
+    local bitcoinefficient_cli
 
-    # save and use original argument to invoke bitcoin-efficient-cli for -help, help and RPC
-    # as bitcoin-efficient-cli might not be in $PATH
-    bitcoin-efficient_cli="$1"
+    # save and use original argument to invoke bitcoinefficient-cli for -help, help and RPC
+    # as bitcoinefficient-cli might not be in $PATH
+    bitcoinefficient_cli="$1"
 
     COMPREPLY=()
     _get_comp_words_by_ref -n = cur prev words cword
@@ -112,12 +113,12 @@ _bitcoin-efficient_cli() {
 
             # only parse -help if senseful
             if [[ -z "$cur" || "$cur" =~ ^- ]]; then
-                helpopts=$($bitcoin-efficient_cli -help 2>&1 | awk '$1 ~ /^-/ { sub(/=.*/, "="); print $1 }' )
+                helpopts=$($bitcoinefficient_cli -help 2>&1 | awk '$1 ~ /^-/ { sub(/=.*/, "="); print $1 }' )
             fi
 
             # only parse help if senseful
             if [[ -z "$cur" || "$cur" =~ ^[a-z] ]]; then
-                commands=$(_bitcoin-efficient_rpc help 2>/dev/null | awk '$1 ~ /^[a-z]/ { print $1; }')
+                commands=$(_bitcoinefficient_rpc help 2>/dev/null | awk '$1 ~ /^[a-z]/ { print $1; }')
             fi
 
             COMPREPLY=( $( compgen -W "$helpopts $commands" -- "$cur" ) )
@@ -130,7 +131,7 @@ _bitcoin-efficient_cli() {
             ;;
     esac
 } &&
-complete -F _bitcoin-efficient_cli bitcoin-efficient-cli
+complete -F _bitcoinefficient_cli bitcoinefficient-cli
 
 # Local variables:
 # mode: shell-script
