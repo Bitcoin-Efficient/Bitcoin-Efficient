@@ -1,7 +1,7 @@
 Dependencies
 ============
 
-These are the dependencies currently used by Bitcoin Core. You can find instructions for installing them in the `build-*.md` file for your platform.
+These are the dependencies currently used by Bitcoin Efficient Core. You can find instructions for installing them in the `build-*.md` file for your platform.
 
 | Dependency | Version used | Minimum required | CVEs | Shared | [Bundled Qt library](https://doc.qt.io/qt-5/configure-options.html#third-party-libraries) |
 | --- | --- | --- | --- | --- | --- |
@@ -13,7 +13,7 @@ These are the dependencies currently used by Bitcoin Core. You can find instruct
 | FreeType | [2.7.1](https://download.savannah.gnu.org/releases/freetype) |  | No |  | [Yes](https://github.com/lonero-team/bitcoin-efficient/blob/master/depends/packages/qt.mk) (Android only) |
 | GCC |  | [7+](https://gcc.gnu.org/) (C++17 support) |  |  |  |
 | HarfBuzz-NG |  |  |  |  | [Yes](https://github.com/lonero-team/bitcoin-efficient/blob/master/depends/packages/qt.mk) |
-| libevent | [2.1.11-stable](https://github.com/libevent/libevent/releases) | [2.0.21](https://github.com/bitcoin-efficient/bitcoin-efficient/pull/18676) | No |  |  |
+| libevent | [2.1.11-stable](https://github.com/libevent/libevent/releases) | [2.0.21](https://github.com/lonero-team/bitcoin-efficient/pull/18676) | No |  |  |
 | libnatpmp | git commit [4536032...](https://github.com/miniupnp/libnatpmp/tree/4536032ae32268a45c073a4d5e91bbab4534773a) |  | No |  |  |
 | libpng |  |  |  |  | [Yes](https://github.com/lonero-team/bitcoin-efficient/blob/master/depends/packages/qt.mk) |
 | librsvg | |  |  |  |  |
@@ -22,11 +22,11 @@ These are the dependencies currently used by Bitcoin Core. You can find instruct
 | Python (tests) |  | [3.6](https://www.python.org/downloads) |  |  |  |
 | qrencode | [3.4.4](https://fukuchi.org/works/qrencode) |  | No |  |  |
 | Qt | [5.12.10](https://download.qt.io/official_releases/qt/) | [5.9.5](https://github.com/lonero-team/bitcoin-efficient/issues/20104) | No |  |  |
-| SQLite | [3.32.1](https://sqlite.org/download.html) | [3.7.17](https://github.com/bitcoin-efficient/bitcoin-efficient/pull/19077) |  |  |  |
-| XCB |  |  |  |  | [Yes](https://github.com/bitcoin-efficient/bitcoin-efficient/blob/master/depends/packages/qt.mk) (Linux only) |
-| xkbcommon |  |  |  |  | [Yes](https://github.com/bitcoin-efficient/bitcoin-efficient/blob/master/depends/packages/qt.mk) (Linux only) |
+| SQLite | [3.32.1](https://sqlite.org/download.html) | [3.7.17](https://github.com/lonero-team/bitcoin-efficient/pull/19077) |  |  |  |
+| XCB |  |  |  |  | [Yes](https://github.com/lonero-team/bitcoin-efficient/blob/master/depends/packages/qt.mk) (Linux only) |
+| xkbcommon |  |  |  |  | [Yes](https://github.com/lonero-team/bitcoin-efficient/blob/master/depends/packages/qt.mk) (Linux only) |
 | ZeroMQ | [4.3.1](https://github.com/zeromq/libzmq/releases) | 4.0.0 | No |  |  |
-| zlib |  |  |  |  | [Yes](https://github.com/bitcoin-efficient/bitcoin-efficient/blob/master/depends/packages/qt.mk) |
+| zlib |  |  |  |  | [Yes](https://github.com/lonero-team/bitcoin-efficient/blob/master/depends/packages/qt.mk) |
 
 Controlling dependencies
 ------------------------
