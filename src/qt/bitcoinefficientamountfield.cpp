@@ -4,7 +4,7 @@
 
 #include <qt/bitcoinefficientamountfield.h>
 
-#include <qt/bitcoinunits.h>
+#include <qt/bitcoinefficientunits.h>
 #include <qt/guiconstants.h>
 #include <qt/guiutil.h>
 #include <qt/qvaluecombobox.h>
@@ -163,10 +163,10 @@ private:
     CAmount parse(const QString &text, bool *valid_out=nullptr) const
     {
         CAmount val = 0;
-        bool valid = BitcoinUnits::parse(currentUnit, text, &val);
+        bool valid = BitcoinEfficientUnits::parse(currentUnit, text, &val);
         if(valid)
         {
-            if(val < 0 || val > BitcoinUnits::maxMoney())
+            if(val < 0 || val > BitcoinEfficientUnits::maxMoney())
                 valid = false;
         }
         if(valid_out)
