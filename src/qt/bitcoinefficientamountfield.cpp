@@ -2,7 +2,7 @@
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-#include <qt/bitcoinamountfield.h>
+#include <qt/bitcoinefficientamountfield.h>
 
 #include <qt/bitcoinunits.h>
 #include <qt/guiconstants.h>
@@ -56,7 +56,7 @@ public:
 
         if (valid) {
             val = qBound(m_min_amount, val, m_max_amount);
-            input = BitcoinUnits::format(currentUnit, val, false, BitcoinUnits::SeparatorStyle::ALWAYS);
+            input = BitcoinEfficientUnits::format(currentUnit, val, false, BitcoinEfficientUnits::SeparatorStyle::ALWAYS);
             lineEdit()->setText(input);
         }
     }
