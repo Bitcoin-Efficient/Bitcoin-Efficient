@@ -27,13 +27,13 @@ def setup():
         programs += ['apt-cacher-ng', 'lxc', 'debootstrap']
     subprocess.check_call(['sudo', 'apt-get', 'install', '-qq'] + programs)
     if not os.path.isdir('gitian.sigs'):
-        subprocess.check_call(['git', 'clone', 'https://github.com/bitcoin-efficient-core/gitian.sigs.git'])
+        subprocess.check_call(['git', 'clone', 'https://github.com/lonero-team/bitcoin-efficient/gitian.sigs.git'])
     if not os.path.isdir('bitcoin-efficient-detached-sigs'):
-        subprocess.check_call(['git', 'clone', 'https://github.com/bitcoin-efficient-core/bitcoin-efficient-detached-sigs.git'])
+        subprocess.check_call(['git', 'clone', 'https://github.com/lonero-team/bitcoin-efficient/bitcoin-efficient-detached-sigs.git'])
     if not os.path.isdir('gitian-builder'):
         subprocess.check_call(['git', 'clone', 'https://github.com/devrandom/gitian-builder.git'])
     if not os.path.isdir('bitcoin-efficient'):
-        subprocess.check_call(['git', 'clone', 'https://github.com/bitcoin-efficient/bitcoin-efficient.git'])
+        subprocess.check_call(['git', 'clone', 'https://github.com/lonero-team/bitcoin-efficient.git'])
     os.chdir('gitian-builder')
     make_image_prog = ['bin/make-base-vm', '--suite', 'focal', '--arch', 'amd64']
     if args.docker:
