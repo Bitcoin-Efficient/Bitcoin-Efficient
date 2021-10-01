@@ -2,8 +2,8 @@
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-#ifndef BITCOIN_QT_BITCOINUNITS_H
-#define BITCOIN_QT_BITCOINUNITS_H
+#ifndef BITCOIN_EFFICIENT_QT_BITCOINEFFICIENTUNITS_H
+#define BITCOIN_EFFICIENT_QT_BITCOINEFFICIENTUNITS_H
 
 #include <amount.h>
 
