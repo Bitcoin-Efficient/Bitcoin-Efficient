@@ -11,7 +11,7 @@
 
 static constexpr auto MAX_DIGITS_BTCE = 16;
 
-BitcoinUnits::BitcoinEfficientUnits(QObject *parent):
+BitcoinEfficientUnits::BitcoinEfficientUnits(QObject *parent):
         QAbstractListModel(parent),
         unitlist(availableUnits())
 {
