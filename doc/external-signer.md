@@ -72,7 +72,7 @@ In order to be compatible with Bitcoin Efficient any signer command should confo
 
 Prerequisite knowledge:
 * [Output Descriptors](descriptors.md)
-* Partially Signed Bitcoin Transaction ([PSBT](psbt.md))
+* Partially Signed Bitcoin Efficient Transaction ([PSBT](psbt.md))
 
 ### `enumerate` (required)
 
