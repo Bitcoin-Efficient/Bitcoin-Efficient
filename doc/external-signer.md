@@ -156,7 +156,7 @@ If <descriptor> contains an xpub, the command MUST fail if it does not match the
 
 The command MAY complain if `--testnet` is set, but the BIP32 coin type is not `1h` (and vice versa).
 
-## How Bitcoin Core uses the Signer API
+## How Bitcoin Efficient uses the Signer API
 
 The `enumeratesigners` RPC simply calls `<cmd> enumerate`.
 
