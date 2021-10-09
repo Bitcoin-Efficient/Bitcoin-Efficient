@@ -1,6 +1,6 @@
-# Support for signing transactions outside of Bitcoin Core
+# Support for signing transactions outside of Bitcoin Efficient
 
-Bitcoin Core can be launched with `-signer=<cmd>` where `<cmd>` is an external tool which can sign transactions and perform other functions. For example, it can be used to communicate with a hardware wallet.
+Bitcoin Efficient can be launched with `-signer=<cmd>` where `<cmd>` is an external tool which can sign transactions and perform other functions. For example, it can be used to communicate with a hardware wallet.
 
 ## Example usage
 
@@ -8,7 +8,7 @@ The following example is based on the [HWI](https://github.com/bitcoin-efficient
 
 When using a hardware wallet, consult the manufacturer website for (alternative) software they recommend. As long as their software conforms to the standard below, it should be able to work with Bitcoin Core.
 
-Start Bitcoin Core:
+Start Bitcoin Efficient:
 
 ```sh
 $ bitcoin-efficientd -signer=../HWI/hwi.py
