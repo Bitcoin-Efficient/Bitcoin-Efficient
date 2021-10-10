@@ -1,7 +1,7 @@
 Benchmarking
 ============
 
-Bitcoin Core has an internal benchmarking framework, with benchmarks
+Bitcoin Efficient has an internal benchmarking framework, with benchmarks
 for cryptographic algorithms (e.g. SHA1, SHA256, SHA512, RIPEMD160, Poly1305, ChaCha20), rolling bloom filter, coins selection,
 thread queue, wallet balance.
 
@@ -13,7 +13,7 @@ benchmarking by unlatching log printers and lock analysis.
 
     make -C src bitcoin-efficient_bench
 
-After compiling bitcoin-efficient-core, the benchmarks can be run with:
+After compiling bitcoin-efficient, the benchmarks can be run with:
 
     src/bench/bench_bitcoin-efficient
 
@@ -45,6 +45,7 @@ More benchmarks are needed for, in no particular order:
 Going Further
 --------------------
 
-To monitor Bitcoin Core performance more in depth (like reindex or IBD): https://github.com/chaincodelabs/bitcoin-efficientperf
+To monitor Bitcoin Efficient performance more in depth (like reindex or IBD): https://github.com/chaincodelabs/bitcoin-efficientperf
 
-To generate Flame Graphs for Bitcoin Core: https://github.com/eklitzke/bitcoin-efficient/blob/flamegraphs/doc/flamegraphs.md
+To generate Flame Graphs for Bitcoin Efficient: https://github.com/eklitzke/bitcoin-efficient/blob/flamegraphs/doc/flamegraphs.md
+# THIS NEEDS UPDATING
