@@ -146,7 +146,7 @@ BITCOIN_TESTS =\
   test/versionbits_tests.cpp
 
 if ENABLE_WALLET
-BITCOIN_TESTS += \
+BITCOINEFFICIENT_TESTS += \
   wallet/test/psbt_wallet_tests.cpp \
   wallet/test/wallet_tests.cpp \
   wallet/test/walletdb_tests.cpp \
@@ -157,16 +157,16 @@ BITCOIN_TESTS += \
   wallet/test/scriptpubkeyman_tests.cpp
 
 FUZZ_SUITE_LD_COMMON +=\
- $(LIBBITCOIN_WALLET) \
+ $(LIBBITCOINEFFICIENT_WALLET) \
  $(SQLITE_LIBS) \
  $(BDB_LIBS)
 
 if USE_BDB
-BITCOIN_TESTS += wallet/test/db_tests.cpp
+BITCOINEFFICIENT_TESTS += wallet/test/db_tests.cpp
 endif
 
 
-BITCOIN_TEST_SUITE += \
+BITCOINEFFICIENT_TEST_SUITE += \
   wallet/test/wallet_test_fixture.cpp \
   wallet/test/wallet_test_fixture.h \
   wallet/test/init_test_fixture.cpp \
