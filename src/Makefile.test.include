@@ -1,3 +1,4 @@
+# Copyright (c) 2021-Present Bitcoin Efficient developers
 # Copyright (c) 2013-2016 The Bitcoin Core developers
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
@@ -325,7 +326,7 @@ bitcoinefficient_test_check: $(TEST_BINARY) FORCE
 	$(MAKE) check-TESTS TESTS=$^
 
 bitcoinefficient_test_clean : FORCE
-	rm -f $(CLEAN_BITCOINEFFICIENT_TEST) $(test_test_bitcoin_OBJECTS) $(TEST_BINARY)
+	rm -f $(CLEAN_BITCOINEFFICIENT_TEST) $(test_test_bitcoinefficient_OBJECTS) $(TEST_BINARY)
 
 check-local: $(BITCOINEFFICIENT_TESTS:.cpp=.cpp.test)
 if BUILD_BITCOINEFFICIENT_TX
@@ -337,7 +338,7 @@ endif
 if TARGET_WINDOWS
 else
 if ENABLE_BENCH
-	@echo "Running bench/bench_bitcoin ..."
+	@echo "Running bench/bench_bitcoinefficient ..."
 	$(BENCH_BINARY) > /dev/null
 endif
 endif
