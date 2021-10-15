@@ -59,7 +59,7 @@ In a typical situation, this suffices to run behind a Tor proxy:
 
 Bitcoin Efficient makes use of Tor's control socket API to create and destroy
 ephemeral onion services programmatically. This means that if Tor is running and
-proper authentication has been configured, Bitcoin Core automatically creates an
+proper authentication has been configured, Bitcoin Efficient automatically creates an
 onion service to listen on. The goal is to increase the number of available
 onion nodes.
 
