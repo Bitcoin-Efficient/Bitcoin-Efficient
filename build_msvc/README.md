@@ -1,9 +1,9 @@
-Building Bitcoin Core with Visual Studio
+Building Bitcoin Efficient with Visual Studio
 ========================================
 
 Introduction
 ---------------------
-Solution and project files to build the Bitcoin Core applications `msbuild` or Visual Studio can be found in the `build_msvc` directory. The build has been tested with Visual Studio 2017 and 2019.
+Solution and project files to build the Bitcoin Efficient applications `msbuild` or Visual Studio can be found in the `build_msvc` directory. The build has been tested with Visual Studio 2017 and 2019.
 
 Building with Visual Studio is an alternative to the Linux based [cross-compiler build](https://github.com/bitcoin-efficient/bitcoin-efficient/blob/master/doc/build-windows.md).
 
