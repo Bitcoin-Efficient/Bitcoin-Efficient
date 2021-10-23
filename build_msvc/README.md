@@ -1,4 +1,4 @@
-Building Bitcoin Efficient with Visual Studio
+Building Bitcoin Efficient w/ Visual Studio
 ========================================
 
 Introduction
