@@ -1,6 +1,6 @@
 ##### THIS NEEDS UPDATING
 
-*After branching off for a major version release of Bitcoin Core, use this
+*After branching off for a major version release of Bitcoin Efficient, use this
 template to create the initial release notes draft.*
 
 *The release notes draft is a temporary file that can be added to by anyone. See
@@ -118,4 +118,4 @@ Thanks to everyone who directly contributed to this release:
 
 
 As well as to everyone that helped with translations on
-[Transifex](https://www.transifex.com/bitcoin-efficient/bitcoin-efficient/).
+[Transifex](https://www.transifex.com/lonero-team/bitcoin-efficient/).
