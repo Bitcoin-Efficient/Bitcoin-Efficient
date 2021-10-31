@@ -74,7 +74,7 @@ OSX_PACKAGING = $(OSX_DEPLOY_SCRIPT) $(OSX_INSTALLER_ICONS) \
 COVERAGE_INFO = $(COV_TOOL_WRAPPER) baseline.info \
   test_bitcoin-efficient_filtered.info total_coverage.info \
   baseline_filtered.info functional_test.info functional_test_filtered.info \
-  test_bitcoin-efficient_coverage.info test_bitcoin-efficient.info fuzz.info fuzz_filtered.info fuzz_coverage.info
+  test_bitcoin-efficient_coverage.info test_bitcoinefficient.info fuzz.info fuzz_filtered.info fuzz_coverage.info
 
 dist-hook:
 	-$(GIT) archive --format=tar HEAD -- src/clientversion.cpp | $(AMTAR) -C $(top_distdir) -xf -
@@ -107,9 +107,9 @@ $(OSX_APP)/Contents/Resources/bitcoin-efficient.icns: $(OSX_INSTALLER_ICONS)
 	$(MKDIR_P) $(@D)
 	$(INSTALL_DATA) $< $@
 
-$(OSX_APP)/Contents/MacOS/Bitcoin-Efficient-Qt: all-recursive
+$(OSX_APP)/Contents/MacOS/BitcoinEfficient-Qt: all-recursive
 	$(MKDIR_P) $(@D)
-	STRIPPROG="$(STRIP)" $(INSTALL_STRIP_PROGRAM)  $(BITCOIN_EFFICIENT_QT_BIN) $@
+	STRIPPROG="$(STRIP)" $(INSTALL_STRIP_PROGRAM)  $(BITCOINEFFICIENT_QT_BIN) $@
 
 $(OSX_APP)/Contents/Resources/Base.lproj/InfoPlist.strings:
 	$(MKDIR_P) $(@D)
@@ -117,7 +117,7 @@ $(OSX_APP)/Contents/Resources/Base.lproj/InfoPlist.strings:
 
 OSX_APP_BUILT=$(OSX_APP)/Contents/PkgInfo $(OSX_APP)/Contents/Resources/empty.lproj \
   $(OSX_APP)/Contents/Resources/bitcoin-efficient.icns $(OSX_APP)/Contents/Info.plist \
-  $(OSX_APP)/Contents/MacOS/Bitcoin-Efficient-Qt $(OSX_APP)/Contents/Resources/Base.lproj/InfoPlist.strings
+  $(OSX_APP)/Contents/MacOS/BitcoinEfficient-Qt $(OSX_APP)/Contents/Resources/Base.lproj/InfoPlist.strings
 
 osx_volname:
 	echo $(OSX_VOLNAME) >$@
@@ -168,31 +168,31 @@ appbundle: $(OSX_APP_BUILT)
 deploy: $(OSX_DMG)
 endif
 if TARGET_WINDOWS
-deploy: $(BITCOIN_EFFICIENT_WIN_INSTALLER)
+deploy: $(BITCOINEFFICIENT_WIN_INSTALLER)
 endif
 
-$(BITCOIN_EFFICIENT_QT_BIN): FORCE
+$(BITCOINEFFICIENT_QT_BIN): FORCE
 	$(MAKE) -C src qt/$(@F)
 
-$(BITCOIND_EFFICIENT_BIN): FORCE
+$(BITCOINDEFFICIENT_BIN): FORCE
 	$(MAKE) -C src $(@F)
 
-$(BITCOIN_EFFICIENT_CLI_BIN): FORCE
+$(BITCOINEFFICIENT_CLI_BIN): FORCE
 	$(MAKE) -C src $(@F)
 
-$(BITCOIN_EFFICIENT_TX_BIN): FORCE
+$(BITCOINEFFICIENT_TX_BIN): FORCE
 	$(MAKE) -C src $(@F)
 
-$(BITCOIN_EFFICIENT_UTIL_BIN): FORCE
+$(BITCOINEFFICIENT_UTIL_BIN): FORCE
 	$(MAKE) -C src $(@F)
 
-$(BITCOIN_EFFICIENT_WALLET_BIN): FORCE
+$(BITCOINEFFICIENT_WALLET_BIN): FORCE
 	$(MAKE) -C src $(@F)
 
-$(BITCOIN_EFFICIENT_NODE_BIN): FORCE
+$(BITCOINEFFICIENT_NODE_BIN): FORCE
 	$(MAKE) -C src $(@F)
 
-$(BITCOIN_EFFICIENT_GUI_BIN): FORCE
+$(BITCOINEFFICIENT_GUI_BIN): FORCE
 	$(MAKE) -C src $(@F)
 
 if USE_LCOV
@@ -231,16 +231,16 @@ fuzz_filtered.info: fuzz.info
 	$(abs_builddir)/contrib/filter-lcov.py $(LCOV_FILTER_PATTERN) $< $@
 	$(LCOV) -a $@ $(LCOV_OPTS) -o $@
 
-test_bitcoin-efficient.info: baseline_filtered.info
+test_bitcoinefficient.info: baseline_filtered.info
 	$(MAKE) -C src/ check
-	$(LCOV) -c $(LCOV_OPTS) -d $(abs_builddir)/src -t test_bitcoin-efficient -o $@
+	$(LCOV) -c $(LCOV_OPTS) -d $(abs_builddir)/src -t test_bitcoinefficient -o $@
 	$(LCOV) -z $(LCOV_OPTS) -d $(abs_builddir)/src
 
-test_bitcoin-efficient_filtered.info: test_bitcoin-efficient.info
+test_bitcoinefficient_filtered.info: test_bitcoinefficient.info
 	$(abs_builddir)/contrib/filter-lcov.py $(LCOV_FILTER_PATTERN) $< $@
 	$(LCOV) -a $@ $(LCOV_OPTS) -o $@
 
-functional_test.info: test_bitcoin-efficient_filtered.info
+functional_test.info: test_bitcoinefficient_filtered.info
 	@TIMEOUT=15 test/functional/test_runner.py $(EXTENDED_FUNCTIONAL_TESTS)
 	$(LCOV) -c $(LCOV_OPTS) -d $(abs_builddir)/src --t functional-tests -o $@
 	$(LCOV) -z $(LCOV_OPTS) -d $(abs_builddir)/src
@@ -252,17 +252,17 @@ functional_test_filtered.info: functional_test.info
 fuzz_coverage.info: fuzz_filtered.info
 	$(LCOV) -a $(LCOV_OPTS) baseline_filtered.info -a fuzz_filtered.info -o $@ | $(GREP) "\%" | $(AWK) '{ print substr($$3,2,50) "/" $$5 }' > coverage_percent.txt
 
-test_bitcoin-efficient_coverage.info: baseline_filtered.info test_bitcoin-efficient_filtered.info
-	$(LCOV) -a $(LCOV_OPTS) baseline_filtered.info -a test_bitcoin-efficient_filtered.info -o $@
+test_bitcoin-efficient_coverage.info: baseline_filtered.info test_bitcoinefficient_filtered.info
+	$(LCOV) -a $(LCOV_OPTS) baseline_filtered.info -a test_bitcoinefficient_filtered.info -o $@
 
 total_coverage.info: test_bitcoin-efficient_filtered.info functional_test_filtered.info
-	$(LCOV) -a $(LCOV_OPTS) baseline_filtered.info -a test_bitcoin-efficient_filtered.info -a functional_test_filtered.info -o $@ | $(GREP) "\%" | $(AWK) '{ print substr($$3,2,50) "/" $$5 }' > coverage_percent.txt
+	$(LCOV) -a $(LCOV_OPTS) baseline_filtered.info -a test_bitcoinefficient_filtered.info -a functional_test_filtered.info -o $@ | $(GREP) "\%" | $(AWK) '{ print substr($$3,2,50) "/" $$5 }' > coverage_percent.txt
 
 fuzz.coverage/.dirstamp: fuzz_coverage.info
 	$(GENHTML) -s $(LCOV_OPTS) $< -o $(@D)
 	@touch $@
 
-test_bitcoin-efficient.coverage/.dirstamp:  test_bitcoin-efficient_coverage.info
+test_bitcoinefficient.coverage/.dirstamp:  test_bitcoinefficient_coverage.info
 	$(GENHTML) -s $(LCOV_OPTS) $< -o $(@D)
 	@touch $@
 
@@ -272,7 +272,7 @@ total.coverage/.dirstamp: total_coverage.info
 
 cov_fuzz: fuzz.coverage/.dirstamp
 
-cov: test_bitcoin-efficient.coverage/.dirstamp total.coverage/.dirstamp
+cov: test_bitcoinefficient.coverage/.dirstamp total.coverage/.dirstamp
 
 endif
 
@@ -285,8 +285,8 @@ EXTRA_DIST += \
     test/fuzz
 
 EXTRA_DIST += \
-    test/util/bitcoin-efficient-util-test.py \
-    test/util/data/bitcoin-efficient-util-test.json \
+    test/util/bitcoinefficient-util-test.py \
+    test/util/data/bitcoinefficient-util-test.json \
     test/util/data/blanktxv1.hex \
     test/util/data/blanktxv1.json \
     test/util/data/blanktxv2.hex \
@@ -340,7 +340,7 @@ EXTRA_DIST += \
     test/util/data/txcreatesignv2.hex \
     test/util/rpcauth-test.py
 
-CLEANFILES = $(OSX_DMG) $(BITCOIN_EFFICIENT_WIN_INSTALLER)
+CLEANFILES = $(OSX_DMG) $(BITCOINEFFICIENT_WIN_INSTALLER)
 
 DISTCHECK_CONFIGURE_FLAGS = --enable-man
 
@@ -360,7 +360,7 @@ clean-docs:
 	rm -rf doc/doxygen
 
 clean-local: clean-docs
-	rm -rf coverage_percent.txt test_bitcoin-efficient.coverage/ total.coverage/ fuzz.coverage/ test/tmp/ cache/ $(OSX_APP)
+	rm -rf coverage_percent.txt test_bitcoinefficient.coverage/ total.coverage/ fuzz.coverage/ test/tmp/ cache/ $(OSX_APP)
 	rm -rf test/functional/__pycache__ test/functional/test_framework/__pycache__ test/cache share/rpcauth/__pycache__
 	rm -rf osx_volname dist/ dpi36.background.tiff dpi72.background.tiff
 
