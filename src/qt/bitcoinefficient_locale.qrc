@@ -79,12 +79,12 @@
         <file alias="uz@Cyrl">locale/bitcoinefficient_uz@Cyrl.qm</file>
         <file alias="uz@Latn">locale/bitcoinefficient_uz@Latn.qm</file>
         <file alias="vi">locale/bitcoinefficient_vi.qm</file>
-        <file alias="yo">locale/bitcoin_efficient_yo.qm</file>
-        <file alias="zh-Hans">locale/bitcoin_efficient_zh-Hans.qm</file>
-        <file alias="zh">locale/bitcoin_efficient_zh.qm</file>
-        <file alias="zh_CN">locale/bitcoin_efficient_zh_CN.qm</file>
-        <file alias="zh_HK">locale/bitcoin_efficient_zh_HK.qm</file>
-        <file alias="zh_TW">locale/bitcoin_efficient_zh_TW.qm</file>
-        <file alias="zu">locale/bitcoin_efficient_zu.qm</file>
+        <file alias="yo">locale/bitcoinefficient_yo.qm</file>
+        <file alias="zh-Hans">locale/bitcoinefficient_zh-Hans.qm</file>
+        <file alias="zh">locale/bitcoinefficient_zh.qm</file>
+        <file alias="zh_CN">locale/bitcoinefficient_zh_CN.qm</file>
+        <file alias="zh_HK">locale/bitcoinefficient_zh_HK.qm</file>
+        <file alias="zh_TW">locale/bitcoinefficient_zh_TW.qm</file>
+        <file alias="zu">locale/bitcoinefficient_zu.qm</file>
     </qresource>
 </RCC>
