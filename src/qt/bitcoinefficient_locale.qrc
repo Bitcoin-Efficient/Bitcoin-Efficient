@@ -55,7 +55,7 @@
         <file alias="nb">locale/bitcoinefficient_nb.qm</file>
         <file alias="ne">locale/bitcoinefficient_ne.qm</file>
         <file alias="nl">locale/bitcoinefficient_nl.qm</file>
-        <file alias="pam">locale/bitcoin_efficient_pam.qm</file>
+        <file alias="pam">locale/bitcoinefficient_pam.qm</file>
         <file alias="pl">locale/bitcoinefficient_pl.qm</file>
         <file alias="pt">locale/bitcoinefficient_pt.qm</file>
         <file alias="pt_BR">locale/bitcoinefficient_pt_BR.qm</file>
