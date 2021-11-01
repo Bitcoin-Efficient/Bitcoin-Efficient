@@ -1,8 +1,8 @@
 <!DOCTYPE RCC><RCC version="1.0">
     <qresource prefix="/translations">
-        <file alias="af">locale/bitcoin_efficient_af.qm</file>
-        <file alias="am">locale/bitcoin_efficient_am.qm</file>
-        <file alias="ar">locale/bitcoin_efficient_ar.qm</file>
+        <file alias="af">locale/bitcoinefficient_af.qm</file>
+        <file alias="am">locale/bitcoinefficient_am.qm</file>
+        <file alias="ar">locale/bitcoinefficient_ar.qm</file>
         <file alias="be">locale/bitcoin_efficient_be.qm</file>
         <file alias="bg">locale/bitcoin_efficient_bg.qm</file>
         <file alias="bn">locale/bitcoin_efficient_bn.qm</file>
