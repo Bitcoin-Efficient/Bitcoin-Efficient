@@ -98,10 +98,10 @@ QT_MOC = \
   qt/overviewpage.moc \
   qt/rpcconsole.moc
 
-QT_QRC_CPP = qt/qrc_bitcoin-efficient.cpp
-QT_QRC = qt/bitcoin-efficient.qrc
-QT_QRC_LOCALE_CPP = qt/qrc_bitcoin-efficient_locale.cpp
-QT_QRC_LOCALE = qt/bitcoin-efficient_locale.qrc
+QT_QRC_CPP = qt/qrc_bitcoinefficient.cpp
+QT_QRC = qt/bitcoinefficient.qrc
+QT_QRC_LOCALE_CPP = qt/qrc_bitcoinefficient_locale.cpp
+QT_QRC_LOCALE = qt/bitcoinefficient_locale.qrc
 
 BITCOIN_EFFICIENT_QT_H = \
   qt/addressbookpage.h \
