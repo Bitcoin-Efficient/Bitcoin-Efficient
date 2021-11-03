@@ -323,17 +323,17 @@ $(QT_MOC): $(QT_FORMS_H)
 $(qt_libbitcoin-efficientqt_a_OBJECTS) $(qt_bitcoin-efficient_qt_OBJECTS) $(bitcoin-efficient_gui_OBJECTS) : | $(QT_MOC)
 
 # bitcoin-efficient-qt and bitcoin-efficient-gui binaries #
-bitcoin-efficient_qt_cppflags = $(AM_CPPFLAGS) $(BITCOIN_EFFICIENT_INCLUDES) $(BITCOIN_EFFICIENT_QT_INCLUDES) \
+bitcoinefficient_qt_cppflags = $(AM_CPPFLAGS) $(BITCOINEFFICIENT_INCLUDES) $(BITCOINEFFICIENT_QT_INCLUDES) \
   $(QT_INCLUDES) $(QR_CFLAGS)
-bitcoin-efficient_qt_cxxflags = $(AM_CXXFLAGS) $(QT_PIE_FLAGS)
+bitcoinefficient_qt_cxxflags = $(AM_CXXFLAGS) $(QT_PIE_FLAGS)
 
 bitcoin-efficient_qt_sources = qt/main.cpp
 if TARGET_WINDOWS
-  bitcoin-efficient_qt_sources += $(BITCOIN_EFFICIENT_RC)
+  bitcoin-efficient_qt_sources += $(BITCOINEFFICIENT_RC)
 endif
-bitcoin-efficient_qt_ldadd = qt/libbitcoin-efficientqt.a $(LIBBITCOIN_EFFICIENT_SERVER)
+bitcoin-efficient_qt_ldadd = qt/libbitcoin-efficientqt.a $(LIBBITCOINEFFICIENT_SERVER)
 if ENABLE_WALLET
-bitcoin-efficient_qt_ldadd += $(LIBBITCOIN_EFFICIENT_UTIL) $(LIBBITCOIN_EFFICIENT_WALLET)
+bitcoin-efficient_qt_ldadd += $(LIBBITCOIN_EFFICIENT_UTIL) $(LIBBITCOINEFFICIENT_WALLET)
 endif
 if ENABLE_ZMQ
 bitcoin-efficient_qt_ldadd += $(LIBBITCOIN_EFFICIENT_ZMQ) $(ZMQ_LIBS)
