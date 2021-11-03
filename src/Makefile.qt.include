@@ -8,7 +8,7 @@ if BUILD_BITCOINEFFICIENT_GUI
   bin_PROGRAMS += bitcoinefficient-gui
 endif
 
-EXTRA_LIBRARIES += qt/libbitcoin-efficientqt.a
+EXTRA_LIBRARIES += qt/libbitcoinefficientqt.a
 
 # bitcoin-efficient qt core #
 include Makefile.qt_locale.include
