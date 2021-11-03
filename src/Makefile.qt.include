@@ -283,9 +283,9 @@ endif # ENABLE_WALLET
 
 RES_ANIMATION = $(wildcard $(srcdir)/qt/res/animation/spinner-*.png)
 
-BITCOIN_EFFICIENT_RC = qt/res/bitcoin-efficient-qt-res.rc
+BITCOINEFFICIENT_RC = qt/res/bitcoinefficient-qt-res.rc
 
-BITCOIN_EFFICIENT_QT_INCLUDES = -DQT_NO_KEYWORDS
+BITCOINEFFICIENT_QT_INCLUDES = -DQT_NO_KEYWORDS
 
 qt_libbitcoin-efficientqt_a_CPPFLAGS = $(AM_CPPFLAGS) $(BITCOIN_EFFICIENT_INCLUDES) $(BITCOIN_EFFICIENT_QT_INCLUDES) \
   $(QT_INCLUDES) $(QT_DBUS_INCLUDES) $(QR_CFLAGS)
