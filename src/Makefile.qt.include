@@ -40,11 +40,11 @@ QT_MOC_CPP = \
   qt/moc_askpassphrasedialog.cpp \
   qt/moc_createwalletdialog.cpp \
   qt/moc_bantablemodel.cpp \
-  qt/moc_bitcoin-efficientaddressvalidator.cpp \
-  qt/moc_bitcoin-efficientamountfield.cpp \
-  qt/moc_bitcoin-efficient.cpp \
-  qt/moc_bitcoin-efficientgui.cpp \
-  qt/moc_bitcoin-efficientunits.cpp \
+  qt/moc_bitcoinefficientaddressvalidator.cpp \
+  qt/moc_bitcoinefficientamountfield.cpp \
+  qt/moc_bitcoineefficient.cpp \
+  qt/moc_bitcoineefficientgui.cpp \
+  qt/moc_bitcoinefficientunits.cpp \
   qt/moc_clientmodel.cpp \
   qt/moc_coincontroldialog.cpp \
   qt/moc_coincontroltreewidget.cpp \
