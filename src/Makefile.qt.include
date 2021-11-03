@@ -387,10 +387,10 @@ CLEAN_QT = $(nodist_qt_libbitcoin-efficientqt_a_SOURCES) $(QT_QM) $(QT_FORMS_H) 
 
 CLEANFILES += $(CLEAN_QT)
 
-bitcoin-efficient_qt_clean: FORCE
-	rm -f $(CLEAN_QT) $(qt_libbitcoin-efficientqt_a_OBJECTS) $(qt_bitcoin-efficient_qt_OBJECTS) qt/bitcoin-efficient-qt$(EXEEXT) $(LIBBITCOINQT)
+bitcoinefficient_qt_clean: FORCE
+	rm -f $(CLEAN_QT) $(qt_libbitcoin-efficientqt_a_OBJECTS) $(qt_bitcoinefficient_qt_OBJECTS) qt/bitcoin-efficient-qt$(EXEEXT) $(LIBBITCOINQT)
 
-bitcoin-efficient_qt : qt/bitcoin-efficient-qt$(EXEEXT)
+bitcoinefficient_qt : qt/bitcoinefficient-qt$(EXEEXT)
 
 ui_%.h: %.ui
 	@test -f $(UIC)
