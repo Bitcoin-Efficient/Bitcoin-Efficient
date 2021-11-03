@@ -240,9 +240,9 @@ BITCOIN_EFFICIENT_QT_BASE_CPP = \
   qt/trafficgraphwidget.cpp \
   qt/utilitydialog.cpp
 
-BITCOIN_EFFICIENT_QT_WINDOWS_CPP = qt/winshutdownmonitor.cpp
+BITCOINEFFICIENT_QT_WINDOWS_CPP = qt/winshutdownmonitor.cpp
 
-BITCOIN_EFFICIENT_QT_WALLET_CPP = \
+BITCOINEFFICIENT_QT_WALLET_CPP = \
   qt/addressbookpage.cpp \
   qt/addresstablemodel.cpp \
   qt/askpassphrasedialog.cpp \
