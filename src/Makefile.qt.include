@@ -108,11 +108,11 @@ BITCOIN_EFFICIENT_QT_H = \
   qt/addresstablemodel.h \
   qt/askpassphrasedialog.h \
   qt/bantablemodel.h \
-  qt/bitcoin-efficientaddressvalidator.h \
-  qt/bitcoin-efficientamountfield.h \
-  qt/bitcoin-efficient.h \
-  qt/bitcoin-efficientgui.h \
-  qt/bitcoin-efficientunits.h \
+  qt/bitcoinefficientaddressvalidator.h \
+  qt/bitcoinefficientamountfield.h \
+  qt/bitcoinefficient.h \
+  qt/bitcoinefficientgui.h \
+  qt/bitcoinefficientunits.h \
   qt/clientmodel.h \
   qt/coincontroldialog.h \
   qt/coincontroltreewidget.h \
