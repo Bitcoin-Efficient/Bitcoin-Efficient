@@ -19,15 +19,15 @@ if test "x$PKG_CONFIG" = x; then
   AC_MSG_ERROR([pkg-config not found])
 fi
 
-BITCOIN_DAEMON_NAME=bitcoin-efficientd
-BITCOIN_GUI_NAME=bitcoin-efficient-qt
-BITCOIN_CLI_NAME=bitcoin-efficient-cli
-BITCOIN_TX_NAME=bitcoin-efficient-tx
-BITCOIN_UTIL_NAME=bitcoin-efficient-util
-BITCOIN_WALLET_TOOL_NAME=bitcoin-efficient-wallet
+BITCOINEFFICIENT_DAEMON_NAME=bitcoin-efficientd
+BITCOINEFFICIENT_GUI_NAME=bitcoin-efficient-qt
+BITCOINEFFICIENT_CLI_NAME=bitcoin-efficient-cli
+BITCOINEFFICIENT_TX_NAME=bitcoin-efficient-tx
+BITCOINEFFICIENT_UTIL_NAME=bitcoin-efficient-util
+BITCOINEFFICIENT_WALLET_TOOL_NAME=bitcoin-efficient-wallet
 dnl Multi Process
-BITCOIN_MP_NODE_NAME=bitcoin-efficient-node
-BITCOIN_MP_GUI_NAME=bitcoin-efficient-gui
+BITCOINEFFICIENT_MP_NODE_NAME=bitcoin-efficient-node
+BITCOINEFFICIENT_MP_GUI_NAME=bitcoin-efficient-gui
 
 dnl Unless the user specified ARFLAGS, force it to be cr
 AC_ARG_VAR(ARFLAGS, [Flags for the archiver, defaults to <cr> if not set])
