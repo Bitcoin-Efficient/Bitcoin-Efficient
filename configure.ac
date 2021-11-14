@@ -1286,10 +1286,10 @@ if test "x$enable_fuzz" = "xyes"; then
       */ int not_main() {
      ]])])
 else
-  BITCOIN_QT_INIT
+  BITCOINEFFICIENT_QT_INIT
 
   dnl sets $bitcoin-efficient_enable_qt, $bitcoin-efficient_enable_qt_test, $bitcoin-efficient_enable_qt_dbus
-  BITCOIN_QT_CONFIGURE([5.9.5])
+  BITCOINEFFICIENT_QT_CONFIGURE([5.9.5])
 
   dnl Keep a copy of the original $QT_INCLUDES and use it when invoking qt's moc
   QT_INCLUDES_UNSUPPRESSED=$QT_INCLUDES
@@ -1304,7 +1304,7 @@ fi
 
 if test x$enable_wallet != xno; then
     dnl Check for libdb_cxx only if wallet enabled
-    BITCOIN_FIND_BDB48
+    BITCOINEFFICIENT_FIND_BDB48
     if test x$suppress_external_warnings != xno ; then
         BDB_CPPFLAGS=SUPPRESS_WARNINGS($BDB_CPPFLAGS)
     fi
