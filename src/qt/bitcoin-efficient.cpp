@@ -6,8 +6,8 @@
 #include <config/bitcoinefficient-config.h>
 #endif
 
-#include <qt/bitcoin.h>
-#include <qt/bitcoingui.h>
+#include <qt/bitcoinefficient.h>
+#include <qt/bitcoinefficientgui.h>
 
 #include <chainparams.h>
 #include <qt/clientmodel.h>
