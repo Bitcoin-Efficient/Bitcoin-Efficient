@@ -292,7 +292,7 @@ void BitcoinEfficientApplication::startThread()
     if(coreThread)
         return;
     coreThread = new QThread(this);
-    BitcoinCore *executor = new BitcoinCore(node());
+    BitcoinEfficient *executor = new BitcoinEfficient(node());
     executor->moveToThread(coreThread);
 
     /*  communication to and from thread */
