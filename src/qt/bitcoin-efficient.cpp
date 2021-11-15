@@ -287,7 +287,7 @@ bool BitcoinEfficientApplication::baseInitialize()
     return node().baseInitialize();
 }
 
-void BitcoinApplication::startThread()
+void BitcoinEfficientApplication::startThread()
 {
     if(coreThread)
         return;
@@ -296,18 +296,18 @@ void BitcoinApplication::startThread()
     executor->moveToThread(coreThread);
 
     /*  communication to and from thread */
-    connect(executor, &BitcoinCore::initializeResult, this, &BitcoinApplication::initializeResult);
-    connect(executor, &BitcoinCore::shutdownResult, this, &BitcoinApplication::shutdownResult);
-    connect(executor, &BitcoinCore::runawayException, this, &BitcoinApplication::handleRunawayException);
-    connect(this, &BitcoinApplication::requestedInitialize, executor, &BitcoinCore::initialize);
-    connect(this, &BitcoinApplication::requestedShutdown, executor, &BitcoinCore::shutdown);
+    connect(executor, &BitcoinEfficient::initializeResult, this, &BitcoinEfficientApplication::initializeResult);
+    connect(executor, &BitcoinEfficient::shutdownResult, this, &BitcoinEfficientApplication::shutdownResult);
+    connect(executor, &BitcoinEfficient::runawayException, this, &BitcoinEfficientApplication::handleRunawayException);
+    connect(this, &BitcoinEfficientApplication::requestedInitialize, executor, &BitcoinEfficient::initialize);
+    connect(this, &BitcoinEfficientApplication::requestedShutdown, executor, &BitcoinEfficient::shutdown);
     /*  make sure executor object is deleted in its own thread */
     connect(coreThread, &QThread::finished, executor, &QObject::deleteLater);
 
     coreThread->start();
 }
 
-void BitcoinApplication::parameterSetup()
+void BitcoinEfficientApplication::parameterSetup()
 {
     // Default printtoconsole to false for the GUI. GUI programs should not
     // print to the console unnecessarily.
