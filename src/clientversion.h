@@ -1,9 +1,10 @@
+// Copyright (c) 2021-Present Bitcoin Efficient developers
 // Copyright (c) 2009-2020 The Bitcoin Core developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-#ifndef BITCOIN_CLIENTVERSION_H
-#define BITCOIN_CLIENTVERSION_H
+#ifndef BITCOINEFFICIENT_CLIENTVERSION_H
+#define BITCOINEFFICIENT_CLIENTVERSION_H
 
 #include <util/macros.h>
 
@@ -44,4 +45,4 @@ std::string FormatSubVersion(const std::string& name, int nClientVersion, const 
 
 #endif // WINDRES_PREPROC
 
-#endif // BITCOIN_CLIENTVERSION_H
+#endif // BITCOINEFFICIENT_CLIENTVERSION_H
