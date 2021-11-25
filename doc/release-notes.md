@@ -26,7 +26,7 @@ improvements, as well as updated translations.
 
 Please report bugs using the issue tracker at GitHub:
 
-  <https://github.com/bitcoin-efficient/bitcoin-efficient/issues>
+  <https://github.com/lonero-team/bitcoin-efficient/issues>
 
 To receive security and update notifications, please subscribe to:
 
