@@ -10,7 +10,7 @@ for the process.*
 *Create the draft, named* "*version* Release Notes Draft"
 *(e.g. "0.20.0 Release Notes Draft"), as a collaborative wiki in:*
 
-https://github.com/bitcoin-efficient-core/bitcoin-efficient-devwiki/wiki/
+https://github.com/lonero-team/bitcoin-efficient/bitcoin-efficient-devwiki/wiki/
 
 *Before the final release, move the notes back to this git repository.*
 
