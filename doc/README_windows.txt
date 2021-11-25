@@ -1,4 +1,4 @@
-Bitcoin Core
+Bitcoin Efficient
 =============
 
 Intro
