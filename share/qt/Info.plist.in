@@ -29,16 +29,16 @@
   <string>????</string>
 
   <key>CFBundleExecutable</key>
-  <string>Bitcoin-Qt</string>
+  <string>BitcoinEfficient-Qt</string>
 
   <key>CFBundleName</key>
-  <string>Bitcoin-Qt</string>
+  <string>BitcoinEfficient-Qt</string>
 
   <key>LSHasLocalizedDisplayName</key>
   <true/>
 
   <key>CFBundleIdentifier</key>
-  <string>org.bitcoin-efficientfoundation.Bitcoin-Qt</string>
+  <string>org.bitcoinefficientfoundation.BitcoinEfficient-Qt</string>
 
   <key>CFBundleURLTypes</key>
   <array>
