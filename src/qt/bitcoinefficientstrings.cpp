@@ -97,32 +97,32 @@ QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "redownload the blockchain"),
 QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "Warning: Private keys detected in wallet {%s} with disabled private keys"),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
+QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "Warning: The network does not appear to fully agree! Some miners appear to "
 "be experiencing issues."),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
+QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "Warning: We do not appear to fully agree with our peers! You may need to "
 "upgrade, or other nodes may need to upgrade."),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
+QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "You need to rebuild the database using -reindex to go back to unpruned "
 "mode.  This will redownload the entire blockchain"),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", "%s is set very high!"),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", "-maxmempool must be at least %d MB"),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", "A fatal internal error occurred, see debug.log for details"),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", "Cannot downgrade wallet"),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", "Cannot resolve -%s address: '%s'"),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", "Cannot set -peerblockfilters without -blockfilterindex."),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", "Cannot write to data directory '%s'; check permissions."),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", "Change index out of range"),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", "Config setting for %s only applied on %s network when in [%s] section."),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", "Copyright (C) %i-%i"),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", "Corrupted block database detected"),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", "Could not find asmap file %s"),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", "Could not parse asmap file %s"),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", "Disk space is too low!"),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", "Do you want to rebuild the block database now?"),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", "Done loading"),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", "Error initializing block database"),
+QT_TRANSLATE_NOOP("bitcoin-efficient", "%s is set very high!"),
+QT_TRANSLATE_NOOP("bitcoin-efficient", "-maxmempool must be at least %d MB"),
+QT_TRANSLATE_NOOP("bitcoin-efficient", "A fatal internal error occurred, see debug.log for details"),
+QT_TRANSLATE_NOOP("bitcoin-efficient", "Cannot downgrade wallet"),
+QT_TRANSLATE_NOOP("bitcoin-efficient", "Cannot resolve -%s address: '%s'"),
+QT_TRANSLATE_NOOP("bitcoin-efficient", "Cannot set -peerblockfilters without -blockfilterindex."),
+QT_TRANSLATE_NOOP("bitcoin-efficient", "Cannot write to data directory '%s'; check permissions."),
+QT_TRANSLATE_NOOP("bitcoin-efficient", "Change index out of range"),
+QT_TRANSLATE_NOOP("bitcoin-efficient", "Config setting for %s only applied on %s network when in [%s] section."),
+QT_TRANSLATE_NOOP("bitcoin-efficient", "Copyright (C) %i-%i"),
+QT_TRANSLATE_NOOP("bitcoin-efficient", "Corrupted block database detected"),
+QT_TRANSLATE_NOOP("bitcoin-efficient", "Could not find asmap file %s"),
+QT_TRANSLATE_NOOP("bitcoin-efficient", "Could not parse asmap file %s"),
+QT_TRANSLATE_NOOP("bitcoin-efficient", "Disk space is too low!"),
+QT_TRANSLATE_NOOP("bitcoin-efficient", "Do you want to rebuild the block database now?"),
+QT_TRANSLATE_NOOP("bitcoin-efficient", "Done loading"),
+QT_TRANSLATE_NOOP("bitcoin-efficient", "Error initializing block database"),
 QT_TRANSLATE_NOOP("bitcoin-efficient-core", "Error initializing wallet database environment %s!"),
 QT_TRANSLATE_NOOP("bitcoin-efficient-core", "Error loading %s"),
 QT_TRANSLATE_NOOP("bitcoin-efficient-core", "Error loading %s: Private keys can only be disabled during creation"),
