@@ -13,12 +13,12 @@ QT_TRANSLATE_NOOP("bitcoin-efficient-core", "The %s developers"),
 QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
 "%s corrupt. Try using the wallet tool bitcoin-efficient-wallet to salvage or restoring "
 "a backup."),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
+QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "-maxtxfee is set very high! Fees this large could be paid on a single "
 "transaction."),
 QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
 "Cannot obtain a lock on data directory %s. %s is probably already running."),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
+QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "Cannot provide specific connections and have addrman find outgoing "
 "connections at the same."),
 QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
