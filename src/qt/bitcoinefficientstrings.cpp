@@ -21,67 +21,67 @@ QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "Cannot provide specific connections and have addrman find outgoing "
 "connections at the same."),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
+QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "Cannot upgrade a non HD split wallet without upgrading to support pre split "
 "keypool. Please use version 169900 or no version specified."),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
+QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "Distributed under the MIT software license, see the accompanying file %s or "
 "%s"),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
+QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "Error reading %s! All keys read correctly, but transaction data or address "
 "book entries might be missing or incorrect."),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
+QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "Error: Listening for incoming connections failed (listen returned error %s)"),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
+QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "Fee estimation failed. Fallbackfee is disabled. Wait a few blocks or enable -"
 "fallbackfee."),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
+QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "Invalid amount for -maxtxfee=<amount>: '%s' (must be at least the minrelay "
 "fee of %s to prevent stuck transactions)"),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
+QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "More than one onion bind address is provided. Using %s for the automatically "
 "created Tor onion service."),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
+QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "Please check that your computer's date and time are correct! If your clock "
 "is wrong, %s will not work properly."),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
+QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "Please contribute if you find %s useful. Visit %s for further information "
 "about the software."),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
+QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "Prune configured below the minimum of %d MiB.  Please use a higher number."),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
+QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "Prune: last wallet synchronisation goes beyond pruned data. You need to -"
 "reindex (download the whole blockchain again in case of pruned node)"),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
+QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "SQLiteDatabase: Failed to prepare the statement to fetch sqlite wallet "
 "schema version: %s"),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
+QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "SQLiteDatabase: Failed to prepare the statement to fetch the application id: "
 "%s"),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
+QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "SQLiteDatabase: Unknown sqlite wallet schema version %d. Only version %d is "
 "supported"),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
+QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "The block database contains a block which appears to be from the future. "
 "This may be due to your computer's date and time being set incorrectly. Only "
 "rebuild the block database if you are sure that your computer's date and "
 "time are correct"),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
+QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "The transaction amount is too small to send after the fee has been deducted"),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
+QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "This error could occur if this wallet was not shutdown cleanly and was last "
 "loaded using a build with a newer version of Berkeley DB. If so, please use "
 "the software that last loaded this wallet"),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
+QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "This is a pre-release test build - use at your own risk - do not use for "
 "mining or merchant applications"),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
+QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "This is the maximum transaction fee you pay (in addition to the normal fee) "
 "to prioritize partial spend avoidance over regular coin selection."),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
+QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "This is the transaction fee you may discard if change is smaller than dust "
 "at this level"),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
+QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "This is the transaction fee you may pay when fee estimates are not available."),
 QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
 "Total length of network version string (%i) exceeds maximum length (%i). "
