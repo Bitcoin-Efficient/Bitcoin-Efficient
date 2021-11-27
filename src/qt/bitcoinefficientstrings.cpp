@@ -83,19 +83,19 @@ QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "at this level"),
 QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "This is the transaction fee you may pay when fee estimates are not available."),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
+QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "Total length of network version string (%i) exceeds maximum length (%i). "
 "Reduce the number or size of uacomments."),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
+QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "Transaction needs a change address, but we can't generate it. Please call "
 "keypoolrefill first."),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
+QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "Unable to replay blocks. You will need to rebuild the database using -"
 "reindex-chainstate."),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
+QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "Unable to rewind the database to a pre-fork state. You will need to "
 "redownload the blockchain"),
-QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
+QT_TRANSLATE_NOOP("bitcoin-efficient", ""
 "Warning: Private keys detected in wallet {%s} with disabled private keys"),
 QT_TRANSLATE_NOOP("bitcoin-efficient-core", ""
 "Warning: The network does not appear to fully agree! Some miners appear to "
