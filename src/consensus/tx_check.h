@@ -1,9 +1,10 @@
+// Copyright (c) 2021-Present The Bitcoin Efficient developers
 // Copyright (c) 2017-2019 The Bitcoin Core developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-#ifndef BITCOIN_CONSENSUS_TX_CHECK_H
-#define BITCOIN_CONSENSUS_TX_CHECK_H
+#ifndef BITCOINEFFICIENT_CONSENSUS_TX_CHECK_H
+#define BITCOINEFFICIENT_CONSENSUS_TX_CHECK_H
 
 /**
  * Context-independent transaction checking code that can be called outside the
@@ -17,4 +18,4 @@ class TxValidationState;
 
 bool CheckTransaction(const CTransaction& tx, TxValidationState& state);
 
-#endif // BITCOIN_CONSENSUS_TX_CHECK_H
+#endif // BITCOINEFFICIENT_CONSENSUS_TX_CHECK_H
