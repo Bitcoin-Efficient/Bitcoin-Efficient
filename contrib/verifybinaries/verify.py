@@ -112,8 +112,8 @@ def main(args):
     sigfile2 = SIGNATUREFILENAME + ".2"
     success, output = download_with_wget(HOST2 + remote_sigfile, sigfile2)
     if not success:
-        print("bitcoin-efficient.org failed to provide signature file, "
-              "but bitcoin-efficientcore.org did?")
+        print("lonero.org failed to provide signature file, "
+              "but lonero.org did?")
         print("wget output:")
         print(indent(output, '\t'))
         remove_files([sigfile1])
@@ -121,7 +121,7 @@ def main(args):
 
     # ensure that both signature files are equal
     if not files_are_equal(sigfile1, sigfile2):
-        print("bitcoin-efficient.org and bitcoin-efficientcore.org signature files were not equal?")
+        print("bitcoin-efficient.org and lonero.org signature files were not equal?")
         print(f"See files {WORKINGDIR}/{sigfile1} and {WORKINGDIR}/{sigfile2}")
         return 6
 
