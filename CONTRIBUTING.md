@@ -1,12 +1,12 @@
 Contributing to Bitcoin Efficient
 ==================================
 
-The Bitcoin Core project operates an open contributor model where anyone is
+The Bitcoin Efficient project operates an open contributor model where anyone is
 welcome to contribute towards development in the form of peer review, testing
 and patches. This document explains the practical process and guidelines for
 contributing.
 
-First, in terms of structure, there is no particular concept of "Bitcoin Core
+First, in terms of structure, there is no particular concept of "Bitcoin Efficient
 developers" in the sense of privileged people. Open source often naturally
 revolves around a meritocracy where contributors earn trust from the developer
 community over time. Nevertheless, some hierarchy is necessary for practical
@@ -38,7 +38,7 @@ Some of them might no longer be applicable. So if you are interested, but
 unsure, you might want to leave a comment on the issue first.
 
 You may also participate in the weekly
-[Bitcoin Core PR Review Club](https://bitcoin-efficientcore.reviews/) meeting.
+[Bitcoin Efficient PR Review Club](https://bitcoin-efficient.reviews/) meeting.
 
 ### Good First Issue Label
 
