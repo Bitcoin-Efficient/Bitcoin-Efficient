@@ -1,9 +1,10 @@
 // Copyright (c) 2021 The Bitcoin Core developers
+// Copyright (c) 2021-Present The Bitcoin Efficient developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-#ifndef BITCOIN_TEST_UTIL_SCRIPT_H
-#define BITCOIN_TEST_UTIL_SCRIPT_H
+#ifndef BITCOINEFFICIENT_TEST_UTIL_SCRIPT_H
+#define BITCOINEFFICIENT_TEST_UTIL_SCRIPT_H
 
 #include <crypto/sha256.h>
 #include <script/script.h>
@@ -18,4 +19,4 @@ static const CScript P2WSH_OP_TRUE{
            return hash;
        }())};
 
-#endif // BITCOIN_TEST_UTIL_SCRIPT_H
+#endif // BITCOINEFFICIENT_TEST_UTIL_SCRIPT_H
