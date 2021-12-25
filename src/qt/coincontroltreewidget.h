@@ -1,9 +1,10 @@
 // Copyright (c) 2011-2020 The Bitcoin Core developers
+// Copyright (c) 2021-Present The Bitcoin Efficient developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-#ifndef BITCOIN_QT_COINCONTROLTREEWIDGET_H
-#define BITCOIN_QT_COINCONTROLTREEWIDGET_H
+#ifndef BITCOINEFFICIENT_QT_COINCONTROLTREEWIDGET_H
+#define BITCOINEFFICIENT_QT_COINCONTROLTREEWIDGET_H
 
 #include <QKeyEvent>
 #include <QTreeWidget>
@@ -19,4 +20,4 @@ protected:
     virtual void keyPressEvent(QKeyEvent *event) override;
 };
 
-#endif // BITCOIN_QT_COINCONTROLTREEWIDGET_H
+#endif // BITCOINEFFICIENT_QT_COINCONTROLTREEWIDGET_H
