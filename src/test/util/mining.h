@@ -1,9 +1,10 @@
 // Copyright (c) 2019 The Bitcoin Core developers
+// Copyright (c) 2021-Present The Bitcoin Efficient developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-#ifndef BITCOIN_TEST_UTIL_MINING_H
-#define BITCOIN_TEST_UTIL_MINING_H
+#ifndef BITCOINEFFICIENT_TEST_UTIL_MINING_H
+#define BITCOINEFFICIENT_TEST_UTIL_MINING_H
 
 #include <memory>
 #include <string>
@@ -22,4 +23,4 @@ std::shared_ptr<CBlock> PrepareBlock(const NodeContext&, const CScript& coinbase
 /** RPC-like helper function, returns the generated coin */
 CTxIn generatetoaddress(const NodeContext&, const std::string& address);
 
-#endif // BITCOIN_TEST_UTIL_MINING_H
+#endif // BITCOINEFFICIENT_TEST_UTIL_MINING_H
