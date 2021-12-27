@@ -1,9 +1,10 @@
 // Copyright (c) 2009-2010 Satoshi Nakamoto
 // Copyright (c) 2009-2020 The Bitcoin Core developers
+// Copyright (c) 2021-Present The Bitcoin Efficient developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
-#ifndef BITCOIN_UTIL_FEES_H
-#define BITCOIN_UTIL_FEES_H
+#ifndef BITCOINEFFICIENT_UTIL_FEES_H
+#define BITCOINEFFICIENT_UTIL_FEES_H
 
 #include <string>
 
@@ -15,4 +16,4 @@ std::string StringForFeeReason(FeeReason reason);
 std::string FeeModes(const std::string& delimiter);
 const std::string InvalidEstimateModeErrorMessage();
 
-#endif // BITCOIN_UTIL_FEES_H
+#endif // BITCOINEFFICIENT_UTIL_FEES_H
