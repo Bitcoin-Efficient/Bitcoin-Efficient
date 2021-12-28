@@ -10,7 +10,7 @@
 #include <stdint.h>
 
 #if defined(BUILD_BITCOINEFFICIENT_INTERNAL) && defined(HAVE_CONFIG_H)
-#include <config/bitcoin-config.h>
+#include <config/bitcoinefficient-config.h>
   #if defined(_WIN32)
     #if defined(HAVE_DLLEXPORT_ATTRIBUTE)
       #define EXPORT_SYMBOL __declspec(dllexport)
