@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 # Copyright (c) 2020 The Bitcoin Core developers
+# Copyright (c) 2021-Present The Bitcoin Efficient developers
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
 """Script for verifying Bitoin Core release binaries
 
 This script attempts to download the signature file SHA256SUMS.asc from
-bitcoin-efficientcore.org and bitcoin-efficient.org and compares them.
+bitcoin-efficient.org and compares them.
 It first checks if the signature passes, and then downloads the files
 specified in the file, and checks if the hashes of these files match those
 that are specified in the signature file.
@@ -21,9 +22,9 @@ from textwrap import indent
 
 WORKINGDIR = "/tmp/bitcoin-efficient_verify_binaries"
 HASHFILE = "hashes.tmp"
-HOST1 = "https://bitcoin-efficientcore.org"
+HOST1 = "https://bitcoin-efficient.org"
 HOST2 = "https://bitcoin-efficient.org"
-VERSIONPREFIX = "bitcoin-efficient-core-"
+VERSIONPREFIX = "bitcoin-efficient"
 SIGNATUREFILENAME = "SHA256SUMS.asc"
 
 
@@ -131,7 +132,7 @@ def main(args):
         if retval == 1:
             print("Bad signature.")
         elif retval == 2:
-            print("gpg error. Do you have the Bitcoin Core binary release "
+            print("gpg error. Do you have the Bitcoin Efficient binary release "
                   "signing key installed?")
         print("gpg output:")
         print(indent(output, '\t'))
