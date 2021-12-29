@@ -1,9 +1,10 @@
 // Copyright (c) 2016-2019 The Bitcoin Core developers
+// Copyright (c) 2021-Present The Bitcoin Efficient developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-#ifndef BITCOIN_THREADINTERRUPT_H
-#define BITCOIN_THREADINTERRUPT_H
+#ifndef BITCOINEFFICIENT_THREADINTERRUPT_H
+#define BITCOINEFFICIENT_THREADINTERRUPT_H
 
 #include <sync.h>
 
@@ -33,4 +34,4 @@ private:
     std::atomic<bool> flag;
 };
 
-#endif //BITCOIN_THREADINTERRUPT_H
+#endif //BITCOINEFFICIENT_THREADINTERRUPT_H
