@@ -1,5 +1,5 @@
 <p align="left">
-    <img src="https://raw.githubusercontent.com/Lonero-Team/Bitcoin-Efficient/master/.Media/Banner.png" width="700" alt="banner">
+    <img src="https://github.com/Lonero-Team/Bitcoin-Efficient/blob/master/.Media/Banner.png" width="700" alt="banner">
   </a>
 </p>
 
