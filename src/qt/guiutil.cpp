@@ -563,8 +563,8 @@ fs::path static GetAutostartFilePath()
 {
     std::string chain = gArgs.GetChainName();
     if (chain == CBaseChainParams::MAIN)
-        return GetAutostartDir() / "bitcoin.desktop";
-    return GetAutostartDir() / strprintf("bitcoin-%s.desktop", chain);
+        return GetAutostartDir() / "bitcoinefficient.desktop";
+    return GetAutostartDir() / strprintf("bitcoinefficient-%s.desktop", chain);
 }
 
 bool GetStartOnSystemStartup()
