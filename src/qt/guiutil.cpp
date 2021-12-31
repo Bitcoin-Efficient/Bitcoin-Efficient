@@ -191,7 +191,7 @@ QString formatBitcoinEfficientURI(const SendCoinsRecipient &info)
 
     if (info.amount)
     {
-        ret += QString("?amount=%1").arg(BitcoinUnits::format(BitcoinUnits::BTCE, info.amount, false, BitcoinUnits::SeparatorStyle::NEVER));
+        ret += QString("?amount=%1").arg(BitcoinEfficientUnits::format(BitcoinEfficientUnits::BTCE, info.amount, false, BitcoinEfficientUnits::SeparatorStyle::NEVER));
         paramCount++;
     }
 
