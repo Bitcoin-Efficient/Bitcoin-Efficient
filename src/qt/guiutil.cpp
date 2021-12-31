@@ -158,7 +158,7 @@ bool parseBitcoinEfficientURI(const QUrl &uri, SendCoinsRecipient *out)
         {
             if(!i->second.isEmpty())
             {
-                if(!BitcoinUnits::parse(BitcoinUnits::BTCE, i->second, &rv.amount))
+                if(!BitcoinEfficientUnits::parse(BitcoinEfficientUnits::BTCE, i->second, &rv.amount))
                 {
                     return false;
                 }
