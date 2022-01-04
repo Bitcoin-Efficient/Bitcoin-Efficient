@@ -1,9 +1,10 @@
 // Copyright (c) 2015-2020 The Bitcoin Core developers
+// Copyright (c) 2021-Present The Bitcoin Efficient developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-#ifndef BITCOIN_BENCH_BENCH_H
-#define BITCOIN_BENCH_BENCH_H
+#ifndef BITCOINEFFICIENT_BENCH_BENCH_H
+#define BITCOINEFFICIENT_BENCH_BENCH_H
 
 #include <util/macros.h>
 
@@ -60,4 +61,4 @@ public:
 #define BENCHMARK(n) \
     benchmark::BenchRunner PASTE2(bench_, PASTE2(__LINE__, n))(STRINGIZE(n), n);
 
-#endif // BITCOIN_BENCH_BENCH_H
+#endif // BITCOINEFFICIENT_BENCH_BENCH_H
