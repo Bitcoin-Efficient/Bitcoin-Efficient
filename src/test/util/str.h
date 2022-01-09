@@ -1,9 +1,10 @@
 // Copyright (c) 2019 The Bitcoin Core developers
+// Copyright (c) 2021-Present The Bitcoin Efficient developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-#ifndef BITCOIN_TEST_UTIL_STR_H
-#define BITCOIN_TEST_UTIL_STR_H
+#ifndef BITCOINEFFICIENT_TEST_UTIL_STR_H
+#define BITCOINEFFICIENT_TEST_UTIL_STR_H
 
 #include <string>
 
@@ -42,4 +43,4 @@ void ForEachNoDup(CharType (&string)[StringLength], CharType min_char, CharType 
     }
 }
 
-#endif // BITCOIN_TEST_UTIL_STR_H
+#endif // BITCOINEFFICIENT_TEST_UTIL_STR_H
