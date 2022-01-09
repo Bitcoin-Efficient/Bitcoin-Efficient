@@ -1,9 +1,10 @@
 // Copyright (c) 2018-2021 The Bitcoin Core developers
+// Copyright (c) 2021-Present The Bitcoin Efficient developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-#ifndef BITCOIN_WALLET_EXTERNAL_SIGNER_H
-#define BITCOIN_WALLET_EXTERNAL_SIGNER_H
+#ifndef BITCOINEFFICIENT_WALLET_EXTERNAL_SIGNER_H
+#define BITCOINEFFICIENT_WALLET_EXTERNAL_SIGNER_H
 
 #include <stdexcept>
 #include <string>
@@ -35,7 +36,7 @@ public:
     //! Master key fingerprint of the signer
     std::string m_fingerprint;
 
-    //! Bitcoin mainnet, testnet, etc
+    //! Bitcoin Efficient mainnet, testnet, etc
     std::string m_chain;
 
     //! Name of signer
@@ -70,4 +71,4 @@ public:
 #endif
 };
 
-#endif // BITCOIN_WALLET_EXTERNAL_SIGNER_H
+#endif // BITCOINEFFICIENT_WALLET_EXTERNAL_SIGNER_H
