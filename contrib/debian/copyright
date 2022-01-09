@@ -1,13 +1,13 @@
 Format: http://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-Upstream-Name: Bitcoin
+Upstream-Name: Bitcoin Efficient
 Upstream-Contact: Satoshi Nakamoto <satoshin@gmx.com>
  irc://#bitcoin-efficient@freenode.net
 Source: https://github.com/bitcoin-efficient/bitcoin-efficient
 
 Files: *
-Copyright: 2009-2021, Bitcoin Core Developers
+Copyright: 2009-2021, Bitcoin Efficient Developers
 License: Expat
-Comment: The Bitcoin Core Developers encompasses the current developers listed on bitcoin-efficient.org,
+Comment: The Bitcoin Efficient Developers encompasses the current developers listed on bitcoin-efficient.org,
          as well as the numerous contributors to the project.
 
 Files: debian/*
