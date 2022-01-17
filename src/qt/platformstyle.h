@@ -1,9 +1,10 @@
 // Copyright (c) 2015-2019 The Bitcoin Core developers
+// Copyright (c) 2021-Present The Bitcoin Efficient developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-#ifndef BITCOIN_QT_PLATFORMSTYLE_H
-#define BITCOIN_QT_PLATFORMSTYLE_H
+#ifndef BITCOINEFFICIENT_QT_PLATFORMSTYLE_H
+#define BITCOINEFFICIENT_QT_PLATFORMSTYLE_H
 
 #include <QIcon>
 #include <QPixmap>
@@ -48,5 +49,4 @@ private:
     /* ... more to come later */
 };
 
-#endif // BITCOIN_QT_PLATFORMSTYLE_H
-
+#endif // BITCOINEFFICIENT_QT_PLATFORMSTYLE_H
