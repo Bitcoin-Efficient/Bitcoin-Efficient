@@ -64,4 +64,4 @@ private Q_SLOTS:
     void setMonospacedFont(bool use_embedded_font);
 };
 
-#endif // BITCOIN_QT_OVERVIEWPAGE_H
+#endif // BITCOINEFFICIENT_QT_OVERVIEWPAGE_H
