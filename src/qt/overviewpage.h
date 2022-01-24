@@ -2,8 +2,8 @@
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-#ifndef BITCOIN_QT_OVERVIEWPAGE_H
-#define BITCOIN_QT_OVERVIEWPAGE_H
+#ifndef BITCOINEFFICIENT_QT_OVERVIEWPAGE_H
+#define BITCOINEFFICIENT_QT_OVERVIEWPAGE_H
 
 #include <interfaces/wallet.h>
 
