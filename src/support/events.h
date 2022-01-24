@@ -3,7 +3,7 @@
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 #ifndef BITCOINEFFICIENT_SUPPORT_EVENTS_H
-#define BITCOIN_SUPPORT_EVENTS_H
+#define BITCOINEFFICIENT_SUPPORT_EVENTS_H
 
 #include <ios>
 #include <memory>
