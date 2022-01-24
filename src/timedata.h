@@ -2,8 +2,8 @@
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-#ifndef BITCOIN_TIMEDATA_H
-#define BITCOIN_TIMEDATA_H
+#ifndef BITCOINEFFICIENT_TIMEDATA_H
+#define BITCOINEFFICIENT_TIMEDATA_H
 
 #include <algorithm>
 #include <assert.h>
