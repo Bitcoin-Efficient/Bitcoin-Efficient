@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #
 # Copyright (c) 2020 The Bitcoin Core developers
+# Copyright (c) 2021 - Present The Bitcoin Efficient developers
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
@@ -11,6 +12,6 @@ export DOCKER_NAME_TAG=ubuntu:20.04
 export PACKAGES="cmake python3"
 export DEP_OPTS="MULTIPROCESS=1"
 export GOAL="install"
-export BITCOIN_CONFIG="--with-boost-process"
-export TEST_RUNNER_ENV="BITCOIND=bitcoin-efficient-node"
+export BITCOINEFFICIENT_CONFIG="--with-boost-process"
+export TEST_RUNNER_ENV="BITCOINEFFICIENTD=bitcoin-efficient-node"
 export RUN_SECURITY_TESTS="true"
