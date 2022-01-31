@@ -1,9 +1,10 @@
 // Copyright (c) 2011-2020 The Bitcoin Core developers
+// Copyright (c) 2021-Present The Bitcoin Efficient developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-#ifndef BITCOIN_QT_OPTIONSMODEL_H
-#define BITCOIN_QT_OPTIONSMODEL_H
+#ifndef BITCOINEFFICIENT_QT_OPTIONSMODEL_H
+#define BITCOINEFFICIENT_QT_OPTIONSMODEL_H
 
 #include <amount.h>
 #include <cstdint>
@@ -30,7 +31,7 @@ static inline int PruneMiBtoGB(int64_t mib) { return (mib * 1024 * 1024 + GB_BYT
  */
 static inline int64_t PruneGBtoMiB(int gb) { return gb * GB_BYTES / 1024 / 1024; }
 
-/** Interface from Qt to configuration data structure for Bitcoin client.
+/** Interface from Qt to configuration data structure for Bitcoin Efficient client.
    To Qt, the options are presented as a list with the different options
    laid out vertically.
    This can be changed to a tree once the settings become sufficiently
@@ -126,4 +127,4 @@ Q_SIGNALS:
     void useEmbeddedMonospacedFontChanged(bool);
 };
 
-#endif // BITCOIN_QT_OPTIONSMODEL_H
+#endif // BITCOINEFFICIENT_QT_OPTIONSMODEL_H
