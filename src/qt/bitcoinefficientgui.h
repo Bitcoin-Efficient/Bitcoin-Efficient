@@ -61,7 +61,7 @@ class ClickableProgressBar;
 }
 
 /**
-  Bitcoin Efficient GUI main class. This class represents the main window of the Bitcoin UI. It communicates with both the client and
+  Bitcoin Efficient GUI main class. This class represents the main window of the Bitcoin Efficient UI. It communicates with both the client and
   wallet models to give the user an up-to-date view of the current core state.
 */
 class BitcoinEfficientGUI : public QMainWindow
@@ -72,7 +72,7 @@ public:
     static const std::string DEFAULT_UIPLATFORM;
 
     explicit BitcoinEfficientGUI(interfaces::Node& node, const PlatformStyle *platformStyle, const NetworkStyle *networkStyle, QWidget *parent = nullptr);
-    ~BitcoinGUI();
+    ~BitcoinEfficientGUI();
 
     /** Set the client model.
         The client model represents the part of the core that communicates with the P2P network, and is wallet-agnostic.
