@@ -1,12 +1,13 @@
 // Copyright (c) 2017-2020 The Bitcoin Core developers
+// Copyright (c) 2021-Present The Bitcoin Efficient developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-#ifndef BITCOIN_CRYPTO_MUHASH_H
-#define BITCOIN_CRYPTO_MUHASH_H
+#ifndef BITCOINEFFICIENT_CRYPTO_MUHASH_H
+#define BITCOINEFFICIENT_CRYPTO_MUHASH_H
 
 #if defined(HAVE_CONFIG_H)
-#include <config/bitcoin-config.h>
+#include <config/bitcoinefficient-config.h>
 #endif
 
 #include <serialize.h>
@@ -128,4 +129,4 @@ public:
     }
 };
 
-#endif // BITCOIN_CRYPTO_MUHASH_H
+#endif // BITCOINEFFICIENT_CRYPTO_MUHASH_H
