@@ -14,7 +14,7 @@ What is Bitcoin Efficient?
 
 Installation
 -------------
-The installation process is as follows:
+The installation process is **as follows**:
 
 License
 -------
