@@ -23,11 +23,11 @@ Bitcoin Efficient is licensed under [MIT](https://opensource.org/licenses/MIT) |
 Regarding Progress
 --------------------
 So far progress has been made in the following areas:
--
--
--
----
+1.
+2.
+3.
 
+---
 Bitcoin Core integration/staging tree
 =====================================
 
