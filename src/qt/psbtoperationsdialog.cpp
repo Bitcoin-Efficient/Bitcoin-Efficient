@@ -183,7 +183,7 @@ std::string PSBTOperationsDialog::renderTransaction(const PartiallySignedTransac
         // add total amount in all subdivision units
         tx_description.append("<hr />");
         QStringList alternativeUnits;
-        for (const BitcoinUnits::Unit u : BitcoinUnits::availableUnits())
+        for (const BitcoinEfficientUnits::Unit u : BitcoinEfficientUnits::availableUnits())
         {
             if(u != m_client_model->getOptionsModel()->getDisplayUnit()) {
                 alternativeUnits.append(BitcoinUnits::formatHtmlWithUnit(u, totalAmount));
