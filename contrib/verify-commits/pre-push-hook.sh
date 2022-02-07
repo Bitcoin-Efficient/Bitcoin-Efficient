@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Copyright (c) 2014-2020 The Bitcoin Core developers
+# Copyright (c) 2021-Present The Bitcoin Efficient developers
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 export LC_ALL=C
-if ! [[ "$2" =~ ^(git@)?(www.)?github.com(:|/)bitcoin-efficient/bitcoin-efficient(.git)?$ ]]; then
+if ! [[ "$2" =~ ^(git@)?(www.)?github.com(:|/)lonero-team/bitcoin-efficient(.git)?$ ]]; then
     exit 0
 fi
 
