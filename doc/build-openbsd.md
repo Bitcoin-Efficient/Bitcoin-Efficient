@@ -17,7 +17,7 @@ pkg_add automake # (select highest version, e.g. 1.16)
 pkg_add python # (select highest version, e.g. 3.8)
 pkg_add bash
 
-git clone https://github.com/bitcoin-efficient/bitcoin-efficient.git
+git clone https://github.com/lonero-team/bitcoin-efficient.git
 ```
 
 See [dependencies.md](dependencies.md) for a complete overview.
@@ -105,7 +105,7 @@ The standard ulimit restrictions in OpenBSD are very strict:
     data(kbytes)         1572864
 
 This is, unfortunately, in some cases not enough to compile some `.cpp` files in the project,
-(see issue [#6658](https://github.com/bitcoin-efficient/bitcoin-efficient/issues/6658)).
+(see issue [#6658](https://github.com/lonero-team/bitcoin-efficient/issues/6658)).
 If your user is in the `staff` group the limit can be raised with:
 
     ulimit -d 3000000
@@ -113,4 +113,3 @@ If your user is in the `staff` group the limit can be raised with:
 The change will only affect the current shell and processes spawned by it. To
 make the change system-wide, change `datasize-cur` and `datasize-max` in
 `/etc/login.conf`, and reboot.
-
