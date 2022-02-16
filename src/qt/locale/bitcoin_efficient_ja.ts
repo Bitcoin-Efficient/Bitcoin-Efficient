@@ -984,8 +984,8 @@
         <translation>カスタムデータディレクトリを使用:</translation>
     </message>
     <message>
-        <source>Bitcoin</source>
-        <translation>Bitcoin</translation>
+        <source>Bitcoin Efficient</source>
+        <translation>Bitcoin Efficient</translation>
     </message>
     <message>
         <source>Discard blocks after verification, except most recent %1 GB (prune)</source>
