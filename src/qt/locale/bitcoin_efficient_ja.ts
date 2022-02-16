@@ -1506,7 +1506,7 @@
     </message>
     <message>
         <source>Cannot start bitcoin efficient: click-to-pay handler</source>
-        <translation>Bitcoin を起動できません: click-to-pay handler</translation>
+        <translation>Bitcoin Efficient を起動できません: click-to-pay handler</translation>
     </message>
     <message>
         <source>URI handling</source>
@@ -1533,7 +1533,7 @@
         <translation>支払い先アドレス「 %1 」は無効です</translation>
     </message>
     <message>
-        <source>URI cannot be parsed! This can be caused by an invalid Bitcoin address or malformed URI parameters.</source>
+        <source>URI cannot be parsed! This can be caused by an invalid Bitcoin Efficient address or malformed URI parameters.</source>
         <translation>URIを解析できませんでした！ Bitcoin Efficient アドレスが無効であるか、URIパラメーターが不正な形式である可能性があります。</translation>
     </message>
     <message>
@@ -1575,8 +1575,8 @@
         <translation>金額</translation>
     </message>
     <message>
-        <source>Enter a Bitcoin address (e.g. %1)</source>
-        <translation>Bitcoin アドレスを入力してください (例: %1)</translation>
+        <source>Enter a Bitcoin Efficient address (e.g. %1)</source>
+        <translation>Bitcoin Efficient アドレスを入力してください (例: %1)</translation>
     </message>
     <message>
         <source>%1 d</source>
