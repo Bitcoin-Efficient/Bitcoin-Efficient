@@ -2481,8 +2481,8 @@ Note:  Since the fee is calculated on a per-byte basis, a fee of "100 satoshis p
         <translation><numerusform>予想される承認開始ブロック: %n ブロック以内</numerusform></translation>
     </message>
     <message>
-        <source>Warning: Invalid Bitcoin address</source>
-        <translation>警告: 無効な Bitcoin アドレス</translation>
+        <source>Warning: Invalid Bitcoin Efficient address</source>
+        <translation>警告: 無効な Bitcoin Efficient アドレス</translation>
     </message>
     <message>
         <source>Warning: Unknown change address</source>
