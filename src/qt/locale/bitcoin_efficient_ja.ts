@@ -436,7 +436,7 @@
     </message>
     <message numerus="yes">
         <source>%n active connection(s) to Bitcoin Efficient network</source>
-        <translation><numerusform>Bitcoin ネットワークへのアクティブな接続は %n 個</numerusform></translation>
+        <translation><numerusform>Bitcoin Efficient ネットワークへのアクティブな接続は %n 個</numerusform></translation>
     </message>
     <message>
         <source>Indexing blocks on disk...</source>
