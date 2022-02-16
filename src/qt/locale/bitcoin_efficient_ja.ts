@@ -359,8 +359,8 @@
         <translation>プロキシは&lt;b&gt;有効&lt;/b&gt;: %1</translation>
     </message>
     <message>
-        <source>Send coins to a Bitcoin address</source>
-        <translation>Bitcoin アドレスにコインを送る</translation>
+        <source>Send coins to a Bitcoin Efficient address</source>
+        <translation>Bitcoin Efficient アドレスにコインを送る</translation>
     </message>
     <message>
         <source>Backup wallet to another location</source>
