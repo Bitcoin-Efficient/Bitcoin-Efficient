@@ -18,7 +18,7 @@ $ FUZZ=process_message src/test/fuzz/fuzz
 
 ## Fuzzing harnesses, fuzzing output and fuzzing corpora
 
-[`process_message`](https://github.com/lonero-team/bitcoin-efficient/blob/master/src/test/fuzz/process_message.cpp) is a fuzzing harness for the [`ProcessMessage(...)` function (`net_processing`)](https://github.com/lonero-team/bitcoin-efficient/blob/master/src/net_processing.cpp). The available fuzzing harnesses are found in [`src/test/fuzz/`](https://github.com/lonero-team/bitcoin-efficient/tree/master/src/test/fuzz).
+[`process_message`](https://github.com/bitcoin-efficient/bitcoin-efficient/blob/master/src/test/fuzz/process_message.cpp) is a fuzzing harness for the [`ProcessMessage(...)` function (`net_processing`)](https://github.com/bitcoin-efficient/bitcoin-efficient/blob/master/src/net_processing.cpp). The available fuzzing harnesses are found in [`src/test/fuzz/`](https://github.com/bitcoin-efficient/bitcoin-efficient/tree/master/src/test/fuzz).
 
 The fuzzer will output `NEW` every time it has created a test input that covers new areas of the code under test. For more information on how to interpret the fuzzer output, see the [libFuzzer documentation](https://llvm.org/docs/LibFuzzer.html).
 
