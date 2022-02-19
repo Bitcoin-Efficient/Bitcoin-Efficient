@@ -171,7 +171,7 @@ To quickly get started fuzzing the P2P layer using Honggfuzz NetDriver:
 ```sh
 $ mkdir bitcoin-efficient-honggfuzz-p2p/
 $ cd bitcoin-efficient-honggfuzz-p2p/
-$ git clone https://github.com/lonero-team/bitcoin-efficient
+$ git clone https://github.com/bitcoin-efficient/bitcoin-efficient
 $ cd bitcoin-efficient/
 $ ./autogen.sh
 $ git clone https://github.com/google/honggfuzz
