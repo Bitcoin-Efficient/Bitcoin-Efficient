@@ -139,10 +139,10 @@ Read the [afl++ documentation](https://github.com/AFLplusplus/AFLplusplus) for m
 
 ## Quickstart guide
 
-To quickly get started fuzzing Bitcoin Core using [Honggfuzz](https://github.com/google/honggfuzz):
+To quickly get started fuzzing Bitcoin Efficient using [Honggfuzz](https://github.com/google/honggfuzz):
 
 ```sh
-$ git clone https://github.com/lonero-team/bitcoin-efficient
+$ git clone https://github.com/bitcoin-efficient/bitcoin-efficient
 $ cd bitcoin-efficient/
 $ ./autogen.sh
 $ git clone https://github.com/google/honggfuzz
