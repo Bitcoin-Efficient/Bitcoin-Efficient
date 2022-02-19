@@ -64,9 +64,9 @@ block^@M-^?M-^?M-^?M-^?M-^?nM-^?M-^?
 
 In this case the fuzzer managed to create a `block` message which when passed to `ProcessMessage(...)` increased coverage.
 
-The project's collection of seed corpora is found in the [`bitcoin-efficient-core/qa-assets`](https://github.com/lonero-team/bitcoin-efficient/qa-assets) repo.
+The project's collection of seed corpora is found in the [`bitcoin-efficient-core/qa-assets`](https://github.com/bitcoin-efficient/bitcoin-efficient/qa-assets) repo.
 
-To fuzz `process_message` using the [`bitcoin-efficient-core/qa-assets`](https://github.com/lonero-team/bitcoin-efficient/qa-assets) seed corpus:
+To fuzz `process_message` using the [`bitcoin-efficient-core/qa-assets`](https://github.com/bitcoin-efficient/bitcoin-efficient/qa-assets) seed corpus:
 
 ```sh
 $ git clone https://github.com/bitcoin-efficient-core/qa-assets
