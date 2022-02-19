@@ -115,7 +115,7 @@ Read the [libFuzzer documentation](https://llvm.org/docs/LibFuzzer.html) for mor
 To quickly get started fuzzing Bitcoin Core using [afl++](https://github.com/AFLplusplus/AFLplusplus):
 
 ```sh
-$ git clone https://github.com/lonero-team/bitcoin-efficient
+$ git clone https://github.com/bitcoin-efficient/bitcoin-efficient
 $ cd bitcoin-efficient/
 $ git clone https://github.com/AFLplusplus/AFLplusplus
 $ make -C AFLplusplus/ source-only
