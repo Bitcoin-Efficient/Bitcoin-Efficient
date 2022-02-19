@@ -5,7 +5,7 @@
 To quickly get started fuzzing Bitcoin Efficient Core using [libFuzzer](https://llvm.org/docs/LibFuzzer.html):
 
 ```sh
-$ git clone https://github.com/lonero-team/bitcoin-efficient
+$ git clone https://github.com/bitcoin-efficient/bitcoin-efficient
 $ cd bitcoin-efficient/
 $ ./autogen.sh
 $ CC=clang CXX=clang++ ./configure --enable-fuzz --with-sanitizers=address,fuzzer,undefined
