@@ -400,12 +400,12 @@ E' possibile firmare solo con indirizzi di tipo "legacy".</translation>
         <translation>Cifra le chiavi private che appartengono al tuo portamonete</translation>
     </message>
     <message>
-        <source>Sign messages with your Bitcoin addresses to prove you own them</source>
-        <translation>Firma messaggi con i tuoi indirizzi Bitcoin per dimostrarne il possesso</translation>
+        <source>Sign messages with your Bitcoin Efficient addresses to prove you own them</source>
+        <translation>Firma messaggi con i tuoi indirizzi Bitcoin Efficient per dimostrarne il possesso</translation>
     </message>
     <message>
-        <source>Verify messages to ensure they were signed with specified Bitcoin addresses</source>
-        <translation>Verifica che i messaggi siano stati firmati con gli indirizzi Bitcoin specificati</translation>
+        <source>Verify messages to ensure they were signed with specified Bitcoin Efficient addresses</source>
+        <translation>Verifica che i messaggi siano stati firmati con gli indirizzi Bitcoin Efficient specificati</translation>
     </message>
     <message>
         <source>&amp;File</source>
