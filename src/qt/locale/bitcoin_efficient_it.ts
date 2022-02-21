@@ -441,7 +441,7 @@ E' possibile firmare solo con indirizzi di tipo "legacy".</translation>
     </message>
     <message numerus="yes">
         <source>%n active connection(s) to Bitcoin Efficient network</source>
-        <translation><numerusform>%n connessione attiva alla rete Bitcoin Efficient</numerusform><numerusform>%n connessioni alla rete Bitcoin attive</numerusform></translation>
+        <translation><numerusform>%n connessione attiva alla rete Bitcoin Efficient</numerusform><numerusform>%n connessioni alla rete Bitcoin Efficient attive</numerusform></translation>
     </message>
     <message>
         <source>Indexing blocks on disk...</source>
