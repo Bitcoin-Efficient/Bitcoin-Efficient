@@ -364,8 +364,8 @@ E' possibile firmare solo con indirizzi di tipo "legacy".</translation>
         <translation>Il Proxy è &lt;b&gt;abilitato&lt;/b&gt;:%1</translation>
     </message>
     <message>
-        <source>Send coins to a Bitcoin address</source>
-        <translation>Invia fondi ad un indirizzo Bitcoin</translation>
+        <source>Send coins to a Bitcoin Efficient address</source>
+        <translation>Invia fondi ad un indirizzo Bitcoin Efficient</translation>
     </message>
     <message>
         <source>Backup wallet to another location</source>
