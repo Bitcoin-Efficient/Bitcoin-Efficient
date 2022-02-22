@@ -496,8 +496,8 @@ E' possibile firmare solo con indirizzi di tipo "legacy".</translation>
         <translation>Carica PSBT dagli appunti...</translation>
     </message>
     <message>
-        <source>Load Partially Signed Bitcoin Transaction from clipboard</source>
-        <translation>Carica Partially Signed Bitcoin Transaction dagli appunti</translation>
+        <source>Load Partially Signed Bitcoin Efficient Transaction from clipboard</source>
+        <translation>Carica Partially Signed Bitcoin Efficient Transaction dagli appunti</translation>
     </message>
     <message>
         <source>Node window</source>
@@ -516,8 +516,8 @@ E' possibile firmare solo con indirizzi di tipo "legacy".</translation>
         <translation>Indirizzi di &amp;ricezione</translation>
     </message>
     <message>
-        <source>Open a bitcoin: URI</source>
-        <translation>Apri un bitcoin: URI</translation>
+        <source>Open a bitcoin efficient: URI</source>
+        <translation>Apri un bitcoin efficient: URI</translation>
     </message>
     <message>
         <source>Open Wallet</source>
@@ -544,8 +544,8 @@ E' possibile firmare solo con indirizzi di tipo "legacy".</translation>
         <translation>Chiudi tutti i portafogli</translation>
     </message>
     <message>
-        <source>Show the %1 help message to get a list with possible Bitcoin command-line options</source>
-        <translation>Mostra il messaggio di aiuto di %1 per ottenere una lista di opzioni di comando per Bitcoin</translation>
+        <source>Show the %1 help message to get a list with possible Bitcoin Efficient command-line options</source>
+        <translation>Mostra il messaggio di aiuto di %1 per ottenere una lista di opzioni di comando per Bitcoin Efficient</translation>
     </message>
     <message>
         <source>&amp;Mask values</source>
@@ -920,8 +920,8 @@ E' possibile firmare solo con indirizzi di tipo "legacy".</translation>
         <translation>Modifica indirizzo d'invio</translation>
     </message>
     <message>
-        <source>The entered address "%1" is not a valid Bitcoin address.</source>
-        <translation>L'indirizzo inserito "%1" non è un indirizzo bitcoin valido.</translation>
+        <source>The entered address "%1" is not a valid Bitcoin Efficient address.</source>
+        <translation>L'indirizzo inserito "%1" non è un indirizzo bitcoin efficient valido.</translation>
     </message>
     <message>
         <source>Address "%1" already exists as a receiving address with label "%2" and so cannot be added as a sending address.</source>
@@ -1017,8 +1017,8 @@ E' possibile firmare solo con indirizzi di tipo "legacy".</translation>
         <translation>Usa una cartella dati personalizzata:</translation>
     </message>
     <message>
-        <source>Bitcoin</source>
-        <translation>Bitcoin</translation>
+        <source>Bitcoin Efficient </source>
+        <translation>Bitcoin Efficient </translation>
     </message>
     <message>
         <source>Discard blocks after verification, except most recent %1 GB (prune)</source>
