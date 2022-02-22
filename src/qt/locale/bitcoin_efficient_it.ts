@@ -488,8 +488,8 @@ E' possibile firmare solo con indirizzi di tipo "legacy".</translation>
         <translation>&amp;Carica PSBT da file...</translation>
     </message>
     <message>
-        <source>Load Partially Signed Bitcoin Transaction</source>
-        <translation>Carica Partially Signed Bitcoin Transaction</translation>
+        <source>Load Partially Signed Bitcoin Efficient Transaction</source>
+        <translation>Carica Partially Signed Bitcoin Efficient Transaction</translation>
     </message>
     <message>
         <source>Load PSBT from clipboard...</source>
