@@ -1643,8 +1643,8 @@ Per specificare più URL separarli con una barra verticale "|".</translation>
         <translation>Gestione URI</translation>
     </message>
     <message>
-        <source>'bitcoin://' is not a valid URI. Use 'bitcoin:' instead.</source>
-        <translation>'bitcoin://' non è un URI valido. Usa invece 'bitcoin:'.</translation>
+        <source>'bitcoinefficient://' is not a valid URI. Use 'bitcoinefficient:' instead.</source>
+        <translation>'bitcoinefficient://' non è un URI valido. Usa invece 'bitcoinefficient:'.</translation>
     </message>
     <message>
         <source>Cannot process payment request because BIP70 is not supported.</source>
