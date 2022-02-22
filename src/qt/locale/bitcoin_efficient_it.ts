@@ -1635,8 +1635,8 @@ Per specificare più URL separarli con una barra verticale "|".</translation>
         <translation>Errore di richiesta di pagamento</translation>
     </message>
     <message>
-        <source>Cannot start bitcoin: click-to-pay handler</source>
-        <translation>Impossibile avviare bitcoin: gestore click-to-pay</translation>
+        <source>Cannot start bitcoin efficient: click-to-pay handler</source>
+        <translation>Impossibile avviare bitcoin efficient: gestore click-to-pay</translation>
     </message>
     <message>
         <source>URI handling</source>
