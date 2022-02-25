@@ -2,12 +2,12 @@
 
 ## Supported Versions
 
-See our website for versions of Bitcoin Core that are currently supported with
-security updates: https://bitcoin-efficientcore.org/en/lifecycle/#schedule
+See our website for versions of Bitcoin Efficient that are currently supported with
+security updates:  http://bitcoinefficient.com/en/lifecycle/#schedule
 
 ## Reporting a Vulnerability
 
-To report security issues send an email to security@bitcoin-efficientcore.org (not for support).
+To report security issues send an email to security@bitcoinefficient.com (not for support).
 
 The following keys may be used to communicate sensitive information to developers:
 
@@ -17,4 +17,4 @@ The following keys may be used to communicate sensitive information to developer
 | Jonas Schnelli | 32EE 5C4C 3FA1 5CCA DB46  ABE5 29D4 BCB6 416F 53EC |
 | Pieter Wuille | 133E AC17 9436 F14A 5CF1  B794 860F EB80 4E66 9320 |
 
-You can import a key by running the following command with that individual’s fingerprint: `gpg --recv-keys "<fingerprint>"` Ensure that you put quotes around fingerprints containing spaces.
+You can import a key by running the following command with that individual’s fingerprint: `gpg --recv-keys "<fingerprint>"` Ensure that you put quotes around fingerprints containing spaces
