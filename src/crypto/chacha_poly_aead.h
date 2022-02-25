@@ -1,9 +1,10 @@
 // Copyright (c) 2019 The Bitcoin Core developers
+// Copyright (c) 2021-Present The Bitcoin Efficient developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-#ifndef BITCOIN_CRYPTO_CHACHA_POLY_AEAD_H
-#define BITCOIN_CRYPTO_CHACHA_POLY_AEAD_H
+#ifndef BITCOINEFFICIENT_CRYPTO_CHACHA_POLY_AEAD_H
+#define BITCOINEFFICIENT_CRYPTO_CHACHA_POLY_AEAD_H
 
 #include <crypto/chacha20.h>
 
@@ -14,7 +15,7 @@ static constexpr int CHACHA20_POLY1305_AEAD_AAD_LEN = 3; /* 3 bytes length */
 static constexpr int CHACHA20_ROUND_OUTPUT = 64;         /* 64 bytes per round */
 static constexpr int AAD_PACKAGES_PER_ROUND = 21;        /* 64 / 3 round down*/
 
-/* A AEAD class for ChaCha20-Poly1305@bitcoin.
+/* A AEAD class for ChaCha20-Poly1305@bitcoinefficient.
  *
  * ChaCha20 is a stream cipher designed by Daniel Bernstein and described in
  * <ref>[https://cr.yp.to/chacha/chacha-20080128.pdf ChaCha20]</ref>. It operates
@@ -36,7 +37,7 @@ static constexpr int AAD_PACKAGES_PER_ROUND = 21;        /* 64 / 3 round down*/
  *
  * ==== Detailed Construction ====
  *
- * The chacha20-poly1305@bitcoin cipher requires two 256 bits of key material as
+ * The chacha20-poly1305@bitcoinefficient cipher requires two 256 bits of key material as
  * output from the key exchange. Each key (K_1 and K_2) are used by two separate
  * instances of chacha20.
  *
@@ -143,4 +144,4 @@ public:
     bool GetLength(uint32_t* len24_out, uint64_t seqnr_aad, int aad_pos, const uint8_t* ciphertext);
 };
 
-#endif // BITCOIN_CRYPTO_CHACHA_POLY_AEAD_H
+#endif // BITCOINEFFICIENT_CRYPTO_CHACHA_POLY_AEAD_H
