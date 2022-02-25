@@ -202,7 +202,7 @@ EOF
 [ -z "$BASE_CACHE" ]   || mkdir -p "$BASE_CACHE"
 [ -z "$SDK_PATH" ]     || mkdir -p "$SDK_PATH"
 
-# Deterministically build Bitcoin Core
+# Deterministically build Bitcoin Efficient
 # shellcheck disable=SC2153
 for host in $HOSTS; do
 
