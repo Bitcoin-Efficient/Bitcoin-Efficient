@@ -93,4 +93,4 @@ private:
     QTimer *timer;
 };
 
-#endif // BITCOIN_QT_PEERTABLEMODEL_H
+#endif // BITCOINEFFICIENT_QT_PEERTABLEMODEL_H
