@@ -1458,8 +1458,8 @@
         <translation>Suma</translation>
     </message>
     <message>
-        <source>Enter a Bitcoin address (e.g. %1)</source>
-        <translation>Įveskite Bitcoin adresą (pvz., %1)</translation>
+        <source>Enter a Bitcoin Efficient address (e.g. %1)</source>
+        <translation>Įveskite Bitcoin Efficient adresą (pvz., %1)</translation>
     </message>
     <message>
         <source>%1 d</source>
