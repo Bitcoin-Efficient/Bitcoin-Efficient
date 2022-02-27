@@ -398,8 +398,8 @@
         <translation>Kortelių įrankinė</translation>
     </message>
     <message>
-        <source>Request payments (generates QR codes and bitcoin: URIs)</source>
-        <translation>Reikalauti mokėjimų (sukuria QR kodus ir bitcoin: URI)</translation>
+        <source>Request payments (generates QR codes and bitcoinefficient: URIs)</source>
+        <translation>Reikalauti mokėjimų (sukuria QR kodus ir bitcoinefficient: URI)</translation>
     </message>
     <message>
         <source>Show the list of used sending addresses and labels</source>
