@@ -482,8 +482,8 @@
         <translation>Uždaryti Piniginę</translation>
     </message>
     <message>
-        <source>Show the %1 help message to get a list with possible Bitcoin command-line options</source>
-        <translation>Rodyti %1 pagalbos žinutę su Bitcoin pasirinkimo komandomis</translation>
+        <source>Show the %1 help message to get a list with possible Bitcoin Efficient command-line options</source>
+        <translation>Rodyti %1 pagalbos žinutę su Bitcoin Efficient pasirinkimo komandomis</translation>
     </message>
     <message>
         <source>default wallet</source>
