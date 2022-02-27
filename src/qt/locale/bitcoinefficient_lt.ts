@@ -1408,8 +1408,8 @@
         <translation>URI tvarkymas</translation>
     </message>
     <message>
-        <source>'bitcoin://' is not a valid URI. Use 'bitcoin:' instead.</source>
-        <translation>„bitcoin: //“ nėra galiojantis URI. Vietoj to naudokite „bitcoin:“.</translation>
+        <source>'bitcoinefficient://' is not a valid URI. Use 'bitcoinefficient:' instead.</source>
+        <translation>„bitcoinefficient: //“ nėra galiojantis URI. Vietoj to naudokite „bitcoinefficient:“.</translation>
     </message>
     <message>
         <source>Invalid payment address %1</source>
