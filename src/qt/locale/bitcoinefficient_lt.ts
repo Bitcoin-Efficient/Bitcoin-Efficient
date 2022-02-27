@@ -378,8 +378,8 @@
         <translation>Pasirašydami žinutes su savo Bitcoin Efficient adresais įrodysite jog esate jų savininkas</translation>
     </message>
     <message>
-        <source>Verify messages to ensure they were signed with specified Bitcoin addresses</source>
-        <translation>Patikrinkite žinutę, jog įsitikintumėte, kad ją pasirašė nurodytas Bitcoin adresas</translation>
+        <source>Verify messages to ensure they were signed with specified Bitcoin Efficient addresses</source>
+        <translation>Patikrinkite žinutę, jog įsitikintumėte, kad ją pasirašė nurodytas Bitcoin Efficient adresas</translation>
     </message>
     <message>
         <source>&amp;File</source>
