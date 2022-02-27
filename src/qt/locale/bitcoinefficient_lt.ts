@@ -414,8 +414,8 @@
         <translation>Komandinės eilutės parametrai</translation>
     </message>
     <message numerus="yes">
-        <source>%n active connection(s) to Bitcoin network</source>
-        <translation><numerusform>%n Bitcoin tinklo aktyvus ryšys</numerusform><numerusform>%n Bitcoin tinklo aktyvūs ryšiai</numerusform><numerusform>%n Bitcoin tinklo aktyvūs ryšiai</numerusform><numerusform>%n Bitcoin tinklo aktyvūs ryšiai</numerusform></translation>
+        <source>%n active connection(s) to the Bitcoin Efficient network</source>
+        <translation><numerusform>%n Bitcoin Efficient tinklo aktyvus ryšys</numerusform><numerusform>%n Bitcoin Efficient tinklo aktyvūs ryšiai</numerusform><numerusform>%n Bitcoin Efficient tinklo aktyvūs ryšiai</numerusform><numerusform>%n Bitcoin Efficient tinklo aktyvūs ryšiai</numerusform></translation>
     </message>
     <message>
         <source>Indexing blocks on disk...</source>
