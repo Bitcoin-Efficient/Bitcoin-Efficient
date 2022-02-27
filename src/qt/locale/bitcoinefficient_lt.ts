@@ -338,8 +338,8 @@
         <translation>Tarpinis serveris yra &lt;b&gt;įgalintas&lt;/b&gt;: %1</translation>
     </message>
     <message>
-        <source>Send coins to a Bitcoin address</source>
-        <translation>Siųsti monetas Bitcoin adresui</translation>
+        <source>Send coins to a Bitcoin Efficient address</source>
+        <translation>Siųsti monetas Bitcoin Efficient adresui</translation>
     </message>
     <message>
         <source>Backup wallet to another location</source>
