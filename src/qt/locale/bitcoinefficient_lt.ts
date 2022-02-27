@@ -2296,8 +2296,8 @@ Pastaba: Kadangi mokestis apskaičiuojamas pagal baitą, mokestis už „100 sat
         <translation><numerusform>Apskaičiuota, kad bus pradėtas patvirtinimas per %n bloką.</numerusform><numerusform>Apskaičiuota, kad bus pradėtas patvirtinimas per %n blokus.</numerusform><numerusform>Apskaičiuota, kad bus pradėtas patvirtinimas per %n blokus.</numerusform><numerusform>Apskaičiuota, kad bus pradėtas patvirtinimas per %n blokus.</numerusform></translation>
     </message>
     <message>
-        <source>Warning: Invalid Bitcoin address</source>
-        <translation>Įspėjimas: neteisingas Bitcoin adresas</translation>
+        <source>Warning: Invalid Bitcoin Efficient address</source>
+        <translation>Įspėjimas: neteisingas Bitcoin Efficient adresas</translation>
     </message>
     <message>
         <source>Warning: Unknown change address</source>
