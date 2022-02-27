@@ -3080,7 +3080,7 @@ Pastaba: Kadangi mokestis apskaičiuojamas pagal baitą, mokestis už „100 sat
     </message>
 </context>
 <context>
-    <name>bitcoin-core</name>
+    <name>bitcoinefficient</name>
     <message>
         <source>The %s developers</source>
         <translation>%s kūrėjai</translation>
