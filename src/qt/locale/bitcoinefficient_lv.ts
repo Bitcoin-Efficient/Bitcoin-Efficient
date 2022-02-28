@@ -608,7 +608,7 @@
     </message>
     <message>
         <source>Whether to show coin control features or not.</source>
-        <translation>Vai rādīt Bitcoin kontroles funkcijas vai nē.</translation>
+        <translation>Vai rādīt Bitcoin Efficient kontroles funkcijas vai nē.</translation>
     </message>
     <message>
         <source>&amp;OK</source>
