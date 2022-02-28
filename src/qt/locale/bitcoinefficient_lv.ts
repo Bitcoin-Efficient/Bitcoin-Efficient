@@ -905,7 +905,7 @@
     </message>
     <message>
         <source>Coin Control Features</source>
-        <translation>Bitcoin Kontroles Funkcijas</translation>
+        <translation>Bitcoin Efficient Kontroles Funkcijas</translation>
     </message>
     <message>
         <source>Inputs...</source>
