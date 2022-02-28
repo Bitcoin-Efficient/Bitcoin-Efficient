@@ -230,8 +230,8 @@
         <translation>Bloku reindeksēšana no diska...</translation>
     </message>
     <message>
-        <source>Send coins to a Bitcoin address</source>
-        <translation>Nosūtīt bitkoinus uz Bitcoin adresi</translation>
+        <source>Send coins to a Bitcoin Efficient address</source>
+        <translation>Nosūtīt bitkoinus uz Bitcoin Efficient adresi</translation>
     </message>
     <message>
         <source>Backup wallet to another location</source>
