@@ -1081,8 +1081,8 @@
         <translation>Kopēt parakstu uz sistēmas starpliktuvi</translation>
     </message>
     <message>
-        <source>Sign the message to prove you own this Bitcoin address</source>
-        <translation>Parakstīt ziņojumu lai pierādītu, ka esi šīs Bitcoin adreses īpašnieks.</translation>
+        <source>Sign the message to prove you own this Bitcoin Efficient address</source>
+        <translation>Parakstīt ziņojumu lai pierādītu, ka esi šīs Bitcoin Efficient adreses īpašnieks.</translation>
     </message>
     <message>
         <source>Sign &amp;Message</source>
