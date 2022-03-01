@@ -37,7 +37,7 @@ static const int CONTINUE_EXECUTION=-1;
 
 const std::function<std::string(const char*)> G_TRANSLATION_FUN = nullptr;
 
-static void SetupBitcoinUtilArgs(ArgsManager &argsman)
+static void SetupBitcoinEfficientUtilArgs(ArgsManager &argsman)
 {
     SetupHelpOptions(argsman);
 
