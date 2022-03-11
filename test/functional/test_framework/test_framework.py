@@ -75,7 +75,7 @@ class BitcoinEfficientTestMetaClass(type):
         return super().__new__(cls, clsname, bases, dct)
 
 
-class BitcoinTestFramework(metaclass=BitcoinTestMetaClass):
+class BitcoinEfficientTestFramework(metaclass=BitcoinEfficientTestMetaClass):
     """Base class for a bitcoin efficient test script.
 
     Individual bitcoin test scripts should subclass this class and override the set_test_params() and run_test() methods.
