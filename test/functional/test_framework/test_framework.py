@@ -78,7 +78,7 @@ class BitcoinEfficientTestMetaClass(type):
 class BitcoinEfficientTestFramework(metaclass=BitcoinEfficientTestMetaClass):
     """Base class for a bitcoin efficient test script.
 
-    Individual bitcoin test scripts should subclass this class and override the set_test_params() and run_test() methods.
+    Individual bitcoin efficient test scripts should subclass this class and override the set_test_params() and run_test() methods.
 
     Individual tests can also override the following methods to customize the test setup:
 
