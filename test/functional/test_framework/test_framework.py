@@ -231,10 +231,10 @@ class BitcoinEfficientTestFramework(metaclass=BitcoinEfficientTestMetaClass):
         fname_bitcoincli = os.path.join(
             config["environment"]["BUILDDIR"],
             "src",
-            "bitcoin-cli" + config["environment"]["EXEEXT"],
+            "bitcoinefficient-cli" + config["environment"]["EXEEXT"],
         )
-        self.options.bitcoind = os.getenv("BITCOIND", default=fname_bitcoind)
-        self.options.bitcoincli = os.getenv("BITCOINCLI", default=fname_bitcoincli)
+        self.options.bitcoinefficientd = os.getenv("BITCOINEFFICIENTD", default=fname_bitcoinefficientd)
+        self.options.bitcoinefficientcli = os.getenv("BITCOINEFFICIENTCLI", default=fname_bitcoinefficientcli)
 
         os.environ['PATH'] = os.pathsep.join([
             os.path.join(config['environment']['BUILDDIR'], 'src'),
