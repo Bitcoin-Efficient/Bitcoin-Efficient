@@ -125,4 +125,4 @@ public Q_SLOTS:
     void updateBanlist();
 };
 
-#endif // BITCOIN_QT_CLIENTMODEL_H
+#endif // BITCOINEFFICIENT_QT_CLIENTMODEL_H
