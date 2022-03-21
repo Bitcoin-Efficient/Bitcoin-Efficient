@@ -3,7 +3,7 @@
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 #ifndef BITCOINEFFICIENT_MEMUSAGE_H
-#define BITCOIN_MEMUSAGE_H
+#define BITCOINEFFICIENT_MEMUSAGE_H
 
 #include <primitives/transaction.h>
 #include <primitives/block.h>
