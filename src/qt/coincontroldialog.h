@@ -3,7 +3,7 @@
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 #ifndef BITCOINEFFICIENT_QT_COINCONTROLDIALOG_H
-#define BITCOIN_QT_COINCONTROLDIALOG_H
+#define BITCOINEFFICIENT_QT_COINCONTROLDIALOG_H
 
 #include <amount.h>
 
