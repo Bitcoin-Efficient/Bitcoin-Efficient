@@ -3,7 +3,7 @@
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 #ifndef BITCOINEFFICIENT_UTIL_STRING_H
-#define BITCOIN_UTIL_STRING_H
+#define BITCOINEFFICIENT_UTIL_STRING_H
 
 #include <attributes.h>
 
