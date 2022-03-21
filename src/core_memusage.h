@@ -68,4 +68,4 @@ static inline size_t RecursiveDynamicUsage(const std::shared_ptr<X>& p) {
     return p ? memusage::DynamicUsage(p) + RecursiveDynamicUsage(*p) : 0;
 }
 
-#endif // BITCOIN_CORE_MEMUSAGE_H
+#endif // BITCOINEFFICIENT_MEMUSAGE_H
