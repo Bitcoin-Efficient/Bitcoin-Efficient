@@ -11,7 +11,7 @@ from test_framework.util import (
 )
 
 
-class RPCGenerateTest(BitcoinTestFramework):
+class RPCGenerateTest(BitcoinEfficientTestFramework):
     def set_test_params(self):
         self.num_nodes = 1
 
