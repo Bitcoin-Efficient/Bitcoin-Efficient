@@ -39,7 +39,7 @@ class TestBitcoinCli(BitcoinEfficientTestFramework):
         """Main test logic"""
         self.nodes[0].generate(BLOCKS)
 
-        self.log.info("Compare responses from getblockchaininfo RPC and `bitcoin-cli getblockchaininfo`")
+        self.log.info("Compare responses from getblockchaininfo RPC and `bitcoinefficient-cli getblockchaininfo`")
         cli_response = self.nodes[0].cli.getblockchaininfo()
         rpc_response = self.nodes[0].getblockchaininfo()
         assert_equal(cli_response, rpc_response)
