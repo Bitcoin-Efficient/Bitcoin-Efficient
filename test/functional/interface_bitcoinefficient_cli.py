@@ -248,4 +248,4 @@ class TestBitcoinEfficientCli(BitcoinEfficientTestFramework):
 
 
 if __name__ == '__main__':
-    TestBitcoinCli().main()
+    TestBitcoinEfficientCli().main()
