@@ -25,7 +25,7 @@ TOO_MANY_ARGS = 'error: too many arguments (maximum 2 for nblocks and maxtries)'
 WALLET_NOT_LOADED = 'Requested wallet does not exist or is not loaded'
 WALLET_NOT_SPECIFIED = 'Wallet file not specified'
 
-class TestBitcoinCli(BitcoinTestFramework):
+class TestBitcoinCli(BitcoinEfficientTestFramework):
     def set_test_params(self):
         self.setup_clean_chain = True
         self.num_nodes = 1
