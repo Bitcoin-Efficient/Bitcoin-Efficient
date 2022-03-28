@@ -155,7 +155,7 @@ class TestBitcoinCli(BitcoinEfficientTestFramework):
             assert 'balance' not in cli_get_info_keys
             assert 'balances' not in cli_get_info_keys
 
-            # Test bitcoin-cli -generate.
+            # Test bitcoinefficient-cli -generate.
             n1 = 3
             n2 = 4
             w2.walletpassphrase(password, self.rpc_timeout)
