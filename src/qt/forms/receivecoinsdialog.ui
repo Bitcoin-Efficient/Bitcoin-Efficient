@@ -375,7 +375,7 @@
   <tabstop>removeRequestButton</tabstop>
  </tabstops>
  <resources>
-  <include location="../bitcoin.qrc"/>
+  <include location="../bitcoinefficient.qrc"/>
  </resources>
  <connections/>
 </ui>
