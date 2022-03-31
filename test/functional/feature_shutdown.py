@@ -12,7 +12,7 @@ def test_long_call(node):
     block = node.waitfornewblock()
     assert_equal(block['height'], 0)
 
-class ShutdownTest(BitcoinTestFramework):
+class ShutdownTest(BitcoinEfficientTestFramework):
 
     def set_test_params(self):
         self.setup_clean_chain = True
