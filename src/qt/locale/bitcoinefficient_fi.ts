@@ -364,8 +364,8 @@ Allekirjoitus on mahdollista vain 'legacy'-tyyppisillä osoitteilla.</translatio
         <translation>Välipalvelin on &lt;b&gt;käytössä&lt;/b&gt;: %1</translation>
     </message>
     <message>
-        <source>Send coins to a Bitcoin address</source>
-        <translation>Lähetä kolikoita Bitcoin-osoitteeseen</translation>
+        <source>Send coins to a Bitcoin Efficient address</source>
+        <translation>Lähetä kolikoita Bitcoin Efficient-osoitteeseen</translation>
     </message>
     <message>
         <source>Backup wallet to another location</source>
