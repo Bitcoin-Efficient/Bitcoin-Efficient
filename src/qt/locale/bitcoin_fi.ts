@@ -424,8 +424,8 @@ Allekirjoitus on mahdollista vain 'legacy'-tyyppisillä osoitteilla.</translatio
         <translation>Välilehtipalkki</translation>
     </message>
     <message>
-        <source>Request payments (generates QR codes and bitcoin: URIs)</source>
-        <translation>Pyydä maksuja (Luo QR koodit ja bitcoin: URIt)</translation>
+        <source>Request payments (generates QR codes and bitcoinefficient: URIs)</source>
+        <translation>Pyydä maksuja (Luo QR koodit ja bitcoinefficient: URIt)</translation>
     </message>
     <message>
         <source>Show the list of used sending addresses and labels</source>
