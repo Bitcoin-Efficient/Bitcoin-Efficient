@@ -124,4 +124,4 @@ public:
 
 #endif // WIN32
 
-#endif // BITCOIN_UTIL_TOKENPIPE_H
+#endif // BITCOINEFFICIENT_UTIL_TOKENPIPE_H
