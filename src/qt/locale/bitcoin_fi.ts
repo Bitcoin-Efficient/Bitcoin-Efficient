@@ -440,8 +440,8 @@ Allekirjoitus on mahdollista vain 'legacy'-tyyppisillä osoitteilla.</translatio
         <translation>&amp;Komentorivin valinnat</translation>
     </message>
     <message numerus="yes">
-        <source>%n active connection(s) to Bitcoin network</source>
-        <translation><numerusform>%n aktiivinen yhteys Bitcoin-verkkoon</numerusform><numerusform>%n aktiivista yhteyttä Bitcoin-verkkoon</numerusform></translation>
+        <source>%n active connection(s) to Bitcoin Efficient network</source>
+        <translation><numerusform>%n aktiivinen yhteys BitcoinEfficient-verkkoon</numerusform><numerusform>%n aktiivista yhteyttä BitcoinEfficient-verkkoon</numerusform></translation>
     </message>
     <message>
         <source>Indexing blocks on disk...</source>
@@ -485,11 +485,11 @@ Allekirjoitus on mahdollista vain 'legacy'-tyyppisillä osoitteilla.</translatio
     </message>
     <message>
         <source>&amp;Load PSBT from file...</source>
-        <translation>&amp;Lataa PSBT (osittain allekirjoitettu bitcoin-siirto) tiedostosta...</translation>
+        <translation>&amp;Lataa PSBT (osittain allekirjoitettu bitcoinefficient-siirto) tiedostosta...</translation>
     </message>
     <message>
-        <source>Load Partially Signed Bitcoin Transaction</source>
-        <translation>Lataa osittain allekirjoitettu bitcoin-siirtotapahtuma</translation>
+        <source>Load Partially Signed Bitcoin Efficient Transaction</source>
+        <translation>Lataa osittain allekirjoitettu bitcoinefficient-siirtotapahtuma</translation>
     </message>
     <message>
         <source>Load PSBT from clipboard...</source>
