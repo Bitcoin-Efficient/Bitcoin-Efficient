@@ -1642,7 +1642,7 @@ Allekirjoitus on mahdollista vain 'legacy'-tyyppisillä osoitteilla.</translatio
         <translation>URI käsittely</translation>
     </message>
     <message>
-        <source>'bitcoinefficient://' is not a valid URI. Use 'bitcoin:' instead.</source>
+        <source>'bitcoinefficient://' is not a valid URI. Use 'bitcoinefficient:' instead.</source>
         <translation>'bitcoin://' ei ole kelvollinen URI. Käytä 'bitcoin:' sen sijaan.</translation>
     </message>
     <message>
