@@ -1643,7 +1643,7 @@ Allekirjoitus on mahdollista vain 'legacy'-tyyppisillä osoitteilla.</translatio
     </message>
     <message>
         <source>'bitcoinefficient://' is not a valid URI. Use 'bitcoinefficient:' instead.</source>
-        <translation>'bitcoinefficient://' ei ole kelvollinen URI. Käytä 'bitcoin:' sen sijaan.</translation>
+        <translation>'bitcoinefficient://' ei ole kelvollinen URI. Käytä 'bitcoinefficient:' sen sijaan.</translation>
     </message>
     <message>
         <source>Cannot process payment request because BIP70 is not supported.</source>
