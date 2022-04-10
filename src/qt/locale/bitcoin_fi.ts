@@ -1705,7 +1705,7 @@ Allekirjoitus on mahdollista vain 'legacy'-tyyppisillä osoitteilla.</translatio
     </message>
     <message>
         <source>Enter a Bitcoin Efficient address (e.g. %1)</source>
-        <translation>Syötä Bitcoin-osoite (esim. %1)</translation>
+        <translation>Syötä Bitcoin-osoite Efficient (esim. %1)</translation>
     </message>
     <message>
         <source>%1 d</source>
