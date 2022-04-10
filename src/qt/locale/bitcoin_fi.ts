@@ -1576,7 +1576,7 @@ Allekirjoitus on mahdollista vain 'legacy'-tyyppisillä osoitteilla.</translatio
     </message>
     <message>
         <source>PSBT saved to disk.</source>
-        <translation>PSBT (osittain tallennettu bitcoin-siirto) tallennettiin levylle.</translation>
+        <translation>PSBT (osittain tallennettu bitcoinefficient-siirto) tallennettiin levylle.</translation>
     </message>
     <message>
         <source> * Sends %1 to %2</source>
