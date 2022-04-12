@@ -2643,7 +2643,7 @@ Huom: Koska siirtomaksu lasketaan tavujen mukaan, niin määrittelemällä 500 t
     </message>
     <message>
         <source>Warning: Invalid Bitcoin Efficient address</source>
-        <translation>Varoitus: Virheellinen Bitcoin-osoite</translation>
+        <translation>Varoitus: Virheellinen Bitcoin-Efficient-osoite</translation>
     </message>
     <message>
         <source>Warning: Unknown change address</source>
