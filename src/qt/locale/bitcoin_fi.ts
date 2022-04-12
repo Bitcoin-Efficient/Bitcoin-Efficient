@@ -2734,7 +2734,7 @@ Huom: Koska siirtomaksu lasketaan tavujen mukaan, niin määrittelemällä 500 t
     </message>
     <message>
         <source>A message that was attached to the bitcoinefficient: URI which will be stored with the transaction for your reference. Note: This message will not be sent over the Bitcoin Efficient network.</source>
-        <translation>Viesti joka liitettiin bitcoinefficient: URI:iin tallennetaan rahansiirtoon viitteeksi. Tätä viestiä ei lähetetä Bitcoin-verkkoon.</translation>
+        <translation>Viesti joka liitettiin bitcoinefficient: URI:iin tallennetaan rahansiirtoon viitteeksi. Tätä viestiä ei lähetetä Bitcoin-Efficient-verkkoon.</translation>
     </message>
     <message>
         <source>Pay To:</source>
