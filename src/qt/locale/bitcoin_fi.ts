@@ -2682,7 +2682,7 @@ Huom: Koska siirtomaksu lasketaan tavujen mukaan, niin määrittelemällä 500 t
     </message>
     <message>
         <source>The Bitcoin Efficient address to send the payment to</source>
-        <translation>Bitcoin-osoite johon maksu lähetetään</translation>
+        <translation>Bitcoin-Efficient-osoite johon maksu lähetetään</translation>
     </message>
     <message>
         <source>Alt+A</source>
