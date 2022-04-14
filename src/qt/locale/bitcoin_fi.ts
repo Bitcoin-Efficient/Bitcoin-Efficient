@@ -2840,7 +2840,7 @@ Huom: Koska siirtomaksu lasketaan tavujen mukaan, niin määrittelemällä 500 t
     </message>
     <message>
         <source>Verify the message to ensure it was signed with the specified Bitcoin Efficient address</source>
-        <translation>Tarkista viestin allekirjoitus varmistaaksesi, että se allekirjoitettiin tietyllä Bitcoin-osoitteella</translation>
+        <translation>Tarkista viestin allekirjoitus varmistaaksesi, että se allekirjoitettiin tietyllä Bitcoin-Efficient-osoitteella</translation>
     </message>
     <message>
         <source>Verify &amp;Message</source>
