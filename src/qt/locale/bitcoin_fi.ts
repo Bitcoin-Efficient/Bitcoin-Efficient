@@ -2804,7 +2804,7 @@ Huom: Koska siirtomaksu lasketaan tavujen mukaan, niin määrittelemällä 500 t
     </message>
     <message>
         <source>Sign the message to prove you own this Bitcoin Efficient address</source>
-        <translation>Allekirjoita viesti todistaaksesi, että omistat tämän Bitcoin-osoitteen</translation>
+        <translation>Allekirjoita viesti todistaaksesi, että omistat tämän Bitcoin-Efficient-osoitteen</translation>
     </message>
     <message>
         <source>Sign &amp;Message</source>
