@@ -3825,7 +3825,7 @@ Siirry osioon Tiedosto &gt; Avaa lompakko ladataksesi lompakon.
     </message>
     <message>
         <source>%s corrupt. Try using the wallet tool bitcoinefficient-wallet to salvage or restoring a backup.</source>
-        <translation>%s on vioittunut. Yritä käyttää lompakkotyökalua bitcoin-wallet pelastaaksesi sen tai palauttaa varmuuskopio.</translation>
+        <translation>%s on vioittunut. Yritä käyttää lompakkotyökalua bitcoinefficient-wallet pelastaaksesi sen tai palauttaa varmuuskopio.</translation>
     </message>
     <message>
         <source>Cannot upgrade a non HD split wallet without upgrading to support pre split keypool. Please use version 169900 or no version specified.</source>
