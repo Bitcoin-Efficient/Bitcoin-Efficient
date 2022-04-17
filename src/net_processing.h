@@ -4,7 +4,7 @@
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 #ifndef BITCOINEFFICIENT_NET_PROCESSING_H
-#define BITCOIN_NET_PROCESSING_H
+#define BITCOINEFFICIENT_NET_PROCESSING_H
 
 #include <net.h>
 #include <sync.h>
