@@ -99,4 +99,4 @@ private:
     BCLog::Timer<std::chrono::seconds> PASTE2(logging_timer, __COUNTER__)(__func__, end_msg)
 
 
-#endif // BITCOIN_LOGGING_TIMER_H
+#endif // BITCOINEFFICIENT_LOGGING_TIMER_H
