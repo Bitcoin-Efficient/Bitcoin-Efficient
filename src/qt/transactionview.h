@@ -120,4 +120,4 @@ public Q_SLOTS:
     void focusTransaction(const uint256& txid);
 };
 
-#endif // BITCOIN_QT_TRANSACTIONVIEW_H
+#endif // BITCOINEFFICIENT_QT_TRANSACTIONVIEW_H
