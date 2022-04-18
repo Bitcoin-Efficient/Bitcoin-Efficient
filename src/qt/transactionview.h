@@ -3,7 +3,7 @@
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 #ifndef BITCOINEFFICIENT_QT_TRANSACTIONVIEW_H
-#define BITCOIN_QT_TRANSACTIONVIEW_H
+#define BITCOINEFFICIENT_QT_TRANSACTIONVIEW_H
 
 #include <qt/guiutil.h>
 
