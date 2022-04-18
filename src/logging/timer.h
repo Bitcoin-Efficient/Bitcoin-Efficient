@@ -4,7 +4,7 @@
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 #ifndef BITCOINEFFICIENT_LOGGING_TIMER_H
-#define BITCOIN_LOGGING_TIMER_H
+#define BITCOINEFFICIENT_LOGGING_TIMER_H
 
 #include <logging.h>
 #include <util/macros.h>
