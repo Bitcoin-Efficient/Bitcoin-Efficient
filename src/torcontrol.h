@@ -1,12 +1,13 @@
 // Copyright (c) 2015-2020 The Bitcoin Core developers
+// Copyright (c) 2021-Present The Bitcoin Efficient developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 /**
  * Functionality for communicating with Tor.
  */
-#ifndef BITCOIN_TORCONTROL_H
-#define BITCOIN_TORCONTROL_H
+#ifndef BITCOINEFFICIENT_TORCONTROL_H
+#define BITCOINEFFICIENT_TORCONTROL_H
 
 #include <fs.h>
 #include <netaddress.h>
@@ -157,4 +158,4 @@ public:
     static void reconnect_cb(evutil_socket_t fd, short what, void *arg);
 };
 
-#endif /* BITCOIN_TORCONTROL_H */
+#endif /* BITCOINEFFICIENT_TORCONTROL_H */
