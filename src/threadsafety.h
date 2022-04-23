@@ -4,7 +4,7 @@
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 #ifndef BITCOINEFFICIENT_THREADSAFETY_H
-#define BITCOIN_THREADSAFETY_H
+#define BITCOINEFFICIENT_THREADSAFETY_H
 
 #include <mutex>
 
