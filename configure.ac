@@ -1,13 +1,13 @@
 AC_PREREQ([2.69])
-define(_CLIENT_VERSION_MAJOR, 21)
-define(_CLIENT_VERSION_MINOR, 99)
+define(_CLIENT_VERSION_MAJOR, 1)
+define(_CLIENT_VERSION_MINOR, 0)
 define(_CLIENT_VERSION_BUILD, 0)
 define(_CLIENT_VERSION_RC, 0)
-define(_CLIENT_VERSION_IS_RELEASE, false)
+define(_CLIENT_VERSION_IS_RELEASE, true)
 define(_COPYRIGHT_YEAR, 2021)
 define(_COPYRIGHT_HOLDERS,[The %s developers])
 define(_COPYRIGHT_HOLDERS_SUBSTITUTION,[[Bitcoin Efficient]])
-AC_INIT([Bitcoin Efficient],m4_join([.], _CLIENT_VERSION_MAJOR, _CLIENT_VERSION_MINOR, _CLIENT_VERSION_BUILD)m4_if(_CLIENT_VERSION_RC, [0], [], [rc]_CLIENT_VERSION_RC),[https://github.com/bitcoin-efficient/bitcoin-efficient/issues],[bitcoin-efficient],[https://bitcoin-efficientcore.org/])
+AC_INIT([Bitcoin Efficient],m4_join([.], _CLIENT_VERSION_MAJOR, _CLIENT_VERSION_MINOR)m4_if(_CLIENT_VERSION_BUILD, [0], [], [.]_CLIENT_VERSION_BUILD)m4_if(_CLIENT_VERSION_RC, [0], [], [rc]_CLIENT_VERSION_RC),[https://github.com/Bitcoin-Efficient/Bitcoin-Efficient/issues],[bitcoin-efficient],[https://lonero.org/pocp.html])
 AC_CONFIG_SRCDIR([src/validation.cpp])
 AC_CONFIG_HEADERS([src/config/bitcoin-efficient-config.h])
 AC_CONFIG_AUX_DIR([build-aux])
@@ -19,15 +19,15 @@ if test "x$PKG_CONFIG" = x; then
   AC_MSG_ERROR([pkg-config not found])
 fi
 
-BITCOINEFFICIENT_DAEMON_NAME=bitcoin-efficientd
-BITCOINEFFICIENT_GUI_NAME=bitcoin-efficient-qt
-BITCOINEFFICIENT_CLI_NAME=bitcoin-efficient-cli
-BITCOINEFFICIENT_TX_NAME=bitcoin-efficient-tx
-BITCOINEFFICIENT_UTIL_NAME=bitcoin-efficient-util
-BITCOINEFFICIENT_WALLET_TOOL_NAME=bitcoin-efficient-wallet
+BITCOIN_DAEMON_NAME=bitcoin-efficientd
+BITCOIN_GUI_NAME=bitcoin-efficient-qt
+BITCOIN_CLI_NAME=bitcoin-efficient-cli
+BITCOIN_TX_NAME=bitcoin-efficient-tx
+BITCOIN_UTIL_NAME=bitcoin-efficient-util
+BITCOIN_WALLET_TOOL_NAME=bitcoin-efficient-wallet
 dnl Multi Process
-BITCOINEFFICIENT_MP_NODE_NAME=bitcoin-efficient-node
-BITCOINEFFICIENT_MP_GUI_NAME=bitcoin-efficient-gui
+BITCOIN_MP_NODE_NAME=bitcoin-efficient-node
+BITCOIN_MP_GUI_NAME=bitcoin-efficient-gui
 
 dnl Unless the user specified ARFLAGS, force it to be cr
 AC_ARG_VAR(ARFLAGS, [Flags for the archiver, defaults to <cr> if not set])
@@ -37,9 +37,9 @@ fi
 
 AC_CANONICAL_HOST
 
-AH_TOP([#ifndef BITCOINEFFICIENT_CONFIG_H])
-AH_TOP([#define BITCOINEFFICIENT_CONFIG_H])
-AH_BOTTOM([#endif //BITCOINEFFICIENT_CONFIG_H])
+AH_TOP([#ifndef BITCOIN_CONFIG_H])
+AH_TOP([#define BITCOIN_CONFIG_H])
+AH_BOTTOM([#endif //BITCOIN_CONFIG_H])
 
 dnl faketime breaks configure and is only needed for make. Disable it here.
 unset FAKETIME
@@ -591,44 +591,44 @@ CPPFLAGS="$CPPFLAGS -DHAVE_BUILD_INFO -D__STDC_FORMAT_MACROS"
 AC_ARG_WITH([utils],
   [AS_HELP_STRING([--with-utils],
   [build bitcoin-efficient-cli bitcoin-efficient-tx bitcoin-efficient-util bitcoin-efficient-wallet (default=yes)])],
-  [build_bitcoin-efficient_utils=$withval],
-  [build_bitcoin-efficient_utils=yes])
+  [build_bitcoin_utils=$withval],
+  [build_bitcoin_utils=yes])
 
 AC_ARG_ENABLE([util-cli],
   [AS_HELP_STRING([--enable-util-cli],
   [build bitcoin-efficient-cli])],
-  [build_bitcoin-efficient_cli=$enableval],
-  [build_bitcoin-efficient_cli=$build_bitcoin-efficient_utils])
+  [build_bitcoin_cli=$enableval],
+  [build_bitcoin_cli=$build_bitcoin_utils])
 
 AC_ARG_ENABLE([util-tx],
   [AS_HELP_STRING([--enable-util-tx],
   [build bitcoin-efficient-tx])],
-  [build_bitcoin-efficient_tx=$enableval],
-  [build_bitcoin-efficient_tx=$build_bitcoin-efficient_utils])
+  [build_bitcoin_tx=$enableval],
+  [build_bitcoin_tx=$build_bitcoin_utils])
 
 AC_ARG_ENABLE([util-wallet],
   [AS_HELP_STRING([--enable-util-wallet],
   [build bitcoin-efficient-wallet])],
-  [build_bitcoin-efficient_wallet=$enableval],
-  [build_bitcoin-efficient_wallet=$build_bitcoin-efficient_utils])
+  [build_bitcoin_wallet=$enableval],
+  [build_bitcoin_wallet=$build_bitcoin_utils])
 
 AC_ARG_ENABLE([util-util],
   [AS_HELP_STRING([--enable-util-util],
   [build bitcoin-efficient-util])],
-  [build_bitcoin-efficient_util=$enableval],
-  [build_bitcoin-efficient_util=$build_bitcoin-efficient_utils])
+  [build_bitcoin_util=$enableval],
+  [build_bitcoin_util=$build_bitcoin_utils])
 
 AC_ARG_WITH([libs],
   [AS_HELP_STRING([--with-libs],
   [build libraries (default=yes)])],
-  [build_bitcoin-efficient_libs=$withval],
-  [build_bitcoin-efficient_libs=yes])
+  [build_bitcoin_libs=$withval],
+  [build_bitcoin_libs=yes])
 
 AC_ARG_WITH([daemon],
   [AS_HELP_STRING([--with-daemon],
   [build bitcoin-efficientd daemon (default=yes)])],
-  [build_bitcoin-efficientd=$withval],
-  [build_bitcoin-efficientd=yes])
+  [build_bitcoind=$withval],
+  [build_bitcoind=yes])
 
 case $host in
   *mingw*)
@@ -690,7 +690,7 @@ case $host in
 
          if test "x$use_bdb" != xno && $BREW list --versions berkeley-db4 >/dev/null && test "x$BDB_CFLAGS" = "x" && test "x$BDB_LIBS" = "x"; then
            bdb_prefix=$($BREW --prefix berkeley-db4 2>/dev/null)
-           dnl This must precede the call to BITCOINEFFICIENT_FIND_BDB48 below.
+           dnl This must precede the call to BITCOIN_FIND_BDB48 below.
            BDB_CFLAGS="-I$bdb_prefix/include"
            BDB_LIBS="-L$bdb_prefix/lib -ldb_cxx-4.8"
          fi
@@ -1250,16 +1250,16 @@ AC_DEFUN([SUPPRESS_WARNINGS],
 dnl enable-fuzz should disable all other targets
 if test "x$enable_fuzz" = "xyes"; then
   AC_MSG_WARN(enable-fuzz will disable all other targets and force --enable-fuzz-binary=yes)
-  build_bitcoin-efficient_utils=no
-  build_bitcoin-efficient_cli=no
-  build_bitcoin-efficient_tx=no
-  build_bitcoin-efficient_util=no
-  build_bitcoin-efficient_wallet=no
-  build_bitcoin-efficientd=no
-  build_bitcoin-efficient_libs=no
-  bitcoin-efficient_enable_qt=no
-  bitcoin-efficient_enable_qt_test=no
-  bitcoin-efficient_enable_qt_dbus=no
+  build_bitcoin_utils=no
+  build_bitcoin_cli=no
+  build_bitcoin_tx=no
+  build_bitcoin_util=no
+  build_bitcoin_wallet=no
+  build_bitcoind=no
+  build_bitcoin_libs=no
+  bitcoin_enable_qt=no
+  bitcoin_enable_qt_test=no
+  bitcoin_enable_qt_dbus=no
   enable_wallet=no
   use_bench=no
   use_external_signer=no
@@ -1286,10 +1286,10 @@ if test "x$enable_fuzz" = "xyes"; then
       */ int not_main() {
      ]])])
 else
-  BITCOINEFFICIENT_QT_INIT
+  BITCOIN_QT_INIT
 
-  dnl sets $bitcoin-efficient_enable_qt, $bitcoin-efficient_enable_qt_test, $bitcoin-efficient_enable_qt_dbus
-  BITCOINEFFICIENT_QT_CONFIGURE([5.9.5])
+  dnl sets $bitcoin_enable_qt, $bitcoin_enable_qt_test, $bitcoin_enable_qt_dbus
+  BITCOIN_QT_CONFIGURE([5.9.5])
 
   dnl Keep a copy of the original $QT_INCLUDES and use it when invoking qt's moc
   QT_INCLUDES_UNSUPPRESSED=$QT_INCLUDES
@@ -1304,7 +1304,7 @@ fi
 
 if test x$enable_wallet != xno; then
     dnl Check for libdb_cxx only if wallet enabled
-    BITCOINEFFICIENT_FIND_BDB48
+    BITCOIN_FIND_BDB48
     if test x$suppress_external_warnings != xno ; then
         BDB_CPPFLAGS=SUPPRESS_WARNINGS($BDB_CPPFLAGS)
     fi
@@ -1384,7 +1384,7 @@ if test "x$use_natpmp" != xno; then
                    [have_natpmp=no])
 fi
 
-if test x$build_bitcoin-efficient_wallet$build_bitcoin-efficient_cli$build_bitcoin-efficient_tx$build_bitcoin-efficientd$bitcoin-efficient_enable_qt$use_tests$use_bench = xnonononononono; then
+if test x$build_bitcoin_wallet$build_bitcoin_cli$build_bitcoin_tx$build_bitcoind$bitcoin_enable_qt$use_tests$use_bench = xnonononononono; then
   use_boost=no
 else
   use_boost=yes
@@ -1395,7 +1395,7 @@ if test x$use_boost = xyes; then
   dnl Check for Boost headers
   AX_BOOST_BASE([1.58.0],[],[AC_MSG_ERROR([Boost is not available!])])
   if test x$want_boost = xno; then
-    AC_MSG_ERROR([[only libbitcoin-efficientconsensus can be built without boost]])
+    AC_MSG_ERROR([[only libbitcoinconsensus can be built without boost]])
   fi
   AX_BOOST_SYSTEM
   AX_BOOST_FILESYSTEM
@@ -1466,7 +1466,7 @@ fi
 
 dnl libevent check
 
-if test x$build_bitcoin-efficient_cli$build_bitcoin-efficientd$bitcoin-efficient_enable_qt$use_tests$use_bench != xnonononono; then
+if test x$build_bitcoin_cli$build_bitcoind$bitcoin_enable_qt$use_tests$use_bench != xnonononono; then
   PKG_CHECK_MODULES([EVENT], [libevent >= 2.0.21], [use_libevent=yes], [AC_MSG_ERROR([libevent version 2.0.21 or greater not found.])])
   if test x$TARGET_OS != xwindows; then
     PKG_CHECK_MODULES([EVENT_PTHREADS], [libevent_pthreads >= 2.0.21],, [AC_MSG_ERROR([libevent_pthreads version 2.0.21 or greater not found.])])
@@ -1503,7 +1503,7 @@ fi
 dnl univalue check
 
 need_bundled_univalue=yes
-if test x$build_bitcoin-efficient_wallet$build_bitcoin-efficient_cli$build_bitcoin-efficient_tx$build_bitcoin-efficient_util$build_bitcoin-efficientd$bitcoin-efficient_enable_qt$use_tests$use_bench = xnononononononono; then
+if test x$build_bitcoin_wallet$build_bitcoin_cli$build_bitcoin_tx$build_bitcoin_util$build_bitcoind$bitcoin_enable_qt$use_tests$use_bench = xnononononononono; then
   need_bundled_univalue=no
 else
   if test x$system_univalue != xno; then
@@ -1571,32 +1571,32 @@ if test x$build_multiprocess != xno; then
 fi
 
 AC_MSG_CHECKING([whether to build bitcoin-efficientd])
-AM_CONDITIONAL([BUILD_BITCOIND], [test x$build_bitcoin-efficientd = xyes])
-AC_MSG_RESULT($build_bitcoin-efficientd)
+AM_CONDITIONAL([BUILD_BITCOIND], [test x$build_bitcoind = xyes])
+AC_MSG_RESULT($build_bitcoind)
 
 AC_MSG_CHECKING([whether to build bitcoin-efficient-cli])
-AM_CONDITIONAL([BUILD_BITCOIN_CLI], [test x$build_bitcoin-efficient_cli = xyes])
-AC_MSG_RESULT($build_bitcoin-efficient_cli)
+AM_CONDITIONAL([BUILD_BITCOIN_CLI], [test x$build_bitcoin_cli = xyes])
+AC_MSG_RESULT($build_bitcoin_cli)
 
 AC_MSG_CHECKING([whether to build bitcoin-efficient-tx])
-AM_CONDITIONAL([BUILD_BITCOIN_TX], [test x$build_bitcoin-efficient_tx = xyes])
-AC_MSG_RESULT($build_bitcoin-efficient_tx)
+AM_CONDITIONAL([BUILD_BITCOIN_TX], [test x$build_bitcoin_tx = xyes])
+AC_MSG_RESULT($build_bitcoin_tx)
 
 AC_MSG_CHECKING([whether to build bitcoin-efficient-wallet])
-AM_CONDITIONAL([BUILD_BITCOIN_WALLET], [test x$build_bitcoin-efficient_wallet = xyes])
-AC_MSG_RESULT($build_bitcoin-efficient_wallet)
+AM_CONDITIONAL([BUILD_BITCOIN_WALLET], [test x$build_bitcoin_wallet = xyes])
+AC_MSG_RESULT($build_bitcoin_wallet)
 
 AC_MSG_CHECKING([whether to build bitcoin-efficient-util])
-AM_CONDITIONAL([BUILD_BITCOIN_UTIL], [test x$build_bitcoin-efficient_util = xyes])
-AC_MSG_RESULT($build_bitcoin-efficient_util)
+AM_CONDITIONAL([BUILD_BITCOIN_UTIL], [test x$build_bitcoin_util = xyes])
+AC_MSG_RESULT($build_bitcoin_util)
 
 AC_MSG_CHECKING([whether to build libraries])
-AM_CONDITIONAL([BUILD_BITCOIN_LIBS], [test x$build_bitcoin-efficient_libs = xyes])
-if test x$build_bitcoin-efficient_libs = xyes; then
+AM_CONDITIONAL([BUILD_BITCOIN_LIBS], [test x$build_bitcoin_libs = xyes])
+if test x$build_bitcoin_libs = xyes; then
   AC_DEFINE(HAVE_CONSENSUS_LIB, 1, [Define this symbol if the consensus lib has been built])
-  AC_CONFIG_FILES([libbitcoin-efficientconsensus.pc:libbitcoin-efficientconsensus.pc.in])
+  AC_CONFIG_FILES([libbitcoinconsensus.pc:libbitcoinconsensus.pc.in])
 fi
-AC_MSG_RESULT($build_bitcoin-efficient_libs)
+AC_MSG_RESULT($build_bitcoin_libs)
 
 AC_LANG_POP
 
@@ -1685,13 +1685,13 @@ fi
 
 dnl these are only used when qt is enabled
 BUILD_TEST_QT=""
-if test x$bitcoin-efficient_enable_qt != xno; then
+if test x$bitcoin_enable_qt != xno; then
   dnl enable dbus support
   AC_MSG_CHECKING([whether to build GUI with support for D-Bus])
-  if test x$bitcoin-efficient_enable_qt_dbus != xno; then
+  if test x$bitcoin_enable_qt_dbus != xno; then
     AC_DEFINE([USE_DBUS],[1],[Define if dbus support should be compiled in])
   fi
-  AC_MSG_RESULT($bitcoin-efficient_enable_qt_dbus)
+  AC_MSG_RESULT($bitcoin_enable_qt_dbus)
 
   dnl enable qr support
   AC_MSG_CHECKING([whether to build GUI with support for QR codes])
@@ -1712,8 +1712,8 @@ if test x$bitcoin-efficient_enable_qt != xno; then
     AC_MSG_WARN("xgettext is required to update qt translations")
   fi
 
-  AC_MSG_CHECKING([whether to build test_bitcoin-efficient-qt])
-  if test x$use_gui_tests$bitcoin-efficient_enable_qt_test = xyesyes; then
+  AC_MSG_CHECKING([whether to build test_bitcoin-qt])
+  if test x$use_gui_tests$bitcoin_enable_qt_test = xyesyes; then
     AC_MSG_RESULT([yes])
     BUILD_TEST_QT="yes"
   else
@@ -1723,7 +1723,7 @@ fi
 
 AM_CONDITIONAL([ENABLE_ZMQ], [test "x$use_zmq" = "xyes"])
 
-AC_MSG_CHECKING([whether to build test_bitcoin-efficient])
+AC_MSG_CHECKING([whether to build test_bitcoin])
 if test x$use_tests = xyes; then
   if test "x$enable_fuzz" = "xyes"; then
     AC_MSG_RESULT([no, because fuzzing is enabled])
@@ -1743,7 +1743,7 @@ else
   AC_MSG_RESULT([no])
 fi
 
-if test x$build_bitcoin-efficient_wallet$build_bitcoin-efficient_cli$build_bitcoin-efficient_tx$build_bitcoin-efficient_libs$build_bitcoin-efficientd$bitcoin-efficient_enable_qt$use_bench$use_tests = xnononononononono; then
+if test x$build_bitcoin_wallet$build_bitcoin_cli$build_bitcoin_tx$build_bitcoin_libs$build_bitcoind$bitcoin_enable_qt$use_bench$use_tests = xnononononononono; then
   AC_MSG_ERROR([No targets! Please specify at least one of: --with-utils --with-libs --with-daemon --with-gui --enable-bench or --enable-tests])
 fi
 
@@ -1759,7 +1759,7 @@ AM_CONDITIONAL([ENABLE_TESTS],[test x$BUILD_TEST = xyes])
 AM_CONDITIONAL([ENABLE_FUZZ],[test x$enable_fuzz = xyes])
 AM_CONDITIONAL([ENABLE_FUZZ_BINARY],[test x$enable_fuzz_binary = xyes])
 AM_CONDITIONAL([ENABLE_FUZZ_LINK_ALL],[test x$enable_danger_fuzz_link_all = xyes])
-AM_CONDITIONAL([ENABLE_QT],[test x$bitcoin-efficient_enable_qt = xyes])
+AM_CONDITIONAL([ENABLE_QT],[test x$bitcoin_enable_qt = xyes])
 AM_CONDITIONAL([ENABLE_QT_TESTS],[test x$BUILD_TEST_QT = xyes])
 AM_CONDITIONAL([ENABLE_BENCH],[test x$use_bench = xyes])
 AM_CONDITIONAL([USE_QRCODE], [test x$use_qr = xyes])
@@ -1859,7 +1859,7 @@ AC_CONFIG_LINKS([contrib/devtools/test-symbol-check.py:contrib/devtools/test-sym
 AC_CONFIG_LINKS([contrib/filter-lcov.py:contrib/filter-lcov.py])
 AC_CONFIG_LINKS([test/functional/test_runner.py:test/functional/test_runner.py])
 AC_CONFIG_LINKS([test/fuzz/test_runner.py:test/fuzz/test_runner.py])
-AC_CONFIG_LINKS([test/util/bitcoin-efficient-util-test.py:test/util/bitcoin-efficient-util-test.py])
+AC_CONFIG_LINKS([test/util/bitcoin-util-test.py:test/util/bitcoin-util-test.py])
 AC_CONFIG_LINKS([test/util/rpcauth-test.py:test/util/rpcauth-test.py])
 
 dnl boost's m4 checks do something really nasty: they export these vars. As a
@@ -1906,21 +1906,21 @@ echo
 echo "Options used to compile and link:"
 echo "  external signer = $use_external_signer"
 echo "  multiprocess    = $build_multiprocess"
-echo "  with libs       = $build_bitcoin-efficient_libs"
+echo "  with libs       = $build_bitcoin_libs"
 echo "  with wallet     = $enable_wallet"
 if test "x$enable_wallet" != "xno"; then
     echo "    with sqlite   = $use_sqlite"
     echo "    with bdb      = $use_bdb"
 fi
-echo "  with gui / qt   = $bitcoin-efficient_enable_qt"
-if test x$bitcoin-efficient_enable_qt != xno; then
+echo "  with gui / qt   = $bitcoin_enable_qt"
+if test x$bitcoin_enable_qt != xno; then
     echo "    with qr       = $use_qr"
 fi
 echo "  with zmq        = $use_zmq"
 if test x$enable_fuzz == xno; then
     echo "  with test       = $use_tests"
 else
-    echo "  with test       = not building test_bitcoin-efficient because fuzzing is enabled"
+    echo "  with test       = not building test_bitcoin because fuzzing is enabled"
     echo "    with fuzz     = $enable_fuzz"
 fi
 echo "  with bench      = $use_bench"

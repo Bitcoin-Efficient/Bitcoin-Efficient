@@ -7,7 +7,7 @@
 #define BITCOINEFFICIENT_CRYPTO_COMMON_H
 
 #if defined(HAVE_CONFIG_H)
-#include <config/bitcoinefficient-config.h>
+#include <config/bitcoin-efficient-config.h>
 #endif
 
 #include <stdint.h>

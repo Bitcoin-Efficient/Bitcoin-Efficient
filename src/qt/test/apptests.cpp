@@ -17,11 +17,12 @@
 #include <validation.h>
 
 #if defined(HAVE_CONFIG_H)
-#include <config/bitcoinefficient-config.h>
+#include <config/bitcoin-efficient-config.h>
 #endif
 
 #include <QAction>
 #include <QEventLoop>
+#include <QLabel>
 #include <QLineEdit>
 #include <QScopedPointer>
 #include <QTest>
@@ -96,6 +97,15 @@ void AppTests::appTests()
 void AppTests::guiTests(BitcoinEfficientGUI* window)
 {
     HandleCallback callback{"guiTests", *this};
+    QCOMPARE(window->windowTitle(), QString("Bitcoin Efficient - [regtest]"));
+#ifdef ENABLE_WALLET
+    // The logo with the wordmark leads the toolbar on every page.
+    const QLabel* wordmark = window->findChild<QLabel*>("btceWordmark");
+    QVERIFY(wordmark != nullptr);
+    QVERIFY(wordmark->sizeHint().width() > 100);
+#endif
+    const QByteArray screenshots = qgetenv("BTCE_GUI_SCREENSHOTS");
+    if (!screenshots.isEmpty()) window->grab().save(QString::fromLocal8Bit(screenshots) + "/mainwindow.png");
     connect(window, &BitcoinEfficientGUI::consoleShown, this, &AppTests::consoleTests);
     expectCallback("consoleTests");
     QAction* action = window->findChild<QAction*>("openRPCConsoleAction");

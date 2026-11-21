@@ -7,12 +7,20 @@
 
 #include <arith_uint256.h>
 #include <chain.h>
+#include <pocp.h>
 #include <primitives/block.h>
 #include <uint256.h>
+
+#include <algorithm>
 
 unsigned int GetNextWorkRequired(const CBlockIndex* pindexLast, const CBlockHeader *pblock, const Consensus::Params& params)
 {
     assert(pindexLast != nullptr);
+    if (params.IsPoCPActive(pindexLast->nHeight + 1)) {
+        const int algo = pocp::VersionAlgo(pblock->nVersion) == pocp::ALGO_POST ? pocp::ALGO_POST : pocp::ALGO_HASHCASH;
+        return GetNextWorkRequiredForAlgo(pindexLast, algo, pblock->GetBlockTime(), params);
+    }
+
     unsigned int nProofOfWorkLimit = UintToArith256(params.powLimit).GetCompact();
 
     // Only change once per difficulty adjustment interval
@@ -88,4 +96,97 @@ bool CheckProofOfWork(uint256 hash, unsigned int nBits, const Consensus::Params&
         return false;
 
     return true;
+}
+
+unsigned int CalculatePoCPBits(unsigned int initial_bits, const uint256& limit, int64_t time_delta, int64_t lane_blocks, const Consensus::Params& params)
+{
+    static_assert(int64_t(-1) >> 1 == int64_t(-1), "PoCP difficulty needs arithmetic right shift");
+
+    const arith_uint256 limit_target = UintToArith256(limit);
+    arith_uint256 target;
+    target.SetCompact(initial_bits);
+    // The multiplication below needs 17 spare bits.
+    if (target.bits() > 239) return target.GetCompact();
+
+    // Distance from schedule in units of 1/65536 of a half-life.
+    const int64_t exponent = ((time_delta - params.nPoCPLaneSpacing * lane_blocks) * 65536) / params.nPoCPHalfLife;
+    int64_t shifts = exponent >> 16;
+    const uint64_t frac = uint16_t(exponent);
+    // 65536 * 2^(frac/65536), by cubic approximation.
+    const uint32_t factor = 65536 + ((195766423245049ull * frac + 971821376ull * frac * frac + 5127ull * frac * frac * frac + (1ull << 47)) >> 48);
+
+    target *= factor;
+    shifts -= 16;
+    if (shifts <= 0) {
+        target >>= static_cast<unsigned int>(std::min<int64_t>(-shifts, 256));
+    } else if (shifts >= 256) {
+        target = limit_target;
+    } else {
+        const arith_uint256 shifted = target << static_cast<unsigned int>(shifts);
+        target = (shifted >> static_cast<unsigned int>(shifts)) == target ? shifted : limit_target;
+    }
+
+    if (target == 0) {
+        target = 1;
+    } else if (target > limit_target) {
+        target = limit_target;
+    }
+    return target.GetCompact();
+}
+
+/**
+ * Time a block is scheduled by: its parent's, or its own once it is more than
+ * the grace period after its parent.
+ */
+static int64_t PoCPScheduleTime(const CBlockIndex* pindexLast, int64_t block_time, const Consensus::Params& params)
+{
+    return std::max<int64_t>(pindexLast->GetBlockTime(), block_time - params.nPoCPStallGrace);
+}
+
+int64_t GetPoCPBitsMaxTime(const CBlockIndex* pindexLast, int64_t block_time, const Consensus::Params& params)
+{
+    return std::max<int64_t>(pindexLast->GetBlockTime() + params.nPoCPStallGrace, block_time);
+}
+
+unsigned int GetNextWorkRequiredForAlgo(const CBlockIndex* pindexLast, int algo, int64_t block_time, const Consensus::Params& params)
+{
+    assert(pindexLast != nullptr);
+    assert(algo == pocp::ALGO_HASHCASH || algo == pocp::ALGO_POST);
+    const int fork_height = params.BTCEForkHeight;
+    assert(pindexLast->nHeight >= fork_height);
+
+    const unsigned int initial_bits = params.nPoCPInitialBits[algo];
+    if (params.fPoCPNoRetargeting) return initial_bits;
+
+    // Both lanes are scheduled from the fork block.
+    const CBlockIndex* fork_block = pindexLast->GetAncestor(fork_height);
+    assert(fork_block != nullptr);
+    const int64_t time_delta = PoCPScheduleTime(pindexLast, block_time, params) - fork_block->GetBlockTime();
+    const int64_t post_blocks = pindexLast->nPostBlocks;
+    const int64_t lane_blocks = algo == pocp::ALGO_POST ? post_blocks : pindexLast->nHeight - fork_height - post_blocks;
+    return CalculatePoCPBits(initial_bits, algo == pocp::ALGO_POST ? params.postLimit : params.powLimit, time_delta, lane_blocks, params);
+}
+
+int GetPostSeedHeight(int nHeight, const Consensus::Params& params)
+{
+    assert(params.IsPoCPActive(nHeight));
+    const int epoch = (nHeight - params.BTCEForkHeight - 1) / params.nPoSTEpochLength;
+    if (epoch == 0) return params.BTCEForkHeight;
+    return params.BTCEForkHeight + epoch * params.nPoSTEpochLength - params.nPoSTSeedLag;
+}
+
+bool CheckPostWork(const uint256& digest, int size_log2, unsigned int nBits, const Consensus::Params& params)
+{
+    bool fNegative;
+    bool fOverflow;
+    arith_uint256 bnTarget;
+    bnTarget.SetCompact(nBits, &fNegative, &fOverflow);
+
+    if (fNegative || bnTarget == 0 || fOverflow || bnTarget > UintToArith256(params.postLimit))
+        return false;
+    if (size_log2 < params.nPoSTMinSizeLog2 || size_log2 > params.nPoSTMaxSizeLog2)
+        return false;
+
+    // A datastore twice the minimum size is credited with twice the work.
+    return (UintToArith256(digest) >> (size_log2 - params.nPoSTMinSizeLog2)) <= bnTarget;
 }

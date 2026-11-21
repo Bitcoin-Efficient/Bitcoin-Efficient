@@ -4,8 +4,11 @@
 
 #include <util/system.h>
 
+#include <btcelaunch.h>
 #include <clientversion.h>
+#include <chainparams.h>
 #include <hash.h> // For Hash()
+#include <init.h>
 #include <key.h>  // For CKey
 #include <sync.h>
 #include <test/util/logging.h>
@@ -46,6 +49,37 @@ namespace BCLog {
 }
 
 BOOST_FIXTURE_TEST_SUITE(util_tests, BasicTestingSetup)
+
+BOOST_AUTO_TEST_CASE(btce_client_identity)
+{
+    BOOST_CHECK_EQUAL(CLIENT_NAME, "BitcoinEfficient");
+    BOOST_CHECK_EQUAL(FormatSubVersion(CLIENT_NAME, 10000, {}), "/BitcoinEfficient:1.0.0/");
+}
+
+BOOST_AUTO_TEST_CASE(btce_unreleased_networks)
+{
+    const std::string original_chain = Params().NetworkIDString();
+    // There is no Bitcoin Efficient test network or signet.
+    for (const auto& chain : {CBaseChainParams::TESTNET, CBaseChainParams::SIGNET}) {
+        SelectParams(chain);
+        BOOST_CHECK(!AppInitParameterInteraction(gArgs));
+    }
+    // The main network only starts once its launch parameters are set.
+    if (!btce_launch::FINAL) {
+        SelectParams(CBaseChainParams::MAIN);
+        BOOST_CHECK(!AppInitParameterInteraction(gArgs));
+    }
+    SelectParams(original_chain);
+}
+
+BOOST_AUTO_TEST_CASE(btce_default_datadir)
+{
+#if defined(WIN32) || defined(MAC_OSX)
+    BOOST_CHECK_EQUAL(GetDefaultDataDir().filename().string(), "BitcoinEfficient");
+#else
+    BOOST_CHECK_EQUAL(GetDefaultDataDir().filename().string(), ".bitcoin-efficient");
+#endif
+}
 
 BOOST_AUTO_TEST_CASE(util_datadir)
 {
@@ -2172,7 +2206,7 @@ BOOST_AUTO_TEST_CASE(message_sign)
 {
     const std::array<unsigned char, 32> privkey_bytes = {
         // just some random data
-        // derived address from this private key: 15CRxFdyRpGZLW9w8HnHvVduizdL5jKNbs
+        // derived address from this private key: EMMLSqUUrmZUKoknw8movdcsVe8TXmDS9e
         0xD9, 0x7F, 0x51, 0x08, 0xF1, 0x1C, 0xDA, 0x6E,
         0xEE, 0xBA, 0xAA, 0x42, 0x0F, 0xEF, 0x07, 0x26,
         0xB1, 0xF8, 0x98, 0x06, 0x0B, 0x98, 0x48, 0x9F,
@@ -2215,42 +2249,42 @@ BOOST_AUTO_TEST_CASE(message_verify)
 
     BOOST_CHECK_EQUAL(
         MessageVerify(
-            "3B5fQsEXEaV8v6U3ejYc8XaKXAkyQj2MjV",
+            "eBV95KAb1GoN4obanEXLKSFmH4B3Ft6AWW",
             "signature should be irrelevant",
             "message too"),
         MessageVerificationResult::ERR_ADDRESS_NO_KEY);
 
     BOOST_CHECK_EQUAL(
         MessageVerify(
-            "1KqbBpLy5FARmTPD4VZnDDpYjkUvkr82Pm",
+            "EbzVgQBUWCTLkkz4sLZJDMoWWPz4CTNbkM",
             "invalid signature, not in base64 encoding",
             "message should be irrelevant"),
         MessageVerificationResult::ERR_MALFORMED_SIGNATURE);
 
     BOOST_CHECK_EQUAL(
         MessageVerify(
-            "1KqbBpLy5FARmTPD4VZnDDpYjkUvkr82Pm",
+            "EbzVgQBUWCTLkkz4sLZJDMoWWPz4CTNbkM",
             "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
             "message should be irrelevant"),
         MessageVerificationResult::ERR_PUBKEY_NOT_RECOVERED);
 
     BOOST_CHECK_EQUAL(
         MessageVerify(
-            "15CRxFdyRpGZLW9w8HnHvVduizdL5jKNbs",
+            "EMMLSqUUrmZUKoknw8movdcsVe8TXmDS9e",
             "IPojfrX2dfPnH26UegfbGQQLrdK844DlHq5157/P6h57WyuS/Qsl+h/WSVGDF4MUi4rWSswW38oimDYfNNUBUOk=",
             "I never signed this"),
         MessageVerificationResult::ERR_NOT_SIGNED);
 
     BOOST_CHECK_EQUAL(
         MessageVerify(
-            "15CRxFdyRpGZLW9w8HnHvVduizdL5jKNbs",
+            "EMMLSqUUrmZUKoknw8movdcsVe8TXmDS9e",
             "IPojfrX2dfPnH26UegfbGQQLrdK844DlHq5157/P6h57WyuS/Qsl+h/WSVGDF4MUi4rWSswW38oimDYfNNUBUOk=",
             "Trust no one"),
         MessageVerificationResult::OK);
 
     BOOST_CHECK_EQUAL(
         MessageVerify(
-            "11canuhp9X2NocwCq7xNrQYTmUgZAnLK3",
+            "EHAX5NkDF6owN7Do1g7UNzPWEQyp1JGFNb",
             "IIcaIENoYW5jZWxsb3Igb24gYnJpbmsgb2Ygc2Vjb25kIGJhaWxvdXQgZm9yIGJhbmtzIAaHRtbCeDZINyavx14=",
             "Trust me"),
         MessageVerificationResult::OK);

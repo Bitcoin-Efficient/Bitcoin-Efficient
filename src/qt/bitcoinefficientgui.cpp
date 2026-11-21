@@ -5,6 +5,7 @@
 #include <qt/bitcoinefficientgui.h>
 
 #include <qt/bitcoinefficientunits.h>
+#include <qt/btcetheme.h>
 #include <qt/clientmodel.h>
 #include <qt/createwalletdialog.h>
 #include <qt/guiconstants.h>
@@ -544,10 +545,20 @@ void BitcoinEfficientGUI::createToolBars()
 {
     if(walletFrame)
     {
-        QToolBar *toolbar = addToolBar(tr("Tabs toolbar"));
+        // The pages are chosen in a column at the left edge of the window,
+        // under the logo.
+        QToolBar *toolbar = new QToolBar(tr("Tabs toolbar"), this);
+        addToolBar(Qt::LeftToolBarArea, toolbar);
         appToolBar = toolbar;
+        toolbar->setObjectName("btceToolBar");
         toolbar->setMovable(false);
         toolbar->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        toolbar->setIconSize(QSize(20, 20));
+        QLabel* wordmark = new QLabel();
+        wordmark->setObjectName("btceWordmark");
+        wordmark->setPixmap(BTCETheme::Wordmark(26, devicePixelRatioF()));
+        wordmark->setAccessibleName(PACKAGE_NAME);
+        toolbar->addWidget(wordmark);
         toolbar->addAction(overviewAction);
         toolbar->addAction(sendCoinsAction);
         toolbar->addAction(receiveCoinsAction);
@@ -1327,15 +1338,10 @@ void BitcoinEfficientGUI::updateProxyIcon()
 
 void BitcoinEfficientGUI::updateWindowTitle()
 {
+    // The title names the program and the network, not the wallet that is
+    // open: what a wallet is called is its owner's business. With several
+    // wallets open, the selector under the navigation shows the current one.
     QString window_title = PACKAGE_NAME;
-#ifdef ENABLE_WALLET
-    if (walletFrame) {
-        WalletModel* const wallet_model = walletFrame->currentWalletModel();
-        if (wallet_model && !wallet_model->getWalletName().isEmpty()) {
-            window_title += " - " + wallet_model->getDisplayName();
-        }
-    }
-#endif
     if (!m_network_style->getTitleAddText().isEmpty()) {
         window_title += " - " + m_network_style->getTitleAddText();
     }

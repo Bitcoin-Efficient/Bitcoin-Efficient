@@ -4,6 +4,8 @@
 
 #include <qt/platformstyle.h>
 
+#include <qt/btcetheme.h>
+
 #include <QApplication>
 #include <QColor>
 #include <QImage>
@@ -19,7 +21,8 @@ static const struct {
     const bool useExtraSpacing;
 } platform_styles[] = {
     {"macosx", false, false, true},
-    {"windows", true, false, false},
+    // Icons take the theme's colour on Windows as on Linux.
+    {"windows", true, true, false},
     /* Other: linux, unix, ... */
     {"other", true, true, false}
 };
@@ -75,18 +78,10 @@ PlatformStyle::PlatformStyle(const QString &_name, bool _imagesOnButtons, bool _
     singleColor(0,0,0),
     textColor(0,0,0)
 {
-    // Determine icon highlighting color
+    // Single-colour icons take the darker orange of the Bitcoin Efficient
+    // theme, which sets a light palette wherever icons are colorized.
     if (colorizeIcons) {
-        const QColor colorHighlightBg(QApplication::palette().color(QPalette::Highlight));
-        const QColor colorHighlightFg(QApplication::palette().color(QPalette::HighlightedText));
-        const QColor colorText(QApplication::palette().color(QPalette::WindowText));
-        const int colorTextLightness = colorText.lightness();
-        QColor colorbase;
-        if (abs(colorHighlightBg.lightness() - colorTextLightness) < abs(colorHighlightFg.lightness() - colorTextLightness))
-            colorbase = colorHighlightBg;
-        else
-            colorbase = colorHighlightFg;
-        singleColor = colorbase;
+        singleColor = BTCETheme::AccentDark();
     }
     // Determine text color
     textColor = QColor(QApplication::palette().color(QPalette::WindowText));

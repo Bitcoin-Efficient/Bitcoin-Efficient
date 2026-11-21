@@ -9,6 +9,7 @@
 
 #include <uint256.h>
 #include <limits>
+#include <vector>
 
 namespace Consensus {
 
@@ -91,6 +92,52 @@ struct Params {
      */
     bool signet_blocks{false};
     std::vector<uint8_t> signet_challenge;
+
+    /** Block excepted from Taproot enforcement (it spends a witness v1 output before activation). */
+    uint256 TaprootException;
+
+    /**
+     * Height and hash of the last block Bitcoin Efficient shares with Bitcoin.
+     * Proof of Computation rules (doc/pocp-specification.md) apply to every
+     * block above this height. A null hash leaves the fork block unpinned,
+     * which is only meaningful on regtest.
+     */
+    int BTCEForkHeight{std::numeric_limits<int>::max()};
+    uint256 BTCEForkBlockHash;
+    bool IsPoCPActive(int nHeight) const { return nHeight > BTCEForkHeight; }
+
+    /** Easiest allowed PoST target, for a datastore of minimum size. */
+    uint256 postLimit;
+    /** Compact targets of the first block of each lane, indexed by algoType. */
+    uint32_t nPoCPInitialBits[2]{0, 0};
+    /** Target spacing between blocks of the same lane, in seconds. */
+    int64_t nPoCPLaneSpacing{2 * 10 * 60};
+    /** Time for a lane's target to double or halve when it is off schedule, in seconds. */
+    int64_t nPoCPHalfLife{24 * 60 * 60};
+    /**
+     * A block this many seconds or more after its parent is scheduled by its
+     * own time instead, so that targets keep easing while no block is found.
+     * Equal to the furthest a block time may lie in the future.
+     */
+    int64_t nPoCPStallGrace{2 * 60 * 60};
+    /** Keep every lane at its initial target (regtest). */
+    bool fPoCPNoRetargeting{false};
+    /** Allowed PoST datastore sizes, as log2 of the entry count. */
+    int nPoSTMinSizeLog2{20};
+    int nPoSTMaxSizeLog2{36};
+    /** Blocks per PoST epoch, and how far before an epoch its seed block lies. */
+    int nPoSTEpochLength{2016};
+    int nPoSTSeedLag{144};
+    /** Longest permitted run of PoST blocks. */
+    int nPoSTMaxConsecutive{3};
+
+    /**
+     * scriptPubKey that must receive nBTCECreatorSharePercent of the total
+     * value of the coinbase outputs of every block above the fork height.
+     * Empty means there is no creator share.
+     */
+    std::vector<unsigned char> BTCECreatorScript;
+    int nBTCECreatorSharePercent{5};
 };
 } // namespace Consensus
 

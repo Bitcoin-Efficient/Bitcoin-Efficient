@@ -48,7 +48,7 @@ class SignerTest(BitcoinTestFramework):
     def run_test(self):
         self.log.debug(f"-signer={self.mock_signer_path()}")
 
-        assert_raises_rpc_error(-4, 'Error: restart bitcoind with -signer=<cmd>',
+        assert_raises_rpc_error(-4, 'Error: restart bitcoin-efficientd with -signer=<cmd>',
             self.nodes[0].enumeratesigners
         )
 

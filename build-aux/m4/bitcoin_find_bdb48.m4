@@ -1,5 +1,4 @@
 dnl Copyright (c) 2013-2015 The Bitcoin Core developers
-dnl Copyright (c) 221-Present The Bitcoin Efficient developers
 dnl Distributed under the MIT software license, see the accompanying
 dnl file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
@@ -59,7 +58,7 @@ AC_DEFUN([BITCOIN_FIND_BDB48],[
       ])
       use_bdb=yes
     else
-      BITCOINEFFICIENT_SUBDIR_TO_INCLUDE(BDB_CPPFLAGS,[${bdb48path}],db_cxx)
+      BITCOIN_SUBDIR_TO_INCLUDE(BDB_CPPFLAGS,[${bdb48path}],db_cxx)
       bdbpath="${bdb48path}"
       use_bdb=yes
     fi

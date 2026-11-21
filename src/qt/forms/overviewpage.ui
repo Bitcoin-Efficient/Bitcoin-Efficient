@@ -20,7 +20,7 @@
       <bool>false</bool>
      </property>
      <property name="styleSheet">
-      <string notr="true">QLabel { background-color: qlineargradient(x1: 0, y1: 0, x2: 1, y2: 0, stop:0 #F0D0A0, stop:1 #F8D488); color:#000000; }</string>
+      <string notr="true">QLabel { background-color: #FFF3E8; border: 1px solid #FFD2A8; border-radius: 8px; padding: 4px 8px; color: #7A3E00; }</string>
      </property>
      <property name="wordWrap">
       <bool>true</bool>
@@ -34,11 +34,36 @@
     </widget>
    </item>
    <item>
-    <layout class="QHBoxLayout" name="horizontalLayout" stretch="1,1">
+    <layout class="QHBoxLayout" name="horizontalLayout" stretch="0,1,1,0">
+     <item>
+      <spacer name="horizontalSpacerLeft">
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>0</width>
+         <height>20</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
      <item>
       <layout class="QVBoxLayout" name="verticalLayout_2">
        <item>
         <widget class="QFrame" name="frame">
+         <property name="btceTone" stdset="0">
+          <string notr="true">dark</string>
+         </property>
+         <property name="maximumSize">
+          <size>
+           <width>780</width>
+           <height>16777215</height>
+          </size>
+         </property>
+         <property name="btceCard" stdset="0">
+          <bool>true</bool>
+         </property>
          <property name="frameShape">
           <enum>QFrame::StyledPanel</enum>
          </property>
@@ -50,6 +75,9 @@
            <layout class="QHBoxLayout" name="horizontalLayout_4">
             <item>
              <widget class="QLabel" name="label_5">
+              <property name="btceRole" stdset="0">
+               <string notr="true">heading</string>
+              </property>
               <property name="font">
                <font>
                 <weight>75</weight>
@@ -73,7 +101,7 @@
                </size>
               </property>
               <property name="toolTip">
-               <string>The displayed information may be out of date. Your wallet automatically synchronizes with the Bitcoin network after a connection is established, but this process has not completed yet.</string>
+               <string>The displayed information may be out of date. Your wallet automatically synchronizes with the Bitcoin Efficient network after a connection is established, but this process has not completed yet.</string>
               </property>
               <property name="text">
                <string/>
@@ -105,6 +133,38 @@
              </spacer>
             </item>
            </layout>
+          </item>
+          <item>
+           <widget class="QLabel" name="labelHeroText">
+            <property name="btceRole" stdset="0">
+             <string notr="true">caption</string>
+            </property>
+            <property name="text">
+             <string>Total balance</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QLabel" name="labelHeroTotal">
+            <property name="btceRole" stdset="0">
+             <string notr="true">hero</string>
+            </property>
+            <property name="cursor">
+             <cursorShape>IBeamCursor</cursorShape>
+            </property>
+            <property name="toolTip">
+             <string>Your current total balance</string>
+            </property>
+            <property name="text">
+             <string notr="true">0.00000000 BTCE</string>
+            </property>
+            <property name="textFormat">
+             <enum>Qt::RichText</enum>
+            </property>
+            <property name="textInteractionFlags">
+             <set>Qt::LinksAccessibleByMouse|Qt::TextSelectableByKeyboard|Qt::TextSelectableByMouse</set>
+            </property>
+           </widget>
           </item>
           <item>
            <layout class="QGridLayout" name="gridLayout">
@@ -356,6 +416,291 @@
         </widget>
        </item>
        <item>
+        <widget class="QFrame" name="frameBTCE">
+         <property name="maximumSize">
+          <size>
+           <width>780</width>
+           <height>16777215</height>
+          </size>
+         </property>
+         <property name="btceCard" stdset="0">
+          <bool>true</bool>
+         </property>
+         <property name="frameShape">
+          <enum>QFrame::StyledPanel</enum>
+         </property>
+         <property name="frameShadow">
+          <enum>QFrame::Raised</enum>
+         </property>
+         <layout class="QVBoxLayout" name="verticalLayoutBTCE">
+          <property name="spacing">
+           <number>12</number>
+          </property>
+          <item>
+           <layout class="QHBoxLayout" name="horizontalLayoutBTCE">
+            <item>
+             <widget class="QLabel" name="labelBTCETitle">
+              <property name="btceRole" stdset="0">
+               <string notr="true">heading</string>
+              </property>
+              <property name="text">
+               <string>Bitcoin Efficient network</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <spacer name="horizontalSpacerBTCE">
+              <property name="orientation">
+               <enum>Qt::Horizontal</enum>
+              </property>
+              <property name="sizeHint" stdset="0">
+               <size>
+                <width>40</width>
+                <height>20</height>
+               </size>
+              </property>
+             </spacer>
+            </item>
+            <item>
+             <widget class="QLabel" name="labelBTCEState">
+              <property name="sizePolicy">
+               <sizepolicy hsizetype="Maximum" vsizetype="Preferred">
+                <horstretch>0</horstretch>
+                <verstretch>0</verstretch>
+               </sizepolicy>
+              </property>
+              <property name="btceRole" stdset="0">
+               <string notr="true">pill</string>
+              </property>
+              <property name="text">
+               <string notr="true">-</string>
+              </property>
+             </widget>
+            </item>
+           </layout>
+          </item>
+          <item>
+           <layout class="QHBoxLayout" name="horizontalLayoutBTCETiles" stretch="1,1,1,1">
+            <property name="spacing">
+             <number>10</number>
+            </property>
+            <item>
+             <widget class="QFrame" name="tileBTCEFork">
+              <property name="btceTile" stdset="0">
+               <bool>true</bool>
+              </property>
+              <property name="toolTip">
+               <string>The last block shared with Bitcoin</string>
+              </property>
+              <layout class="QVBoxLayout" name="layoutTileBTCEFork">
+               <property name="spacing">
+                <number>2</number>
+               </property>
+               <item>
+                <widget class="QLabel" name="labelBTCEForkText">
+                 <property name="btceRole" stdset="0">
+                  <string notr="true">caption</string>
+                 </property>
+                 <property name="text">
+                  <string>Fork block</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QLabel" name="labelBTCEFork">
+                 <property name="btceRole" stdset="0">
+                  <string notr="true">value</string>
+                 </property>
+                 <property name="cursor">
+                  <cursorShape>IBeamCursor</cursorShape>
+                 </property>
+                 <property name="text">
+                  <string notr="true">-</string>
+                 </property>
+                 <property name="textInteractionFlags">
+                  <set>Qt::LinksAccessibleByMouse|Qt::TextSelectableByKeyboard|Qt::TextSelectableByMouse</set>
+                 </property>
+                </widget>
+               </item>
+              </layout>
+             </widget>
+            </item>
+            <item>
+             <widget class="QFrame" name="tileBTCEBlocks">
+              <property name="btceTile" stdset="0">
+               <bool>true</bool>
+              </property>
+              <property name="toolTip">
+               <string>Blocks mined under Proof of Computation rules</string>
+              </property>
+              <layout class="QVBoxLayout" name="layoutTileBTCEBlocks">
+               <property name="spacing">
+                <number>2</number>
+               </property>
+               <item>
+                <widget class="QLabel" name="labelBTCEBlocksText">
+                 <property name="btceRole" stdset="0">
+                  <string notr="true">caption</string>
+                 </property>
+                 <property name="text">
+                  <string>Blocks since the fork</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QLabel" name="labelBTCEBlocks">
+                 <property name="btceRole" stdset="0">
+                  <string notr="true">value</string>
+                 </property>
+                 <property name="cursor">
+                  <cursorShape>IBeamCursor</cursorShape>
+                 </property>
+                 <property name="text">
+                  <string notr="true">-</string>
+                 </property>
+                 <property name="textInteractionFlags">
+                  <set>Qt::LinksAccessibleByMouse|Qt::TextSelectableByKeyboard|Qt::TextSelectableByMouse</set>
+                 </property>
+                </widget>
+               </item>
+              </layout>
+             </widget>
+            </item>
+            <item>
+             <widget class="QFrame" name="tileBTCEHashcash">
+              <property name="btceTile" stdset="0">
+               <bool>true</bool>
+              </property>
+              <property name="toolTip">
+               <string>Difficulty of a hashcash block found now</string>
+              </property>
+              <layout class="QVBoxLayout" name="layoutTileBTCEHashcash">
+               <property name="spacing">
+                <number>2</number>
+               </property>
+               <item>
+                <widget class="QLabel" name="labelBTCEHashcashText">
+                 <property name="btceRole" stdset="0">
+                  <string notr="true">caption</string>
+                 </property>
+                 <property name="text">
+                  <string>Hashcash difficulty</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QLabel" name="labelBTCEHashcash">
+                 <property name="btceRole" stdset="0">
+                  <string notr="true">value</string>
+                 </property>
+                 <property name="cursor">
+                  <cursorShape>IBeamCursor</cursorShape>
+                 </property>
+                 <property name="text">
+                  <string notr="true">-</string>
+                 </property>
+                 <property name="textInteractionFlags">
+                  <set>Qt::LinksAccessibleByMouse|Qt::TextSelectableByKeyboard|Qt::TextSelectableByMouse</set>
+                 </property>
+                </widget>
+               </item>
+              </layout>
+             </widget>
+            </item>
+            <item>
+             <widget class="QFrame" name="tileBTCEPost">
+              <property name="btceTile" stdset="0">
+               <bool>true</bool>
+              </property>
+              <property name="toolTip">
+               <string>Difficulty of a PoST block found now</string>
+              </property>
+              <layout class="QVBoxLayout" name="layoutTileBTCEPost">
+               <property name="spacing">
+                <number>2</number>
+               </property>
+               <item>
+                <widget class="QLabel" name="labelBTCEPostText">
+                 <property name="btceRole" stdset="0">
+                  <string notr="true">caption</string>
+                 </property>
+                 <property name="text">
+                  <string>PoST difficulty</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QLabel" name="labelBTCEPost">
+                 <property name="btceRole" stdset="0">
+                  <string notr="true">value</string>
+                 </property>
+                 <property name="cursor">
+                  <cursorShape>IBeamCursor</cursorShape>
+                 </property>
+                 <property name="text">
+                  <string notr="true">-</string>
+                 </property>
+                 <property name="textInteractionFlags">
+                  <set>Qt::LinksAccessibleByMouse|Qt::TextSelectableByKeyboard|Qt::TextSelectableByMouse</set>
+                 </property>
+                </widget>
+               </item>
+              </layout>
+             </widget>
+            </item>
+           </layout>
+          </item>
+          <item>
+           <widget class="QProgressBar" name="barBTCELanes">
+            <property name="toolTip">
+             <string>Share of the two mining lanes in the blocks since the fork</string>
+            </property>
+            <property name="textVisible">
+             <bool>false</bool>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <layout class="QHBoxLayout" name="horizontalLayoutBTCELanes">
+            <item>
+             <widget class="QLabel" name="labelBTCELanes">
+              <property name="text">
+               <string notr="true">-</string>
+              </property>
+              <property name="textFormat">
+               <enum>Qt::RichText</enum>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <spacer name="horizontalSpacerBTCELanes">
+              <property name="orientation">
+               <enum>Qt::Horizontal</enum>
+              </property>
+              <property name="sizeHint" stdset="0">
+               <size>
+                <width>40</width>
+                <height>20</height>
+               </size>
+              </property>
+             </spacer>
+            </item>
+            <item>
+             <widget class="QLabel" name="labelBTCELastBlock">
+              <property name="btceRole" stdset="0">
+               <string notr="true">caption</string>
+              </property>
+              <property name="text">
+               <string notr="true">-</string>
+              </property>
+             </widget>
+            </item>
+           </layout>
+          </item>
+         </layout>
+        </widget>
+       </item>
+       <item>
         <spacer name="verticalSpacer">
          <property name="orientation">
           <enum>Qt::Vertical</enum>
@@ -374,6 +719,15 @@
       <layout class="QVBoxLayout" name="verticalLayout_3">
        <item>
         <widget class="QFrame" name="frame_2">
+         <property name="maximumSize">
+          <size>
+           <width>780</width>
+           <height>16777215</height>
+          </size>
+         </property>
+         <property name="btceCard" stdset="0">
+          <bool>true</bool>
+         </property>
          <property name="frameShape">
           <enum>QFrame::StyledPanel</enum>
          </property>
@@ -385,6 +739,9 @@
            <layout class="QHBoxLayout" name="horizontalLayout_2">
             <item>
              <widget class="QLabel" name="label_4">
+              <property name="btceRole" stdset="0">
+               <string notr="true">heading</string>
+              </property>
               <property name="font">
                <font>
                 <weight>75</weight>
@@ -408,7 +765,7 @@
                </size>
               </property>
               <property name="toolTip">
-               <string>The displayed information may be out of date. Your wallet automatically synchronizes with the Bitcoin network after a connection is established, but this process has not completed yet.</string>
+               <string>The displayed information may be out of date. Your wallet automatically synchronizes with the Bitcoin Efficient network after a connection is established, but this process has not completed yet.</string>
               </property>
               <property name="text">
                <string/>
@@ -483,6 +840,19 @@
         </spacer>
        </item>
       </layout>
+     </item>
+     <item>
+      <spacer name="horizontalSpacerRight">
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>0</width>
+         <height>20</height>
+        </size>
+       </property>
+      </spacer>
      </item>
     </layout>
    </item>

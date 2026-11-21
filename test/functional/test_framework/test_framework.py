@@ -45,7 +45,7 @@ TEST_EXIT_PASSED = 0
 TEST_EXIT_FAILED = 1
 TEST_EXIT_SKIPPED = 77
 
-TMPDIR_PREFIX = "bitcoinefficient_func_test_"
+TMPDIR_PREFIX = "bitcoin_func_test_"
 
 
 class SkipTest(Exception):
@@ -55,30 +55,30 @@ class SkipTest(Exception):
         self.message = message
 
 
-class BitcoinEfficientTestMetaClass(type):
-    """Metaclass for BitcoinEfficientTestFramework.
+class BitcoinTestMetaClass(type):
+    """Metaclass for BitcoinTestFramework.
 
-    Ensures that any attempt to register a subclass of `BitcoinEfficientTestFramework`
+    Ensures that any attempt to register a subclass of `BitcoinTestFramework`
     adheres to a standard whereby the subclass overrides `set_test_params` and
     `run_test` but DOES NOT override either `__init__` or `main`. If any of
     those standards are violated, a ``TypeError`` is raised."""
 
     def __new__(cls, clsname, bases, dct):
-        if not clsname == 'BitcoinEfficientTestFramework':
+        if not clsname == 'BitcoinTestFramework':
             if not ('run_test' in dct and 'set_test_params' in dct):
-                raise TypeError("BitcoinEfficientTestFramework subclasses must override "
+                raise TypeError("BitcoinTestFramework subclasses must override "
                                 "'run_test' and 'set_test_params'")
             if '__init__' in dct or 'main' in dct:
-                raise TypeError("BitcoinEfficientTestFramework subclasses may not override "
+                raise TypeError("BitcoinTestFramework subclasses may not override "
                                 "'__init__' or 'main'")
 
         return super().__new__(cls, clsname, bases, dct)
 
 
-class BitcoinEfficientTestFramework(metaclass=BitcoinEfficientTestMetaClass):
-    """Base class for a bitcoin efficient test script.
+class BitcoinTestFramework(metaclass=BitcoinTestMetaClass):
+    """Base class for a bitcoin test script.
 
-    Individual bitcoin efficient test scripts should subclass this class and override the set_test_params() and run_test() methods.
+    Individual bitcoin test scripts should subclass this class and override the set_test_params() and run_test() methods.
 
     Individual tests can also override the following methods to customize the test setup:
 
@@ -155,9 +155,9 @@ class BitcoinEfficientTestFramework(metaclass=BitcoinEfficientTestMetaClass):
         previous_releases_path = os.getenv("PREVIOUS_RELEASES_DIR") or os.getcwd() + "/releases"
         parser = argparse.ArgumentParser(usage="%(prog)s [options]")
         parser.add_argument("--nocleanup", dest="nocleanup", default=False, action="store_true",
-                            help="Leave bitcoinefficientd and test.* datadir on exit or error")
+                            help="Leave bitcoinds and test.* datadir on exit or error")
         parser.add_argument("--noshutdown", dest="noshutdown", default=False, action="store_true",
-                            help="Don't stop bitcoinefficientd after the test execution")
+                            help="Don't stop bitcoinds after the test execution")
         parser.add_argument("--cachedir", dest="cachedir", default=os.path.abspath(os.path.dirname(os.path.realpath(__file__)) + "/../../cache"),
                             help="Directory for caching pregenerated datadirs (default: %(default)s)")
         parser.add_argument("--tmpdir", dest="tmpdir", help="Root directory for datadirs")
@@ -178,7 +178,7 @@ class BitcoinEfficientTestFramework(metaclass=BitcoinEfficientTestMetaClass):
         parser.add_argument("--pdbonfailure", dest="pdbonfailure", default=False, action="store_true",
                             help="Attach a python debugger if test fails")
         parser.add_argument("--usecli", dest="usecli", default=False, action="store_true",
-                            help="use bitcoinefficient-cli instead of RPC for all commands")
+                            help="use bitcoin-cli instead of RPC for all commands")
         parser.add_argument("--perf", dest="perf", default=False, action="store_true",
                             help="profile running nodes with perf for the duration of the test")
         parser.add_argument("--valgrind", dest="valgrind", default=False, action="store_true",
@@ -226,15 +226,15 @@ class BitcoinEfficientTestFramework(metaclass=BitcoinEfficientTestMetaClass):
         fname_bitcoind = os.path.join(
             config["environment"]["BUILDDIR"],
             "src",
-            "bitcoind" + config["environment"]["EXEEXT"],
+            "bitcoin-efficientd" + config["environment"]["EXEEXT"],
         )
         fname_bitcoincli = os.path.join(
             config["environment"]["BUILDDIR"],
             "src",
-            "bitcoinefficient-cli" + config["environment"]["EXEEXT"],
+            "bitcoin-efficient-cli" + config["environment"]["EXEEXT"],
         )
-        self.options.bitcoinefficientd = os.getenv("BITCOINEFFICIENTD", default=fname_bitcoinefficientd)
-        self.options.bitcoinefficientcli = os.getenv("BITCOINEFFICIENTCLI", default=fname_bitcoinefficientcli)
+        self.options.bitcoind = os.getenv("BITCOIND", default=fname_bitcoind)
+        self.options.bitcoincli = os.getenv("BITCOINCLI", default=fname_bitcoincli)
 
         os.environ['PATH'] = os.pathsep.join([
             os.path.join(config['environment']['BUILDDIR'], 'src'),
@@ -764,7 +764,7 @@ class BitcoinEfficientTestFramework(metaclass=BitcoinEfficientTestMetaClass):
             self.log.debug("Copy cache directory {} to node {}".format(cache_node_dir, i))
             to_dir = get_datadir_path(self.options.tmpdir, i)
             shutil.copytree(cache_node_dir, to_dir)
-            initialize_datadir(self.options.tmpdir, i, self.chain)  # Overwrite port/rpcport in bitcoin.conf
+            initialize_datadir(self.options.tmpdir, i, self.chain)  # Overwrite port/rpcport in bitcoin-efficient.conf
 
     def _initialize_chain_clean(self):
         """Initialize empty blockchain for use by the test.

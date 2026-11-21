@@ -17,6 +17,7 @@
 #include <node/coinstats.h>
 #include <node/context.h>
 #include <node/utxo_snapshot.h>
+#include <pocp.h>
 #include <policy/feerate.h>
 #include <policy/fees.h>
 #include <policy/policy.h>
@@ -43,6 +44,7 @@
 #include <univalue.h>
 
 #include <condition_variable>
+#include <limits>
 #include <memory>
 #include <mutex>
 
@@ -144,6 +146,9 @@ UniValue blockheaderToJSON(const CBlockIndex* tip, const CBlockIndex* blockindex
     result.pushKV("nonce", (uint64_t)blockindex->nNonce);
     result.pushKV("bits", strprintf("%08x", blockindex->nBits));
     result.pushKV("difficulty", GetDifficulty(blockindex));
+    if (Params().GetConsensus().IsPoCPActive(blockindex->nHeight)) {
+        result.pushKV("algo", pocp::VersionAlgo(blockindex->nVersion) == pocp::ALGO_POST ? "post" : "hashcash");
+    }
     result.pushKV("chainwork", blockindex->nChainWork.GetHex());
     result.pushKV("nTx", (uint64_t)blockindex->nTx);
 
@@ -1367,6 +1372,14 @@ RPCHelpMan getblockchaininfo()
     BIP9SoftForkDescPushBack(softforks, "testdummy", consensusParams, Consensus::DEPLOYMENT_TESTDUMMY);
     BIP9SoftForkDescPushBack(softforks, "taproot", consensusParams, Consensus::DEPLOYMENT_TAPROOT);
     obj.pushKV("softforks",             softforks);
+
+    if (consensusParams.BTCEForkHeight != std::numeric_limits<int>::max()) {
+        UniValue fork(UniValue::VOBJ);
+        fork.pushKV("height", consensusParams.BTCEForkHeight);
+        if (!consensusParams.BTCEForkBlockHash.IsNull()) fork.pushKV("hash", consensusParams.BTCEForkBlockHash.GetHex());
+        fork.pushKV("active", consensusParams.IsPoCPActive(tip->nHeight + 1));
+        obj.pushKV("btcefork", fork);
+    }
 
     obj.pushKV("warnings", GetWarnings(false).original);
     return obj;

@@ -45,6 +45,7 @@ static void SetupBitcoinTxArgs(ArgsManager &argsman)
     argsman.AddArg("-create", "Create new, empty TX.", ArgsManager::ALLOW_ANY, OptionsCategory::OPTIONS);
     argsman.AddArg("-json", "Select JSON output", ArgsManager::ALLOW_ANY, OptionsCategory::OPTIONS);
     argsman.AddArg("-txid", "Output only the hex-encoded transaction id of the resultant transaction.", ArgsManager::ALLOW_ANY, OptionsCategory::OPTIONS);
+    argsman.AddArg("-btcesighash", "Sign with Bitcoin Efficient replay protection, as required above the fork height (default: 1 on the main network, otherwise 0)", ArgsManager::ALLOW_ANY, OptionsCategory::OPTIONS);
     SetupChainParamsBaseOptions(argsman);
 
     argsman.AddArg("delin=N", "Delete input N from TX", ArgsManager::ALLOW_ANY, OptionsCategory::COMMANDS);
@@ -90,6 +91,9 @@ static int AppInitRawTx(int argc, char* argv[])
     // Check for chain settings (Params() calls are only valid after this clause)
     try {
         SelectParams(gArgs.GetChainName());
+        // New main network transactions belong above the fork height, where
+        // signatures carry Bitcoin Efficient replay protection.
+        SetBTCESigHashSigning(gArgs.GetBoolArg("-btcesighash", gArgs.GetChainName() == CBaseChainParams::MAIN));
     } catch (const std::exception& e) {
         tfm::format(std::cerr, "Error: %s\n", e.what());
         return EXIT_FAILURE;

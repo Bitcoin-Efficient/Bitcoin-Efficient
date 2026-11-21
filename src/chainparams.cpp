@@ -5,9 +5,15 @@
 
 #include <chainparams.h>
 
+#include <arith_uint256.h>
+#include <btcelaunch.h>
 #include <chainparamsseeds.h>
 #include <consensus/merkle.h>
 #include <hash.h> // for signet block challenge hash
+#include <pocp.h>
+#include <streams.h>
+#include <util/strencodings.h>
+#include <version.h>
 #include <util/system.h>
 #include <versionbitsinfo.h>
 
@@ -55,6 +61,23 @@ static CBlock CreateGenesisBlock(uint32_t nTime, uint32_t nNonce, uint32_t nBits
     return CreateGenesisBlock(pszTimestamp, genesisOutputScript, nTime, nNonce, nBits, nVersion, genesisReward);
 }
 
+/** The block Bitcoin Efficient forks from, from the launch parameters. */
+static CBlockHeader BTCEForkHeader()
+{
+    const std::vector<unsigned char> raw = ParseHex(btce_launch::FORK_HEADER_HEX);
+    assert(raw.size() == 80);
+    CBlockHeader header;
+    CDataStream(raw, SER_NETWORK, PROTOCOL_VERSION) >> header;
+
+    // The launch parameters must name a block that satisfies its own target.
+    bool negative, overflow;
+    arith_uint256 target;
+    target.SetCompact(header.nBits, &negative, &overflow);
+    assert(!negative && !overflow && target != 0);
+    assert(UintToArith256(header.GetHash()) <= target);
+    return header;
+}
+
 /**
  * Main network
  */
@@ -72,7 +95,7 @@ public:
         consensus.BIP66Height = 363725; // 00000000000000000379eaa19dce8c9b722d46ae6a57c2f1a988119488b50931
         consensus.CSVHeight = 419328; // 000000000000000004a1b34462cb8aeebd5799177f7a29cf28f2d1961716b5b5
         consensus.SegwitHeight = 481824; // 0000000000000000001c8018d9cb3b742ef25114f27563e3fc4a1902167f9893
-        consensus.MinBIP9WarningHeight = 483840; // segwit activation height + miner confirmation window
+        consensus.MinBIP9WarningHeight = 711648; // taproot activation height + miner confirmation window
         consensus.powLimit = uint256S("00000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffff");
         consensus.nPowTargetTimespan = 14 * 24 * 60 * 60; // two weeks
         consensus.nPowTargetSpacing = 10 * 60;
@@ -84,57 +107,96 @@ public:
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nStartTime = 1199145601; // January 1, 2008
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nTimeout = 1230767999; // December 31, 2008
 
-        // Deployment of Taproot (BIPs 340-342)
+        // Taproot (BIPs 340-342) has been active on Bitcoin since block 709632.
+        // As in Bitcoin Core, its rules are applied to every block except the
+        // one that spends a witness v1 output before activation. Without this,
+        // Taproot outputs inherited from Bitcoin could be spent by anyone.
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].bit = 2;
-        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].nStartTime = 1199145601; // January 1, 2008
-        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].nTimeout = 1230767999; // December 31, 2008
+        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].nStartTime = Consensus::BIP9Deployment::ALWAYS_ACTIVE;
+        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
+        consensus.TaprootException = uint256S("0x0000000000000000000f14c35b2d841e986ab5441de8c585d5ffe55ea1e395ad");
 
-        consensus.nMinimumChainWork = uint256S("0x00000000000000000000000000000000000000001533efd8d716a517fe2c5008");
-        consensus.defaultAssumeValid = uint256S("0x0000000000000000000b9d2ec5a352ecba0592946514a92f14319dc2b367fc72"); // 654683
+        // Values of Bitcoin Core at the time of the fork; block 966143 is an
+        // ancestor of the fork block.
+        consensus.nMinimumChainWork = uint256S("0x000000000000000000000000000000000000000145ec036acc5ba740052af1a0");
+        consensus.defaultAssumeValid = uint256S("0x00000000000000000000748969ec33043c0e52a763c6dd5193861f559f2c72e3"); // 966143
+
+        // Bitcoin Efficient shares Bitcoin's chain up to and including the
+        // fork block, which is set when the network is launched. See
+        // doc/pocp-specification.md.
+        const CBlockHeader fork_header = BTCEForkHeader();
+        consensus.BTCEForkHeight = btce_launch::FORK_HEIGHT;
+        consensus.BTCEForkBlockHash = fork_header.GetHash();
+        consensus.BTCECreatorScript = ParseHex(btce_launch::CREATOR_SCRIPT_HEX);
+
+        // Proof of Computation. Both lanes start at the fork block's own
+        // target: a hashcash block needs as many expected hashes, and a PoST
+        // block as many expected attempts at the smallest datastore, as a
+        // Bitcoin block did at the fork.
+        consensus.postLimit = uint256S("000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffff");
+        consensus.nPoCPInitialBits[pocp::ALGO_HASHCASH] = fork_header.nBits;
+        consensus.nPoCPInitialBits[pocp::ALGO_POST] = fork_header.nBits;
+        arith_uint256 fork_target;
+        fork_target.SetCompact(fork_header.nBits);
+        assert(fork_target <= UintToArith256(consensus.powLimit));
+        consensus.nPoCPLaneSpacing = 2 * consensus.nPowTargetSpacing;
+        consensus.nPoCPHalfLife = 24 * 60 * 60;
+        consensus.nPoSTMinSizeLog2 = 20; // 32 MiB
+        consensus.nPoSTMaxSizeLog2 = 36; // 2 TiB
+        consensus.nPoSTEpochLength = 2016;
+        consensus.nPoSTSeedLag = 144;
+        consensus.nPoSTMaxConsecutive = 3;
 
         /**
-         * The message start string is designed to be unlikely to occur in normal data.
-         * The characters are rarely used upper ASCII, not valid as UTF-8, and produce
-         * a large 32-bit integer with any alignment.
+         * Bitcoin Efficient's own message start, so that its nodes and
+         * Bitcoin's do not talk to each other: the first four bytes of
+         * SHA256("Bitcoin Efficient main network") with the top bit of each
+         * byte set.
          */
-        pchMessageStart[0] = 0xf9;
-        pchMessageStart[1] = 0xbe;
-        pchMessageStart[2] = 0xb4;
-        pchMessageStart[3] = 0xd9;
-        nDefaultPort = 8333;
+        pchMessageStart[0] = 0xb1;
+        pchMessageStart[1] = 0x84;
+        pchMessageStart[2] = 0xdf;
+        pchMessageStart[3] = 0xfc;
+        // Block files keep Bitcoin's magic, so that the shared history can be
+        // imported from the block files of a Bitcoin node.
+        pchDiskMagic[0] = 0xf9;
+        pchDiskMagic[1] = 0xbe;
+        pchDiskMagic[2] = 0xb4;
+        pchDiskMagic[3] = 0xd9;
+        m_has_disk_magic = true;
+        nDefaultPort = 8633;
         nPruneAfterHeight = 100000;
-        m_assumed_blockchain_size = 350;
-        m_assumed_chain_state_size = 6;
+        m_assumed_blockchain_size = 897;
+        m_assumed_chain_state_size = 14;
 
         genesis = CreateGenesisBlock(1231006505, 2083236893, 0x1d00ffff, 1, 50 * COIN);
         consensus.hashGenesisBlock = genesis.GetHash();
         assert(consensus.hashGenesisBlock == uint256S("0x000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f"));
         assert(genesis.hashMerkleRoot == uint256S("0x4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b"));
 
-        // Note that of those which support the service bits prefix, most only support a subset of
-        // possible options.
-        // This is fine at runtime as we'll fall back to using them as an addrfetch if they don't support the
-        // service bits we want, but we should get them updated to support all service bits wanted by any
-        // release ASAP to avoid it where possible.
-        vSeeds.emplace_back("seed.bitcoin.sipa.be"); // Pieter Wuille, only supports x1, x5, x9, and xd
-        vSeeds.emplace_back("dnsseed.bluematt.me"); // Matt Corallo, only supports x9
-        vSeeds.emplace_back("dnsseed.bitcoin.dashjr.org"); // Luke Dashjr
-        vSeeds.emplace_back("seed.bitcoinstats.com"); // Christian Decker, supports x1 - xf
-        vSeeds.emplace_back("seed.bitcoin.jonasschnelli.ch"); // Jonas Schnelli, only supports x1, x5, x9, and xd
-        vSeeds.emplace_back("seed.btce.petertodd.org"); // Peter Todd, only supports x1, x5, x9, and xd
-        vSeeds.emplace_back("seed.bitcoin.sprovoost.nl"); // Sjors Provoost
-        vSeeds.emplace_back("dnsseed.emzy.de"); // Stephan Oeste
-        vSeeds.emplace_back("seed.bitcoin.wiz.biz"); // Jason Maurice
+        // Bitcoin's DNS seeds and fixed seeds lead to Bitcoin nodes. Bitcoin
+        // Efficient seeds are part of the launch parameters.
+        {
+            std::vector<std::string> seeds;
+            boost::split(seeds, btce_launch::DNS_SEEDS, boost::is_any_of(","));
+            for (const std::string& seed : seeds) {
+                if (!seed.empty()) vSeeds.emplace_back(seed);
+            }
+        }
 
-        base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,0);
-        base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,5);
+        // Addresses differ from Bitcoin's (they start with E, e or btce1), so
+        // that coins are not sent to the same destination on the wrong chain
+        // by mistake. Private and extended keys keep Bitcoin's encoding: keys
+        // that control coins at the fork block control them on both chains.
+        base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,33);
+        base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,92);
         base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,128);
         base58Prefixes[EXT_PUBLIC_KEY] = {0x04, 0x88, 0xB2, 0x1E};
         base58Prefixes[EXT_SECRET_KEY] = {0x04, 0x88, 0xAD, 0xE4};
 
-        bech32_hrp = "bc";
+        bech32_hrp = "btce";
 
-        vFixedSeeds = std::vector<SeedSpec6>(std::begin(pnSeed6_main), std::end(pnSeed6_main));
+        vFixedSeeds.clear();
 
         fDefaultConsistencyChecks = false;
         fRequireStandard = true;
@@ -158,16 +220,17 @@ public:
                 {295000, uint256S("0x00000000000000004d9b4ef50f0f9d686fd69db2e03af35a100370c64632a983")},
             }
         };
+        checkpointData.mapCheckpoints[consensus.BTCEForkHeight] = consensus.BTCEForkBlockHash;
 
         m_assumeutxo_data = MapAssumeutxo{
          // TODO to be specified in a future patch.
         };
 
         chainTxData = ChainTxData{
-            // Data from RPC: getchaintxstats 4096 0000000000000000000b9d2ec5a352ecba0592946514a92f14319dc2b367fc72
-            /* nTime    */ 1603995752,
-            /* nTxCount */ 582083445,
-            /* dTxRate  */ 3.508976121410527,
+            // Bitcoin Core's data for block 00000000000000000000748969ec33043c0e52a763c6dd5193861f559f2c72e3
+            /* nTime    */ 1788925573,
+            /* nTxCount */ 1434982600,
+            /* dTxRate  */ 7.851784479579372,
         };
     }
 };
@@ -397,6 +460,18 @@ public:
         consensus.fPowNoRetargeting = true;
         consensus.nRuleChangeActivationThreshold = 108; // 75% for testchains
         consensus.nMinerConfirmationWindow = 144; // Faster than normal for regtest (144 instead of 2016)
+
+        // The BTCE fork is off unless -btceforkheight is given. Sizes and
+        // epochs are small so that tests can mine PoST blocks and cross epochs.
+        consensus.postLimit = consensus.powLimit;
+        consensus.nPoCPInitialBits[pocp::ALGO_HASHCASH] = 0x207fffff;
+        consensus.nPoCPInitialBits[pocp::ALGO_POST] = 0x207fffff;
+        consensus.fPoCPNoRetargeting = true;
+        consensus.nPoSTMinSizeLog2 = 6;
+        consensus.nPoSTMaxSizeLog2 = 12;
+        consensus.nPoSTEpochLength = 20;
+        consensus.nPoSTSeedLag = 2;
+
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].bit = 28;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nStartTime = 0;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
@@ -485,6 +560,34 @@ void CRegTestParams::UpdateActivationParametersFromArgs(const ArgsManager& args)
             height = std::numeric_limits<int>::max();
         }
         consensus.SegwitHeight = static_cast<int>(height);
+    }
+
+    if (args.IsArgSet("-btceforkheight")) {
+        const int64_t height = args.GetArg("-btceforkheight", 0);
+        if (height < 0 || height >= std::numeric_limits<int>::max()) {
+            throw std::runtime_error(strprintf("BTCE fork height %ld is out of valid range.", height));
+        }
+        consensus.BTCEForkHeight = static_cast<int>(height);
+    }
+    if (args.GetBoolArg("-pocpretarget", false)) {
+        // The difficulty arithmetic needs targets below 2^239.
+        consensus.fPoCPNoRetargeting = false;
+        consensus.nPoCPInitialBits[pocp::ALGO_HASHCASH] = 0x1e7fffff;
+        consensus.nPoCPInitialBits[pocp::ALGO_POST] = 0x1e7fffff;
+    }
+    if (args.IsArgSet("-btcecreatorscript")) {
+        const std::string script = args.GetArg("-btcecreatorscript", "");
+        if (script.empty() || !IsHex(script)) {
+            throw std::runtime_error(strprintf("Invalid BTCE creator script (%s)", script));
+        }
+        consensus.BTCECreatorScript = ParseHex(script);
+    }
+    if (args.IsArgSet("-btceforkblockhash")) {
+        const std::string hash = args.GetArg("-btceforkblockhash", "");
+        if (hash.size() != 64 || !IsHex(hash)) {
+            throw std::runtime_error(strprintf("Invalid BTCE fork block hash (%s)", hash));
+        }
+        consensus.BTCEForkBlockHash = uint256S(hash);
     }
 
     if (!args.IsArgSet("-vbparams")) return;

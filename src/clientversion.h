@@ -31,7 +31,18 @@
 #include <string>
 #include <vector>
 
-static const int CLIENT_VERSION =
+/**
+ * Version of the data formats, as one number. It is written into files on
+ * disk and compared when they are read, and it continues the numbering of
+ * Bitcoin Core (21.99.0), which this code and those formats come from: the
+ * fee estimates file, the wallet loader and the GUI settings compare it with
+ * version numbers from that history. It is not the version of Bitcoin
+ * Efficient, which is BTCE_VERSION.
+ */
+static const int CLIENT_VERSION = 219900;
+
+//! Version of Bitcoin Efficient as one number, as peers and RPC clients see it: 1.0.0 is 10000.
+static const int BTCE_VERSION =
                              10000 * CLIENT_VERSION_MAJOR
                          +     100 * CLIENT_VERSION_MINOR
                          +       1 * CLIENT_VERSION_BUILD;

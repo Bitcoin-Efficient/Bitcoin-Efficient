@@ -4,11 +4,12 @@
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 #if defined(HAVE_CONFIG_H)
-#include <config/bitcoinefficient-config.h>
+#include <config/bitcoin-efficient-config.h>
 #endif
 
 #include <qt/bitcoinefficient.h>
 #include <qt/bitcoinefficientgui.h>
+#include <qt/btcetheme.h>
 
 #include <chainparams.h>
 #include <qt/clientmodel.h>
@@ -154,18 +155,18 @@ void DebugMessageHandler(QtMsgType type, const QMessageLogContext& context, cons
     }
 }
 
-BitcoinEfficient::BitcoinEfficient(interfaces::Node& node) :
+BitcoinEfficientCore::BitcoinEfficientCore(interfaces::Node& node) :
     QObject(), m_node(node)
 {
 }
 
-void BitcoinEfficient::handleRunawayException(const std::exception *e)
+void BitcoinEfficientCore::handleRunawayException(const std::exception *e)
 {
     PrintExceptionContinue(e, "Runaway exception");
     Q_EMIT runawayException(QString::fromStdString(m_node.getWarnings().translated));
 }
 
-void BitcoinEfficient::initialize()
+void BitcoinEfficientCore::initialize()
 {
     try
     {
@@ -181,7 +182,7 @@ void BitcoinEfficient::initialize()
     }
 }
 
-void BitcoinEfficient::shutdown()
+void BitcoinEfficientCore::shutdown()
 {
     try
     {
@@ -197,7 +198,7 @@ void BitcoinEfficient::shutdown()
 }
 
 static int qt_argc = 1;
-static const char* qt_argv = "bitcoinefficient-qt";
+static const char* qt_argv = "bitcoin-efficient-qt";
 
 BitcoinEfficientApplication::BitcoinEfficientApplication():
     QApplication(qt_argc, const_cast<char **>(&qt_argv)),
@@ -210,6 +211,7 @@ BitcoinEfficientApplication::BitcoinEfficientApplication():
     platformStyle(nullptr)
 {
     // Qt runs setlocale(LC_ALL, "") on initialization.
+    BTCETheme::Apply(*this);
     RegisterMetaTypes();
     setQuitOnLastWindowClosed(false);
 }
@@ -293,15 +295,15 @@ void BitcoinEfficientApplication::startThread()
     if(coreThread)
         return;
     coreThread = new QThread(this);
-    BitcoinEfficient *executor = new BitcoinEfficient(node());
+    BitcoinEfficientCore *executor = new BitcoinEfficientCore(node());
     executor->moveToThread(coreThread);
 
     /*  communication to and from thread */
-    connect(executor, &BitcoinEfficient::initializeResult, this, &BitcoinEfficientApplication::initializeResult);
-    connect(executor, &BitcoinEfficient::shutdownResult, this, &BitcoinEfficientApplication::shutdownResult);
-    connect(executor, &BitcoinEfficient::runawayException, this, &BitcoinEfficientApplication::handleRunawayException);
-    connect(this, &BitcoinEfficientApplication::requestedInitialize, executor, &BitcoinEfficient::initialize);
-    connect(this, &BitcoinEfficientApplication::requestedShutdown, executor, &BitcoinEfficient::shutdown);
+    connect(executor, &BitcoinEfficientCore::initializeResult, this, &BitcoinEfficientApplication::initializeResult);
+    connect(executor, &BitcoinEfficientCore::shutdownResult, this, &BitcoinEfficientApplication::shutdownResult);
+    connect(executor, &BitcoinEfficientCore::runawayException, this, &BitcoinEfficientApplication::handleRunawayException);
+    connect(this, &BitcoinEfficientApplication::requestedInitialize, executor, &BitcoinEfficientCore::initialize);
+    connect(this, &BitcoinEfficientApplication::requestedShutdown, executor, &BitcoinEfficientCore::shutdown);
     /*  make sure executor object is deleted in its own thread */
     connect(coreThread, &QThread::finished, executor, &QObject::deleteLater);
 
@@ -517,7 +519,7 @@ int GuiMain(int argc, char* argv[])
     // Gracefully exit if the user cancels
     if (!Intro::showIfNeeded(did_show_intro, prune)) return EXIT_SUCCESS;
 
-    /// 6. Determine availability of data directory and parse bitcoinefficient.conf
+    /// 6. Determine availability of data directory and parse bitcoin-efficient.conf
     /// - Do not call GetDataDir(true) before this step finishes
     if (!CheckDataDirOption()) {
         InitError(strprintf(Untranslated("Specified data directory \"%s\" does not exist.\n"), gArgs.GetArg("-datadir", "")));

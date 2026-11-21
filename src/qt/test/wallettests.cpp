@@ -132,6 +132,15 @@ void BumpFee(TransactionView& view, const uint256& txid, bool expectDisabled, st
 //     QT_QPA_PLATFORM=xcb     src/qt/test/test_bitcoinefficient-qt  # Linux
 //     QT_QPA_PLATFORM=windows src/qt/test/test_bitcoinefficient-qt  # Windows
 //     QT_QPA_PLATFORM=cocoa   src/qt/test/test_bitcoinefficient-qt  # macOS
+//! Save a picture of the widget if BTCE_GUI_SCREENSHOTS names a directory.
+void Screenshot(QWidget& widget, const QString& name, const QSize& size)
+{
+    const QByteArray directory = qgetenv("BTCE_GUI_SCREENSHOTS");
+    if (directory.isEmpty()) return;
+    widget.resize(size);
+    QVERIFY(widget.grab().save(QString::fromLocal8Bit(directory) + "/" + name + ".png"));
+}
+
 void TestGUI(interfaces::Node& node)
 {
     // Set up wallet and chain with 105 blocks (5 mature blocks for spending).
@@ -197,6 +206,9 @@ void TestGUI(interfaces::Node& node)
     BumpFee(transactionView, txid2, false /* expect disabled */, {} /* expected error */, false /* cancel */);
     BumpFee(transactionView, txid2, true /* expect disabled */, "already bumped" /* expected error */, false /* cancel */);
 
+    Screenshot(sendCoinsDialog, "page-send", {960, 560});
+    Screenshot(transactionView, "page-transactions", {960, 520});
+
     // Check current balance on OverviewPage
     OverviewPage overviewPage(platformStyle.get());
     overviewPage.setWalletModel(&walletModel);
@@ -206,6 +218,8 @@ void TestGUI(interfaces::Node& node)
     CAmount balance = walletModel.wallet().getBalance();
     QString balanceComparison = BitcoinEfficientUnits::formatWithUnit(unit, balance, false, BitcoinEfficientUnits::SeparatorStyle::ALWAYS);
     QCOMPARE(balanceText, balanceComparison);
+    QCOMPARE(overviewPage.findChild<QLabel*>("labelHeroTotal")->text().remove(QRegExp("<[^>]*>")), overviewPage.findChild<QLabel*>("labelTotal")->text().trimmed());
+    Screenshot(overviewPage, "page-overview", {1100, 560});
 
     // Check Request Payment button
     ReceiveCoinsDialog receiveCoinsDialog(platformStyle.get());
@@ -223,6 +237,7 @@ void TestGUI(interfaces::Node& node)
     // Message input
     QLineEdit* messageInput = receiveCoinsDialog.findChild<QLineEdit*>("reqMessage");
     messageInput->setText("TEST_MESSAGE_1");
+    Screenshot(receiveCoinsDialog, "page-receive", {960, 520});
     int initialRowCount = requestTableModel->rowCount({});
     QPushButton* requestPaymentButton = receiveCoinsDialog.findChild<QPushButton*>("receiveButton");
     requestPaymentButton->click();
@@ -232,7 +247,7 @@ void TestGUI(interfaces::Node& node)
             QCOMPARE(receiveRequestDialog->QObject::findChild<QLabel*>("payment_header")->text(), QString("Payment information"));
             QCOMPARE(receiveRequestDialog->QObject::findChild<QLabel*>("uri_tag")->text(), QString("URI:"));
             QString uri = receiveRequestDialog->QObject::findChild<QLabel*>("uri_content")->text();
-            QCOMPARE(uri.count("bitcoinefficient:"), 2);
+            QCOMPARE(uri.count("bitcoin-efficient:"), 2);
             QCOMPARE(receiveRequestDialog->QObject::findChild<QLabel*>("address_tag")->text(), QString("Address:"));
 
             QCOMPARE(uri.count("amount=0.00000001"), 2);

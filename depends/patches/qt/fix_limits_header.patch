@@ -1,0 +1,37 @@
+Fix compiling with GCC 11, which no longer includes <limits> indirectly.
+
+See https://bugreports.qt.io/browse/QTBUG-89977 (fixed upstream in Qt 5.15).
+
+--- a/qtbase/src/corelib/global/qendian.h
++++ b/qtbase/src/corelib/global/qendian.h
+@@ -44,6 +44,8 @@
+ #include <QtCore/qfloat16.h>
+ #include <QtCore/qglobal.h>
+ 
++#include <limits>
++
+ // include stdlib.h and hope that it defines __GLIBC__ for glibc-based systems
+ #include <stdlib.h>
+ #include <string.h>
+--- a/qtbase/src/corelib/tools/qbytearraymatcher.h
++++ b/qtbase/src/corelib/tools/qbytearraymatcher.h
+@@ -42,6 +42,8 @@
+ 
+ #include <QtCore/qbytearray.h>
+ 
++#include <limits>
++
+ QT_BEGIN_NAMESPACE
+ 
+ 
+--- a/qtbase/src/tools/moc/generator.cpp
++++ b/qtbase/src/tools/moc/generator.cpp
+@@ -38,6 +38,8 @@
+ #include <QtCore/qjsonvalue.h>
+ #include <QtCore/qjsonarray.h>
+ #include <QtCore/qplugin.h>
++
++#include <limits>
+ #include <QtCore/qstringview.h>
+ 
+ #include <math.h>

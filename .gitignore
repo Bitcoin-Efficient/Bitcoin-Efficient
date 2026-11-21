@@ -149,3 +149,144 @@ db4/
 osx_volname
 dist/
 *.background.tiff
+
+# Source files that the patterns above would keep out of a new repository
+!src/qt/Makefile
+!src/qt/test/Makefile
+!src/test/Makefile
+!src/univalue/gen
+src/univalue/gen/gen
+!contrib/guix/patches/*.patch
+!contrib/init/*.plist
+# Programs of this tree (the entries above name them as upstream did)
+src/test/test_bitcoin
+src/qt/test/test_bitcoin-qt
+src/bench/bench_bitcoin
+
+# --- Bitcoin Efficient: nothing below belongs in the public repository ---
+
+# Wallets, keys and credentials. *.dat above already covers wallet files and
+# their backups.
+wallets/
+*.wallet
+*.key
+*.pem
+*.p12
+*.pfx
+*.kdbx
+*.passphrase
+*.secret
+id_rsa*
+id_ed25519*
+.env
+.env.*
+.cookie
+/bitcoin-efficient.conf
+# Anything named for the wallet that receives the launch share: address and
+# script notes, backups, wallet folders.
+creator*
+
+# Data directories of nodes run from the tree, and test launches
+.bitcoin-efficient/
+/regtest/
+/blocks/
+/chainstate/
+btce-testlaunch/
+btce-prelaunch-*/
+
+# The launch runbook, the launch tools and tests that stay local
+doc/btce-launch.md
+contrib/btce/set-launch-params.py
+contrib/btce/prelaunch-check.py
+test/functional/local_*.py
+/private/
+
+# Temporary files and editor leftovers
+*.tmp
+*.temp
+*.swo
+*~
+.#*
+Thumbs.db
+desktop.ini
+__pycache__/
+.vscode/
+.idea/
+*.code-workspace
+/screenshots/
+
+# Scripts and notes that create, unlock, back up or restore a wallet, and
+# whatever they write out
+*wallet*.ps1
+*wallet*.bat
+*wallet*.cmd
+create-*wallet*
+*launch-wallet*
+*wallet-backup*
+*wallet-result*
+*wallet-dump*
+*walletdump*
+*.wif
+*.psbt
+*privkey*
+*private_key*
+*private-key*
+*xprv*
+*mnemonic*
+*passphrase*.txt
+*password*.txt
+
+# Files a running node writes: login cookie, settings, Tor and I2P keys,
+# and any configuration file outside the shipped examples
+.cookie
+settings.json
+onion_v3_private_key
+onion_private_key
+i2p_private_key
+bitcoin-efficient.conf
+bitcoin.conf
+!share/examples/bitcoin-efficient.conf
+
+# Local variables and machine-specific settings
+*.env
+.envrc
+.direnv/
+*.local
+*.local.*
+local.settings.json
+.venv/
+venv/
+.bash_history
+.python_history
+.netrc
+.npmrc
+.pypirc
+.git-credentials
+*.token
+*credentials*
+
+# Remote access, signing and cloud deployment
+.ssh/
+authorized_keys
+known_hosts
+*.ppk
+*.gpg
+*.jks
+*.keystore
+*.ovpn
+*.mobileprovision
+*.xip
+.aws/
+doctl/
+kubeconfig*
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+
+# Dumps and captures, which can hold keys or passphrases from memory
+*.dmp
+*.stackdump
+*.pcap
+*.pcapng
+/shots/

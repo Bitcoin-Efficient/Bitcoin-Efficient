@@ -11,7 +11,7 @@
     </message>
     <message>
         <source>&amp;New</source>
-        <translatioFnn>&amp;Uusi</translation>
+        <translation>&amp;Uusi</translation>
     </message>
     <message>
         <source>Copy the currently selected address to the system clipboard</source>

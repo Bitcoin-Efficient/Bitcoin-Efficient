@@ -4,7 +4,7 @@
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 #ifdef HAVE_CONFIG_H
-#include <config/bitcoinefficient-config.h>
+#include <config/bitcoin-efficient-config.h>
 #endif
 
 #include <qt/transactiondesc.h>

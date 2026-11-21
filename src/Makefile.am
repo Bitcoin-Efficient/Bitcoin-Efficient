@@ -1,4 +1,3 @@
-# Copyright (c) 2021-Present The Bitcoin Efficient developers
 # Copyright (c) 2013-2016 The Bitcoin Core developers
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
@@ -25,42 +24,42 @@ else
 LIBUNIVALUE = $(UNIVALUE_LIBS)
 endif
 
-BITCOIN_EFFICIENT_INCLUDES=-I$(builddir) -I$(srcdir)/secp256k1/include $(BDB_CPPFLAGS) $(BOOST_CPPFLAGS) $(LEVELDB_CPPFLAGS)
+BITCOIN_INCLUDES=-I$(builddir) -I$(srcdir)/secp256k1/include $(BDB_CPPFLAGS) $(BOOST_CPPFLAGS) $(LEVELDB_CPPFLAGS)
 
-BITCOIN_EFFICIENT_INCLUDES += $(UNIVALUE_CFLAGS)
+BITCOIN_INCLUDES += $(UNIVALUE_CFLAGS)
 
-LIBBITCOIN_EFFICIENT_SERVER=libbitcoin-efficient_server.a
-LIBBITCOIN_EFFICIENT_COMMON=libbitcoin-efficient_common.a
-LIBBITCOIN_EFFICIENT_CONSENSUS=libbitcoin-efficient_consensus.a
-LIBBITCOIN_EFFICIENT_CLI=libbitcoin-efficient_cli.a
-LIBBITCOIN_EFFICIENT_UTIL=libbitcoin-efficient_util.a
-LIBBITCOIN_EFFICIENT_CRYPTO_BASE=crypto/libbitcoin-efficient_crypto_base.a
-LIBBITCOINEFFICIENTQT=qt/libbitcoin-efficientqt.a
+LIBBITCOIN_SERVER=libbitcoin_server.a
+LIBBITCOIN_COMMON=libbitcoin_common.a
+LIBBITCOIN_CONSENSUS=libbitcoin_consensus.a
+LIBBITCOIN_CLI=libbitcoin_cli.a
+LIBBITCOIN_UTIL=libbitcoin_util.a
+LIBBITCOIN_CRYPTO_BASE=crypto/libbitcoin_crypto_base.a
+LIBBITCOINQT=qt/libbitcoinqt.a
 LIBSECP256K1=secp256k1/libsecp256k1.la
 
 if ENABLE_ZMQ
-LIBBITCOINEFFICIENT_ZMQ=libbitcoin-efficient_zmq.a
+LIBBITCOIN_ZMQ=libbitcoin_zmq.a
 endif
-if BUILD_BITCOIN_EFFICIENT_LIBS
-LIBBITCOINEFFICIENTCONSENSUS=libbitcoin-efficientconsensus.la
+if BUILD_BITCOIN_LIBS
+LIBBITCOINCONSENSUS=libbitcoinconsensus.la
 endif
 if ENABLE_WALLET
-LIBBITCOINEFFICIENT_WALLET=libbitcoin-efficient_wallet.a
-LIBBITCOINEFFICIENT_WALLET_TOOL=libbitcoin-efficient_wallet_tool.a
+LIBBITCOIN_WALLET=libbitcoin_wallet.a
+LIBBITCOIN_WALLET_TOOL=libbitcoin_wallet_tool.a
 endif
 
-LIBBITCOINEFFICIENT_CRYPTO= $(LIBBITCOINEFFICIENT_CRYPTO_BASE)
+LIBBITCOIN_CRYPTO= $(LIBBITCOIN_CRYPTO_BASE)
 if ENABLE_SSE41
-LIBBITCOINEFFICIENT_CRYPTO_SSE41 = crypto/libbitcoin-efficient_crypto_sse41.a
-LIBBITCOINEFFICIENT_CRYPTO += $(LIBBITCOINEFFICIENT_CRYPTO_SSE41)
+LIBBITCOIN_CRYPTO_SSE41 = crypto/libbitcoin_crypto_sse41.a
+LIBBITCOIN_CRYPTO += $(LIBBITCOIN_CRYPTO_SSE41)
 endif
 if ENABLE_AVX2
-LIBBITCOINEFFICIENT_CRYPTO_AVX2 = crypto/libbitcoin-efficient_crypto_avx2.a
-LIBBITCOINEFFICIENT_CRYPTO += $(LIBBITCOINEFFICIENT_CRYPTO_AVX2)
+LIBBITCOIN_CRYPTO_AVX2 = crypto/libbitcoin_crypto_avx2.a
+LIBBITCOIN_CRYPTO += $(LIBBITCOIN_CRYPTO_AVX2)
 endif
 if ENABLE_SHANI
-LIBBITCOINEFFICIENT_CRYPTO_SHANI = crypto/libbitcoin-efficient_crypto_shani.a
-LIBBITCOINEFFICIENT_CRYPTO += $(LIBBITCOINEFFICIENT_CRYPTO_SHANI)
+LIBBITCOIN_CRYPTO_SHANI = crypto/libbitcoin_crypto_shani.a
+LIBBITCOIN_CRYPTO += $(LIBBITCOIN_CRYPTO_SHANI)
 endif
 
 $(LIBSECP256K1): $(wildcard secp256k1/src/*.h) $(wildcard secp256k1/src/*.c) $(wildcard secp256k1/include/*)
@@ -69,52 +68,52 @@ $(LIBSECP256K1): $(wildcard secp256k1/src/*.h) $(wildcard secp256k1/src/*.c) $(w
 # Make is not made aware of per-object dependencies to avoid limiting building parallelization
 # But to build the less dependent modules first, we manually select their order here:
 EXTRA_LIBRARIES += \
-  $(LIBBITCOINEFFICIENT_CRYPTO) \
-  $(LIBBITCOINEFFICIENT_UTIL) \
-  $(LIBBITCOINEFFICIENT_COMMON) \
-  $(LIBBITCOINEFFICIENT_CONSENSUS) \
-  $(LIBBITCOINEFFICIENT_SERVER) \
-  $(LIBBITCOINEFFICIENT_CLI) \
-  $(LIBBITCOINEFFICIENT_WALLET) \
-  $(LIBBITCOINEFFICIENT_WALLET_TOOL) \
-  $(LIBBITCOINEFFICIENT_ZMQ)
+  $(LIBBITCOIN_CRYPTO) \
+  $(LIBBITCOIN_UTIL) \
+  $(LIBBITCOIN_COMMON) \
+  $(LIBBITCOIN_CONSENSUS) \
+  $(LIBBITCOIN_SERVER) \
+  $(LIBBITCOIN_CLI) \
+  $(LIBBITCOIN_WALLET) \
+  $(LIBBITCOIN_WALLET_TOOL) \
+  $(LIBBITCOIN_ZMQ)
 
-lib_LTLIBRARIES = $(LIBBITCOINEFFICIENTCONSENSUS)
+lib_LTLIBRARIES = $(LIBBITCOINCONSENSUS)
 
 bin_PROGRAMS =
 noinst_PROGRAMS =
 TESTS =
 BENCHMARKS =
 
-if BUILD_BITCOIN_EFFICIENTD
+if BUILD_BITCOIND
   bin_PROGRAMS += bitcoin-efficientd
 endif
 
-if BUILD_BITCOIN_EFFICIENT_NODE
+if BUILD_BITCOIN_NODE
   bin_PROGRAMS += bitcoin-efficient-node
 endif
 
-if BUILD_BITCOIN_EFFICIENT_CLI
+if BUILD_BITCOIN_CLI
   bin_PROGRAMS += bitcoin-efficient-cli
 endif
 
-if BUILD_BITCOIN_EFFICIENT_TX
+if BUILD_BITCOIN_TX
   bin_PROGRAMS += bitcoin-efficient-tx
 endif
 
-if ENABLE_EFFICIENT_WALLET
-if BUILD_BITCOIN_EFFICIENT_WALLET
+if ENABLE_WALLET
+if BUILD_BITCOIN_WALLET
   bin_PROGRAMS += bitcoin-efficient-wallet
 endif
 endif
 
-if BUILD_BITCOIN_EFFICIENT_UTIL
+if BUILD_BITCOIN_UTIL
   bin_PROGRAMS += bitcoin-efficient-util
 endif
 
 .PHONY: FORCE check-symbols check-security
-# bitcoin-efficient core #
-BITCOIN_EFFICIENT_CORE_H = \
+# bitcoin core #
+BITCOIN_CORE_H = \
   addrdb.h \
   addrman.h \
   attributes.h \
@@ -124,6 +123,7 @@ BITCOIN_EFFICIENT_CORE_H = \
   blockencodings.h \
   blockfilter.h \
   bloom.h \
+  btcelaunch.h \
   chain.h \
   chainparams.h \
   chainparamsbase.h \
@@ -188,6 +188,7 @@ BITCOIN_EFFICIENT_CORE_H = \
   policy/fees.h \
   policy/policy.h \
   policy/rbf.h \
+  pocp.h \
   policy/settings.h \
   pow.h \
   protocol.h \
@@ -297,15 +298,15 @@ obj/build.h: FORCE
 	@$(MKDIR_P) $(builddir)/obj
 	@$(top_srcdir)/share/genbuild.sh "$(abs_top_builddir)/src/obj/build.h" \
 	  "$(abs_top_srcdir)"
-libbitcoin-efficient_util_a-clientversion.$(OBJEXT): obj/build.h
+libbitcoin_util_a-clientversion.$(OBJEXT): obj/build.h
 
-# server: shared between bitcoin-efficientd and bitcoin-efficient-qt
+# server: shared between bitcoind and bitcoin-qt
 # Contains code accessing mempool and chain state that is meant to be separated
 # from wallet and gui code (see node/README.md). Shared code should go in
-# libbitcoin-efficient_common or libbitcoin_efficient_util libraries, instead.
-libbitcoin_efficient_server_a_CPPFLAGS = $(AM_CPPFLAGS) $(BITCOIN_EFFICIENT_INCLUDES) $(MINIUPNPC_CPPFLAGS) $(NATPMP_CPPFLAGS) $(EVENT_CFLAGS) $(EVENT_PTHREADS_CFLAGS)
-libbitcoin_efficient_server_a_CXXFLAGS = $(AM_CXXFLAGS) $(PIE_FLAGS)
-libbitcoin_efficient_server_a_SOURCES = \
+# libbitcoin_common or libbitcoin_util libraries, instead.
+libbitcoin_server_a_CPPFLAGS = $(AM_CPPFLAGS) $(BITCOIN_INCLUDES) $(MINIUPNPC_CPPFLAGS) $(NATPMP_CPPFLAGS) $(EVENT_CFLAGS) $(EVENT_PTHREADS_CFLAGS)
+libbitcoin_server_a_CXXFLAGS = $(AM_CXXFLAGS) $(PIE_FLAGS)
+libbitcoin_server_a_SOURCES = \
   addrdb.cpp \
   addrman.cpp \
   banman.cpp \
@@ -337,6 +338,7 @@ libbitcoin_efficient_server_a_SOURCES = \
   policy/fees.cpp \
   policy/rbf.cpp \
   policy/settings.cpp \
+  pocp.cpp \
   pow.cpp \
   rest.cpp \
   rpc/blockchain.cpp \
@@ -360,10 +362,10 @@ libbitcoin_efficient_server_a_SOURCES = \
   $(BITCOIN_CORE_H)
 
 if ENABLE_WALLET
-libbitcoin_efficient_server_a_SOURCES += wallet/init.cpp
+libbitcoin_server_a_SOURCES += wallet/init.cpp
 endif
 if !ENABLE_WALLET
-libbitcoin_efficient_server_a_SOURCES += dummywallet.cpp
+libbitcoin_server_a_SOURCES += dummywallet.cpp
 endif
 
 if ENABLE_ZMQ
@@ -608,13 +610,13 @@ nodist_libbitcoin_util_a_SOURCES = $(srcdir)/obj/build.h
 #
 
 # bitcoind & bitcoin-node binaries #
-bitcoin_daemon_sources = bitcoind.cpp
+bitcoin_daemon_sources = bitcoinefficientd.cpp
 bitcoin_bin_cppflags = $(AM_CPPFLAGS) $(BITCOIN_INCLUDES)
 bitcoin_bin_cxxflags = $(AM_CXXFLAGS) $(PIE_FLAGS)
 bitcoin_bin_ldflags = $(RELDFLAGS) $(AM_LDFLAGS) $(LIBTOOL_APP_LDFLAGS) $(PTHREAD_FLAGS)
 
 if TARGET_WINDOWS
-bitcoin_daemon_sources += bitcoind-res.rc
+bitcoin_daemon_sources += bitcoinefficientd-res.rc
 endif
 
 bitcoin_bin_ldadd = \
@@ -632,48 +634,48 @@ bitcoin_bin_ldadd = \
 
 bitcoin_bin_ldadd += $(BOOST_LIBS) $(BDB_LIBS) $(MINIUPNPC_LIBS) $(NATPMP_LIBS) $(EVENT_PTHREADS_LIBS) $(EVENT_LIBS) $(ZMQ_LIBS) $(SQLITE_LIBS)
 
-bitcoind_SOURCES = $(bitcoin_daemon_sources)
-bitcoind_CPPFLAGS = $(bitcoin_bin_cppflags)
-bitcoind_CXXFLAGS = $(bitcoin_bin_cxxflags)
-bitcoind_LDFLAGS = $(bitcoin_bin_ldflags)
-bitcoind_LDADD = $(LIBBITCOIN_SERVER) $(bitcoin_bin_ldadd)
+bitcoin_efficientd_SOURCES = $(bitcoin_daemon_sources)
+bitcoin_efficientd_CPPFLAGS = $(bitcoin_bin_cppflags)
+bitcoin_efficientd_CXXFLAGS = $(bitcoin_bin_cxxflags)
+bitcoin_efficientd_LDFLAGS = $(bitcoin_bin_ldflags)
+bitcoin_efficientd_LDADD = $(LIBBITCOIN_SERVER) $(bitcoin_bin_ldadd)
 
-bitcoin_node_SOURCES = $(bitcoin_daemon_sources)
-bitcoin_node_CPPFLAGS = $(bitcoin_bin_cppflags)
-bitcoin_node_CXXFLAGS = $(bitcoin_bin_cxxflags)
-bitcoin_node_LDFLAGS = $(bitcoin_bin_ldflags)
-bitcoin_node_LDADD = $(LIBBITCOIN_SERVER) $(bitcoin_bin_ldadd)
+bitcoin_efficient_node_SOURCES = $(bitcoin_daemon_sources)
+bitcoin_efficient_node_CPPFLAGS = $(bitcoin_bin_cppflags)
+bitcoin_efficient_node_CXXFLAGS = $(bitcoin_bin_cxxflags)
+bitcoin_efficient_node_LDFLAGS = $(bitcoin_bin_ldflags)
+bitcoin_efficient_node_LDADD = $(LIBBITCOIN_SERVER) $(bitcoin_bin_ldadd)
 
 # bitcoin-cli binary #
-bitcoin_cli_SOURCES = bitcoin-cli.cpp
-bitcoin_cli_CPPFLAGS = $(AM_CPPFLAGS) $(BITCOIN_INCLUDES) $(EVENT_CFLAGS)
-bitcoin_cli_CXXFLAGS = $(AM_CXXFLAGS) $(PIE_FLAGS)
-bitcoin_cli_LDFLAGS = $(RELDFLAGS) $(AM_LDFLAGS) $(LIBTOOL_APP_LDFLAGS) $(PTHREAD_FLAGS)
+bitcoin_efficient_cli_SOURCES = bitcoin-cli.cpp
+bitcoin_efficient_cli_CPPFLAGS = $(AM_CPPFLAGS) $(BITCOIN_INCLUDES) $(EVENT_CFLAGS)
+bitcoin_efficient_cli_CXXFLAGS = $(AM_CXXFLAGS) $(PIE_FLAGS)
+bitcoin_efficient_cli_LDFLAGS = $(RELDFLAGS) $(AM_LDFLAGS) $(LIBTOOL_APP_LDFLAGS) $(PTHREAD_FLAGS)
 
 if TARGET_WINDOWS
-bitcoin_cli_SOURCES += bitcoin-cli-res.rc
+bitcoin_efficient_cli_SOURCES += bitcoinefficient-cli-res.rc
 endif
 
-bitcoin_cli_LDADD = \
+bitcoin_efficient_cli_LDADD = \
   $(LIBBITCOIN_CLI) \
   $(LIBUNIVALUE) \
   $(LIBBITCOIN_UTIL) \
   $(LIBBITCOIN_CRYPTO)
 
-bitcoin_cli_LDADD += $(BOOST_LIBS) $(EVENT_LIBS)
+bitcoin_efficient_cli_LDADD += $(BOOST_LIBS) $(EVENT_LIBS)
 #
 
 # bitcoin-tx binary #
-bitcoin_tx_SOURCES = bitcoin-tx.cpp
-bitcoin_tx_CPPFLAGS = $(AM_CPPFLAGS) $(BITCOIN_INCLUDES)
-bitcoin_tx_CXXFLAGS = $(AM_CXXFLAGS) $(PIE_FLAGS)
-bitcoin_tx_LDFLAGS = $(RELDFLAGS) $(AM_LDFLAGS) $(LIBTOOL_APP_LDFLAGS) $(PTHREAD_FLAGS)
+bitcoin_efficient_tx_SOURCES = bitcoin-tx.cpp
+bitcoin_efficient_tx_CPPFLAGS = $(AM_CPPFLAGS) $(BITCOIN_INCLUDES)
+bitcoin_efficient_tx_CXXFLAGS = $(AM_CXXFLAGS) $(PIE_FLAGS)
+bitcoin_efficient_tx_LDFLAGS = $(RELDFLAGS) $(AM_LDFLAGS) $(LIBTOOL_APP_LDFLAGS) $(PTHREAD_FLAGS)
 
 if TARGET_WINDOWS
-bitcoin_tx_SOURCES += bitcoin-tx-res.rc
+bitcoin_efficient_tx_SOURCES += bitcoinefficient-tx-res.rc
 endif
 
-bitcoin_tx_LDADD = \
+bitcoin_efficient_tx_LDADD = \
   $(LIBUNIVALUE) \
   $(LIBBITCOIN_COMMON) \
   $(LIBBITCOIN_UTIL) \
@@ -681,32 +683,32 @@ bitcoin_tx_LDADD = \
   $(LIBBITCOIN_CRYPTO) \
   $(LIBSECP256K1)
 
-bitcoin_tx_LDADD += $(BOOST_LIBS)
+bitcoin_efficient_tx_LDADD += $(BOOST_LIBS)
 #
 
 # bitcoin-wallet binary #
-bitcoin_wallet_SOURCES = bitcoin-wallet.cpp
-bitcoin_wallet_CPPFLAGS = $(bitcoin_bin_cppflags)
-bitcoin_wallet_CXXFLAGS = $(bitcoin_bin_cxxflags)
-bitcoin_wallet_LDFLAGS = $(bitcoin_bin_ldflags)
-bitcoin_wallet_LDADD = $(LIBBITCOIN_WALLET_TOOL) $(bitcoin_bin_ldadd)
+bitcoin_efficient_wallet_SOURCES = bitcoinefficient-wallet.cpp
+bitcoin_efficient_wallet_CPPFLAGS = $(bitcoin_bin_cppflags)
+bitcoin_efficient_wallet_CXXFLAGS = $(bitcoin_bin_cxxflags)
+bitcoin_efficient_wallet_LDFLAGS = $(bitcoin_bin_ldflags)
+bitcoin_efficient_wallet_LDADD = $(LIBBITCOIN_WALLET_TOOL) $(bitcoin_bin_ldadd)
 
 if TARGET_WINDOWS
-bitcoin_wallet_SOURCES += bitcoin-wallet-res.rc
+bitcoin_efficient_wallet_SOURCES += bitcoin-wallet-res.rc
 endif
 #
 
 # bitcoin-util binary #
-bitcoin_util_SOURCES = bitcoin-util.cpp
-bitcoin_util_CPPFLAGS = $(AM_CPPFLAGS) $(BITCOIN_INCLUDES)
-bitcoin_util_CXXFLAGS = $(AM_CXXFLAGS) $(PIE_FLAGS)
-bitcoin_util_LDFLAGS = $(RELDFLAGS) $(AM_LDFLAGS) $(LIBTOOL_APP_LDFLAGS) $(PTHREAD_FLAGS)
+bitcoin_efficient_util_SOURCES = bitcoinefficient-util.cpp
+bitcoin_efficient_util_CPPFLAGS = $(AM_CPPFLAGS) $(BITCOIN_INCLUDES)
+bitcoin_efficient_util_CXXFLAGS = $(AM_CXXFLAGS) $(PIE_FLAGS)
+bitcoin_efficient_util_LDFLAGS = $(RELDFLAGS) $(AM_LDFLAGS) $(LIBTOOL_APP_LDFLAGS) $(PTHREAD_FLAGS)
 
 if TARGET_WINDOWS
-bitcoin_util_SOURCES += bitcoin-util-res.rc
+bitcoin_efficient_util_SOURCES += bitcoinefficient-util-res.rc
 endif
 
-bitcoin_util_LDADD = \
+bitcoin_efficient_util_LDADD = \
   $(LIBBITCOIN_COMMON) \
   $(LIBBITCOIN_UTIL) \
   $(LIBUNIVALUE) \
@@ -714,7 +716,7 @@ bitcoin_util_LDADD = \
   $(LIBBITCOIN_CRYPTO) \
   $(LIBSECP256K1)
 
-bitcoin_util_LDADD += $(BOOST_LIBS)
+bitcoin_efficient_util_LDADD += $(BOOST_LIBS)
 #
 
 # bitcoinconsensus library #
@@ -765,12 +767,12 @@ CLEANFILES += obj/build.h
 EXTRA_DIST = $(CTAES_DIST)
 
 
-config/bitcoin-config.h: config/stamp-h1
+config/bitcoin-efficient-config.h: config/stamp-h1
 	@$(MAKE) -C $(top_builddir) $(subdir)/$(@)
-config/stamp-h1: $(top_srcdir)/$(subdir)/config/bitcoin-config.h.in $(top_builddir)/config.status
+config/stamp-h1: $(top_srcdir)/$(subdir)/config/bitcoin-efficient-config.h.in $(top_builddir)/config.status
 	$(AM_V_at)$(MAKE) -C $(top_builddir) $(subdir)/$(@)
-$(top_srcdir)/$(subdir)/config/bitcoin-config.h.in:  $(am__configure_deps)
-	$(AM_V_at)$(MAKE) -C $(top_srcdir) $(subdir)/config/bitcoin-config.h.in
+$(top_srcdir)/$(subdir)/config/bitcoin-efficient-config.h.in:  $(am__configure_deps)
+	$(AM_V_at)$(MAKE) -C $(top_srcdir) $(subdir)/config/bitcoin-efficient-config.h.in
 
 clean-local:
 	-$(MAKE) -C secp256k1 clean

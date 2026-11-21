@@ -1,0 +1,531 @@
+# Bitcoin Efficient Proof of Computation (PoCP)
+
+This document specifies the consensus rules Bitcoin Efficient (BTCE) applies
+above its fork height. It is the normative description of what the node in this
+repository implements.
+
+## 1. Status
+
+Draft. The rules below are one concrete reading of the PoCP outline in the
+[whitepaper](https://github.com/Mentors4EDU/bip-amkn-posthyb/blob/main/bip-draft.mediawiki),
+which names the ingredients but leaves formats, parameters and arithmetic open.
+Every such choice was made for this implementation and has not been reviewed by
+anyone else. Section 12 lists the known weaknesses. Nothing here has run on a
+public network.
+
+## 2. Relationship to the whitepaper
+
+The whitepaper asks for a PoW/PoST hybrid selected by an `algoType`, which keeps
+SHA-256 hashcash mining usable and adds a storage-based proof that is checked as
+a form of verifiable computing. Its `PoCP` function lists six inputs:
+
+| Whitepaper input | In this specification |
+| --- | --- |
+| `transaction` | The block's transactions, committed by the header as in Bitcoin |
+| `epoch_time` | The PoST epoch and its seed block (6.1) |
+| `algoType` | Four bits of the block version select the lane (4) |
+| `block_n` | Block height; rules apply above the fork height (3) |
+| `key` | The 32-byte datastore key chosen by the miner (6.2) |
+| `hashType` | One byte naming the datastore hash construction (6.2) |
+
+Not covered, because the whitepaper defers them or gives no construction:
+
+- The post-quantum or NP-complete signature scheme and the new address type.
+  Transactions are signed and verified exactly as in Bitcoin.
+- A change of total supply. Amounts and the subsidy schedule are Bitcoin's, so
+  the limit stays at 21 million.
+
+Three rules here do not come from the whitepaper: the launch share (9.1), the
+signature hash that separates Bitcoin Efficient transactions from Bitcoin's
+(9.2) and the network identity (9.3).
+
+## 3. Fork point
+
+Bitcoin Efficient shares Bitcoin's block chain up to and including one block,
+the *fork block*. It is chosen when the network is launched: Bitcoin's tip at
+that moment, or a block a few below it. Its height and 80-byte header are
+recorded in `src/btcelaunch.h`, and every node of the network is built with
+the same values.
+
+Until then that file holds a placeholder, Bitcoin block 976071
+(`00000000000000000001c1bd8c04a9fa521849adc934e30c11a32f059c9dc7fa`), and the
+node does not join a network.
+
+Let `F` be the fork block's height. A block at height `F` is valid only if it
+is the fork block. Blocks at heights up to `F` follow Bitcoin's rules. Taproot
+is enforced for all of them except block
+`0000000000000000000f14c35b2d841e986ab5441de8c585d5ffe55ea1e395ad`, as in
+Bitcoin Core. The rules in sections 4 to 9 apply to every block above `F`.
+
+The unspent outputs at the fork block are the initial BTCE balances.
+
+## 4. Lanes and algoType
+
+Bits 8 to 11 of the block version are the block's `algoType`:
+
+    algoType = (nVersion >> 8) & 0xF
+
+| algoType | Lane |
+| --- | --- |
+| 0 | hashcash (5) |
+| 1 | PoST (6) |
+| 2 to 15 | invalid (`bad-pocp-algo`) |
+
+These bits must not be used for version-bits signalling or version rolling.
+The bits used for rolling by BIP 320 (13 to 28) are not affected.
+
+## 5. Hashcash lane
+
+A hashcash block is valid as in Bitcoin: the double-SHA-256 hash of its header,
+read as a little-endian number, must not exceed the target encoded in `nBits`.
+`nBits` must equal the value section 7 gives for the hashcash lane.
+
+Existing SHA-256 mining hardware and the stratum and `getblocktemplate`
+interfaces work unchanged in this lane.
+
+## 6. PoST lane
+
+A PoST block proves that its miner holds a datastore built for the current
+epoch, and that lookups in that datastore, driven by the block header, produced
+a value below the lane's target.
+
+Notation: `H(tag, data) = SHA256(SHA256(tag) || SHA256(tag) || data)` with the
+tag as ASCII. Integers are little-endian. A 32-byte hash is converted to a
+number by reading it as little-endian. `hdr` is the 32-byte double-SHA-256 hash
+of the block header in the order the hash function produces it, which is the
+reverse of how block hashes are printed.
+
+### 6.1 Epochs and the epoch seed
+
+With epoch length `E` and seed lag `L`, a block at height `h > F` belongs to
+epoch `e = floor((h - F - 1) / E)`. Its seed block is at height
+
+    F                      if e = 0
+    F + e * E - L          otherwise
+
+and `epoch_seed` is that block's hash. The seed of an epoch is therefore known
+`L` blocks before the epoch starts.
+
+### 6.2 Datastore seed and hashType
+
+A datastore is identified by the epoch seed, a 32-byte `key` chosen by the
+miner, a `hashType` and its size `k` (log2 of the number of entries):
+
+    seed = H("BTCE/PoST/seed", epoch_seed || key || hashType || k)
+
+`hashType` and `k` are one byte each. The only defined `hashType` is 1, the
+tagged SHA-256 construction of this section. `k` must satisfy
+`k_min <= k <= k_max`.
+
+The key lets miners and pools hold different datastores. It has no other
+meaning.
+
+### 6.3 Entries and root
+
+The datastore has `N = 2^k` entries of 32 bytes:
+
+    D[0] = H("BTCE/PoST/entry", seed || 0 || zero32 || zero32)
+    D[i] = H("BTCE/PoST/entry", seed || i || D[i-1] || D[ref(i)])        for i >= 1
+
+    lo     = max(0, i - 2^20)
+    ref(i) = lo + (first 8 bytes of D[i-1] as an integer) mod (i - lo)
+
+`i` is serialized as 8 bytes and `zero32` is 32 zero bytes. Each entry depends
+on its predecessor and on one earlier entry within a window of 2^20.
+
+The entries are the leaves of a binary Merkle tree with
+`node = H("BTCE/PoST/node", left || right)`. Its root is `root`.
+
+### 6.4 Commitment
+
+The coinbase transaction of a PoST block must have an output whose script is
+exactly 72 bytes:
+
+    0x6a 0x46 "PoST" hashType k key root
+
+that is `OP_RETURN`, a 70-byte push, the four ASCII bytes `PoST`, then the
+fields of 6.2 and the root. If several outputs match, the last one is used.
+The block is invalid (`bad-post-commitment`) if there is none or if `hashType`
+or `k` is not allowed. The commitment is part of the coinbase transaction and
+therefore of the block hash.
+
+### 6.5 Attempt digest
+
+For a header hash `hdr`:
+
+    d = H("BTCE/PoST/challenge", hdr || root)
+    repeat 16 times:
+        c = (first 8 bytes of d as an integer) mod N
+        d = H("BTCE/PoST/mix", d || D[c])
+
+The final `d` is the attempt digest. Each lookup position depends on the
+entries read before it.
+
+### 6.6 Proof
+
+The coinbase input's witness of a PoST block has two items: the 32-byte witness
+reserved value of BIP 141 and the proof. The block must have a witness
+commitment. Blocks of the hashcash lane must have exactly one item, as in
+Bitcoin.
+
+An *opening* of entry `i` is `D[i]` followed by its `k` Merkle siblings from
+the leaf level upwards, `32 * (1 + k)` bytes. The proof is the concatenation,
+for each of the 16 rounds of 6.5 in order, of:
+
+- the opening of `D[c]`, and
+- if `c > 0`, the openings of `D[c-1]` and `D[ref(c)]`.
+
+The verifier recomputes the rounds. In each round it checks that every opening
+hashes to `root`, and that `D[c]` equals the value 6.3 defines from `seed`,
+`c` and the two opened parents (two zero hashes for `c = 0`). The proof must
+have no bytes left over. A block whose proof is absent or fails these checks is
+treated as a damaged copy (`bad-post-proof-missing`, `bad-post-proof`): the
+proof is witness data, so the same block may still arrive intact.
+
+### 6.7 Target
+
+With `T` the target encoded in `nBits`, the block is valid if
+
+    (digest as a number) >> (k - k_min)  <=  T
+
+otherwise it is invalid (`high-post-hash`). A datastore twice as large is
+credited with twice the chance per attempt. `nBits` must equal the value
+section 7 gives for the PoST lane, and `T` must not exceed the PoST limit.
+
+The header hash of a PoST block has no target to meet.
+
+## 7. Difficulty
+
+Each lane has its own target, adjusted every block, with target spacing `S`
+between blocks of the same lane and half-life `Hl`. With both lanes active the
+chain averages one block per `S / 2`.
+
+Both lanes are scheduled from the fork block. For a block `B` of lane `a` whose
+parent is `P`:
+
+- `n` is the number of blocks of lane `a` at heights `F + 1` up to `P`.
+- `t = max(time(P), time(B) - G)`, where `G` is the grace period. A block is
+  scheduled by its parent's time, or by its own time once it is more than `G`
+  after its parent.
+- `dt = t - time(fork block)`.
+
+The lane is on schedule when `dt = S * n`, and then has its initial target.
+
+```
+exponent = ((dt - S * n) * 65536) / Hl        integer division truncating toward zero
+shifts   = floor(exponent / 65536)
+frac     = exponent - shifts * 65536          0 <= frac < 65536
+factor   = 65536 + ((195766423245049 * frac + 971821376 * frac^2 + 5127 * frac^3 + 2^47) >> 48)
+target   = (initial_target * factor) * 2^(shifts - 16)      rounded down
+```
+
+If the result is 0 it becomes 1. If it exceeds the lane's limit, or cannot be
+represented in 256 bits, it becomes the limit. `nBits` is the compact encoding
+of the result and must match exactly (`bad-diffbits`). An initial target of
+more than 239 bits is not adjusted.
+
+`factor / 65536` approximates `2^(frac / 65536)`; the polynomial is the one
+used by Bitcoin Cash's aserti3-2d algorithm. A lane's target doubles for every
+`Hl` seconds it is behind schedule and halves for every `Hl` seconds it is
+ahead. One lane does not affect the other's target.
+
+The term `time(B) - G` keeps the chain from stalling. Without it a target
+could only change when a block was found, so a target no miner could meet
+would stay forever. With it, both targets fall as time passes without a block,
+until they reach their limits, and this is how the network starts: at
+Bitcoin's difficulty, and then as much easier as its miners need. `G` equals
+the furthest a block's time may lie ahead of a node's clock, so a node accepts
+no block scheduled by a time later than `max(time(P), now)`, where `now` is the
+node's clock.
+
+Three consequences:
+
+- While blocks arrive within `G` of their parents, a block's target depends
+  only on its ancestors. Changing `nTime` in the header then leaves `nBits`
+  valid. For a later block `nBits` depends on `nTime`, and a miner that changes
+  one must recompute the other.
+- The block that ends a stall is scheduled `G` earlier than its successors, so
+  the block after it is easier by a factor of `2^(G / Hl)`, about 6 percent.
+- A miner can set its block's time up to `G` ahead of the clock. The block is
+  then scheduled by the current time instead of its parent's, which makes its
+  target easier by `2^(d / Hl)`, where `d` is the time since the parent's
+  timestamp: about 1 percent after 20 minutes.
+
+## 8. Chain work
+
+The work of a block above `F` is `floor(2^256 / (Th + 1))`, where `Th` is the
+target section 7 gives a hashcash block with the same parent and time. For a
+hashcash block that is its own target. A PoST block counts the work a hashcash
+block would have needed in its place. The valid chain with the most total work
+is the active chain, as in Bitcoin.
+
+## 9. Other rules
+
+- At most `C` PoST blocks may follow each other (`bad-post-consecutive`).
+- All other rules are Bitcoin's: block weight, the subsidy schedule,
+  timestamps, coinbase maturity, and transaction and script validity except
+  for 9.2.
+- The reference node does not warn about unknown version bits for bits 8 to 11
+  above the fork height.
+
+### 9.1 Launch share
+
+The network has one *launch script*, a `scriptPubKey` set at launch together
+with the fork block and recorded in `src/btcelaunch.h`. In every block above
+`F`, the coinbase outputs whose `scriptPubKey` equals the launch script must
+together hold at least
+
+    floor(V * 5 / 100)
+
+where `V` is the total value of all outputs of the coinbase transaction. A
+block whose coinbase holds less is invalid. `V` itself is bounded by subsidy
+plus fees, as in Bitcoin. The share is therefore 5 percent of what the block
+pays out, transaction fees included, and it comes out of the miner's reward:
+no coins are created for it. A coinbase that pays out nothing owes nothing.
+
+The share is in effect for as long as the chain runs. Changing the script or
+the percentage is a hard fork. A network without a launch script (regtest by
+default) has no such rule.
+
+### 9.2 Transaction signatures
+
+Above `F`, a signature does not sign Bitcoin's signature hash `h` but
+
+    SHA256(SHA256("BTCE/sighash") || SHA256("BTCE/sighash") || h)
+
+This holds for every signature check in a script: ECDSA in legacy and witness
+version 0 scripts, where `h` is double-SHA-256 over the legacy or BIP 143
+serialization, including the constant `h` = 1 that legacy `SIGHASH_SINGLE`
+yields without a matching output, and Schnorr in witness version 1 key and
+script paths, where `h` is the BIP 341 hash.
+
+A signature made for one chain is thus invalid on the other. A transaction that
+spends an output existing on both chains can only be confirmed on the chain it
+was signed for, in either direction. Outputs that can be spent without any
+signature get no protection from this rule.
+
+For `h` = bytes `00` to `1f` the signed message is
+`96c1cfab674e62bc10fee37924d9ca8428b594e8ea55a6298e32104eab8911a2`.
+
+The reference node applies the rule to transactions it relays from the moment
+the fork block is its tip, and drops the transactions it held before.
+
+### 9.3 Network identity
+
+These values are not consensus rules. They keep Bitcoin Efficient nodes and
+wallets apart from Bitcoin's.
+
+| | Bitcoin Efficient main network | Bitcoin |
+| --- | --- | --- |
+| Message start | `b1 84 df fc` | `f9 be b4 d9` |
+| Peer-to-peer port | 8633 | 8333 |
+| RPC port | 8632 | 8332 |
+| Pay-to-public-key-hash address version | 33 (addresses start with `E`) | 0 (`1`) |
+| Pay-to-script-hash address version | 92 (`e`) | 5 (`3`) |
+| Witness address prefix | `btce` | `bc` |
+| Private key, extended key encodings | as Bitcoin | |
+
+The message start is the first four bytes of
+SHA-256("Bitcoin Efficient main network") with the top bit of each byte set.
+Private keys keep Bitcoin's encoding because the keys that control coins at the
+fork block control them on both chains. Block files on disk keep Bitcoin's
+marker `f9 be b4 d9`, so that the shared history can be imported from a Bitcoin
+node's block files. DNS seeds are set at launch; there are no fixed seeds, and
+there is no BTCE test network or signet.
+
+## 10. Parameters
+
+| Parameter | Main network | Regtest |
+| --- | --- | --- |
+| Fork height `F` | set at launch | none unless `-btceforkheight=<n>` |
+| Hashcash limit | `2^224 - 1` | `2^255 - 1` |
+| PoST limit | `2^232 - 1` | `2^255 - 1` |
+| Initial hashcash `nBits` | the fork block's `nBits` | `0x207fffff` |
+| Initial PoST `nBits` | the fork block's `nBits` | `0x207fffff` |
+| Lane spacing `S` | 1200 s | 1200 s |
+| Half-life `Hl` | 86400 s | 86400 s |
+| Grace period `G` | 7200 s | 7200 s |
+| Datastore size `k_min`..`k_max` | 20..36 (32 MiB..2 TiB) | 6..12 |
+| Epoch length `E` | 2016 | 20 |
+| Seed lag `L` | 144 | 2 |
+| Consecutive PoST limit `C` | 3 | 3 |
+| Launch script | set at launch | none unless given at startup |
+| Launch share | 5 percent | 5 percent |
+
+Both main network lanes start at the target of the fork block, so at launch a
+hashcash block needs as many expected hashes as a Bitcoin block did, and a PoST
+block as many expected attempts on a datastore of the smallest size. Section 12
+describes what follows from that.
+
+Regtest keeps both lanes at their initial target. `-pocpretarget` enables
+section 7 with initial `nBits` `0x1e7fffff` in both lanes, and
+`-btceforkblockhash=<hash>` pins the fork block.
+
+## 11. Test vectors
+
+Datastore with `epoch_seed` = 32 bytes of `0x01`, `key` = 32 bytes of `0x02`,
+`hashType` = 1, `k` = 6, and `hdr` = 32 bytes of `0x03`. Values are raw bytes
+in hexadecimal.
+
+    seed      4b324502032adee13052c4b1d5976ed280901ebe4c8662d1dfca8f4cfe2d5c27
+    D[0]      4a5976f605ec994a034535f45d151355478217844111ee2de988930d77fd7e34
+    D[1]      aedc958b4bd2b092ce7ca3260d6f5d4d754c5682488b4fcbae797340556d1230
+    D[63]     8961f8cb98a32e34f2da7bd41e367e3523d0e17555f5aa93bf6ab311b08fc7df
+    ref(63)   36
+    root      a1d2005fd6d4b2f94b9fb82b079cfdad0010380e296a826ca3c73e273d7ee7e1
+    first c   42
+    digest    a79bac4db25c8574852ce695e1bfbc053085887bcbc3b6815ae763ab4915f588
+    proof     10752 bytes, SHA-256 6678b8f7ef7c4eb1cea7aecc8b548e5b036d3d5c558cc2e819653d74b838eae0
+
+Target as a function of `dt` and `n`, with `S` = 1200, `Hl` = 86400, the main
+network limits, and initial `nBits` `0x1d00ffff` for hashcash and `0x1d03ffff`
+for PoST (`dt`, `n`, resulting `nBits`):
+
+    hashcash        0      1   0x1d00fd8d
+    hashcash        0     72   0x1c7fff80
+    hashcash   107655    100   0x1d00e7e2
+    hashcash   940800   1000   0x1c1fffe0
+    PoST            0      1   0x1d03f637
+    PoST        86400      0   0x1d07fffe
+    PoST       132345    100   0x1d046ab6
+    PoST     10000000      3   0x1e00ffff
+
+Scheduling with the main network parameters and initial `nBits` `0x17021673`
+in both lanes, which is the target of Bitcoin block 976071. Times are in
+seconds after the fork block's (`time(P)`, `time(B)`, `n`, resulting `nBits`):
+
+    hashcash         0      600    0   0x17021673    initial target
+    hashcash         0     7200    0   0x17021673    end of the grace period
+    hashcash         0    10800    0   0x17022625    one hour later
+    hashcash         0    93600    0   0x17042ce6    one day later: doubled
+    hashcash         0  1216800    0   0x1900859c    14 days: 2^14 times easier
+    hashcash         0  4067200    0   0x1d00ffff    limit, reached after 47 days
+    PoST             0  4067200    0   0x1d010985
+    PoST             0  4759200    0   0x1e00ffff    limit, reached after 55 days
+    hashcash   1209600  1210200    1   0x19008455    after a first block at 14 days
+    hashcash   1209600  1216800    1   0x19008455    same: within the grace period
+    hashcash   1209600  1220400    1   0x19008837    one hour past it
+    PoST       1209600  1210200    0   0x1900859c    the other lane is unaffected
+
+Seed heights with `F` = 976071 and the main network's `E` and `L`: blocks
+976072 to 978087 use block 976071, blocks 978088 to 980103 use block 977943.
+
+More vectors are in `src/test/pocp_tests.cpp`.
+
+## 12. Security considerations and known limitations
+
+**Not reviewed.** These rules were designed for this implementation. Treat
+every item below as open until someone independent has examined it.
+
+**What a PoST proof shows.** It shows that the 48 opened entries belong to a
+committed tree and that the challenged entries follow from their parents. It
+does not show that the whole datastore was built in order. A miner can fill a
+datastore in parallel chunks, at the cost of a few unusable entries at the
+chunk boundaries. There is no verifiable delay, so this is not a proof of
+space-time in the sense of Chia.
+
+**Mining is still a search.** A PoST miner tries header nonces. Each attempt
+costs 17 hashes and 16 lookups whose positions are not known in advance, so the
+attempt rate is bounded by random-access speed, and the chance per attempt
+grows with the datastore. The fastest setup is a datastore held in memory. No
+measurement supports a claim that this uses less energy per unit of security
+than hashcash.
+
+**A PoST block counts hashcash work.** Whoever controls the PoST lane obtains
+up to three of every four blocks at PoST cost while those blocks carry
+hashcash-lane work. The chain is therefore only as hard to rewrite as the
+cheaper combination of lanes allows, and the cap `C` is the only bound on the
+ratio.
+
+**Headers alone do not prove PoST work.** A PoST header can only be checked
+with its coinbase transaction and proof. Until blocks are downloaded, a peer
+can present a header chain in which up to three of every four headers cost
+nothing. The node rejects such blocks on download. Light clients need the
+coinbase transaction and the proof, 32 to 57 kB per PoST block on the main
+network, to check a PoST block.
+
+**Launch difficulty.** Both lanes start at Bitcoin's difficulty at the fork
+block, about 5.8e23 expected hashes per hashcash block for block 976071. No
+share of Bitcoin's hash rate can be assumed to follow, so the network starts
+by waiting: section 7 doubles both targets for every day without a block. A
+simulation of the hashcash lane with the model in
+`test/functional/test_framework/pocp.py`, for a miner that starts an hour
+after the fork block, gave these medians over 15 runs:
+
+| Hash rate | First block after | About 72 blocks a day from |
+| --- | --- | --- |
+| 1e7 H/s (one CPU) | 38 days | day 47 |
+| 2e14 H/s (one current ASIC) | 14 days | day 23 |
+| 1e19 H/s (about 1 percent of Bitcoin) | 10 hours | day 7 |
+| 9.65e20 H/s (all of Bitcoin) | minutes | at once |
+
+Nothing confirms on the chain before the first block. The first blocks carry
+correspondingly little work, and the chain is only as costly to rewrite as the
+hardware that mined it.
+
+**Arrival of faster miners.** Section 7 tightens a lane by about one percent
+per block mined ahead of schedule. Hardware far above the current difficulty,
+which is the usual case once the targets have eased, can mine several thousand
+blocks within minutes before the target catches up, collecting their subsidy.
+
+**Targets depend on reported time.** The easing in section 7 trusts block
+timestamps within the limits Bitcoin already sets for them. Its effects are
+listed there. Mining software that changes `nTime` without recomputing `nBits`
+produces invalid blocks whenever a block is more than `G` late.
+
+**The launch share is a permanent cost to miners.** Five percent of every
+coinbase payout goes to one script. Whoever holds its key receives it for as
+long as the chain runs, and losing the key burns the share: the rule cannot be
+changed without a hard fork. A miner can avoid the part taken from fees by
+being paid outside the coinbase.
+
+**Replay protection covers signatures only.** See 9.2. It does not protect
+outputs that are spendable without a signature, and it has not been reviewed.
+Coins held at the fork block exist on both chains under the same keys; using
+those keys with this software exposes them to this software's wallet code.
+
+**An idle lane halves throughput.** If one lane has no miners, the other still
+targets one block per `S`, so the chain produces blocks, and subsidy, at half
+the intended rate.
+
+**History has not been replayed.** Validation of Bitcoin's chain up to the fork
+block by this code base, which derives from Bitcoin Core as of March 2021, has
+not been run. The minimum chain work and assumed-valid block are taken from
+Bitcoin Core and were not recomputed. A new network has no peers to download
+that history from; the first nodes must import it from a Bitcoin node's block
+files, which is also untested.
+
+**The fork block can be orphaned.** If the fork block is Bitcoin's tip at
+launch and Bitcoin then replaces it, Bitcoin Efficient keeps a block that
+Bitcoin does not have. The chains still share everything below it.
+
+## 13. Reference implementation and tests
+
+| Part | Location |
+| --- | --- |
+| Datastore, commitment, proof | `src/pocp.h`, `src/pocp.cpp` |
+| Difficulty, epochs, PoST target check | `src/pow.cpp` |
+| Block and header rules, chain work | `src/validation.cpp`, `src/chain.cpp` |
+| Parameters | `src/chainparams.cpp`, `src/consensus/params.h`, `src/btcelaunch.h` |
+| Launch share | `src/validation.cpp`, `src/miner.cpp` |
+| Signature hash | `src/script/interpreter.cpp`, `src/script/sign.cpp` |
+| GPU miner for both lanes | `contrib/btce/btce-miner.py`, tested by `test/functional/feature_btce_miner.py` |
+| Reference miner (`generatetoaddress ... "post"`, `-postsize`) | `src/rpc/mining.cpp` |
+| Independent implementation of this document | `test/functional/test_framework/pocp.py` |
+| Unit tests and vectors | `src/test/pocp_tests.cpp`, `src/test/btce_tests.cpp` |
+| Node tests | `test/functional/feature_btce_pocp.py`, `feature_btce_pocp_difficulty.py`, `feature_btce_replay_protection.py`, `feature_btce_live_networks.py`, `feature_btce_miner.py` |
+
+The Python module shares no code with the node. The vectors in section 11 were
+produced by it and are checked against the node, and the node accepts a block
+mined by it.
+
+The reference miner keeps the datastore and its Merkle tree in memory and is
+limited to `k <= 26`. `getblocktemplate` returns a hashcash-lane template with
+a `pocp` object giving the PoST lane's `nBits`, epoch seed and size limits, and
+`bitsmaxtime`, the latest block time for which both lanes' `nBits` hold. Its
+`coinbasevalue` is the whole payout, and the template's `btcecreator` object
+gives the script and amount of 9.1 that the coinbase must pay out of it.
+
+`contrib/btce/btce-miner.py` is a separate miner for both lanes that works
+from `getblocktemplate` alone. It searches on an OpenCL device, normally a
+GPU, and builds PoST datastores on the CPU.

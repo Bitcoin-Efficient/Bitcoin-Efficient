@@ -9,6 +9,8 @@
 #include <chainparams.h>
 #include <init.h>
 #include <interfaces/chain.h>
+#include <pocp.h>
+#include <pow.h>
 #include <interfaces/handler.h>
 #include <interfaces/node.h>
 #include <interfaces/wallet.h>
@@ -46,13 +48,16 @@
 #include <warnings.h>
 
 #if defined(HAVE_CONFIG_H)
-#include <config/bitcoin-config.h>
+#include <config/bitcoin-efficient-config.h>
 #endif
 
+#include <algorithm>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <utility>
 
+using interfaces::BTCEStatus;
 using interfaces::BlockTip;
 using interfaces::Chain;
 using interfaces::FoundBlock;
@@ -63,6 +68,16 @@ using interfaces::WalletClient;
 
 namespace node {
 namespace {
+//! Difficulty of a compact target, as GetDifficulty() in rpc/blockchain.cpp.
+double BitsToDifficulty(unsigned int bits)
+{
+    int shift = (bits >> 24) & 0xff;
+    double difficulty = (double)0x0000ffff / (double)(bits & 0x00ffffff);
+    for (; shift < 29; ++shift) difficulty *= 256.0;
+    for (; shift > 29; --shift) difficulty /= 256.0;
+    return difficulty;
+}
+
 class NodeImpl : public Node
 {
 public:
@@ -200,6 +215,28 @@ public:
             return m_context->chainman->ActiveChain().Tip()->GetBlockTime();
         }
         return Params().GenesisBlock().GetBlockTime(); // Genesis block's time of current network
+    }
+    BTCEStatus getBTCEStatus() override
+    {
+        BTCEStatus status;
+        const Consensus::Params& consensus = Params().GetConsensus();
+        if (consensus.BTCEForkHeight == std::numeric_limits<int>::max()) return status;
+        status.has_fork = true;
+        status.fork_height = consensus.BTCEForkHeight;
+
+        LOCK(::cs_main);
+        const CBlockIndex* tip = m_context->chainman->ActiveChain().Tip();
+        if (!tip) return status;
+        status.tip_height = tip->nHeight;
+        status.active = consensus.IsPoCPActive(tip->nHeight + 1);
+        if (status.active) {
+            status.tip_is_post = tip->nHeight > consensus.BTCEForkHeight && pocp::VersionAlgo(tip->nVersion) == pocp::ALGO_POST;
+            status.post_blocks = tip->nPostBlocks;
+            const int64_t now = std::max<int64_t>(tip->GetMedianTimePast() + 1, GetAdjustedTime());
+            status.hashcash_difficulty = BitsToDifficulty(GetNextWorkRequiredForAlgo(tip, pocp::ALGO_HASHCASH, now, consensus));
+            status.post_difficulty = BitsToDifficulty(GetNextWorkRequiredForAlgo(tip, pocp::ALGO_POST, now, consensus));
+        }
+        return status;
     }
     double getVerificationProgress() override
     {

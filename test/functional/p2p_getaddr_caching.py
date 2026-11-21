@@ -42,6 +42,10 @@ class AddrReceiver(P2PInterface):
 class AddrTest(BitcoinTestFramework):
     def set_test_params(self):
         self.num_nodes = 1
+        # The address manager is filled with public addresses below. Without
+        # this the node dials them, and any that answers becomes its newest
+        # peer in place of the test's own connection.
+        self.extra_args = [["-connect=0"]]
 
     def run_test(self):
         self.log.info('Fill peer AddrMan with a lot of records')

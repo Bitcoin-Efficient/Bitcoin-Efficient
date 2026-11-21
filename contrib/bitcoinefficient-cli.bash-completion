@@ -1,10 +1,10 @@
-# bash programmable completion for bitcoinefficient-cli(1)
+# bash programmable completion for bitcoin-efficient-cli(1)
 # Copyright (c) 2021-Present Bitcoin Efficient developers
 # Copyright (c) 2012-2019 The Bitcoin Core developers
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-# call $bitcoinefficient-cli for RPC
+# call $bitcoin-efficient-cli for RPC
 _bitcoin-efficient_rpc() {
     # determine already specified args necessary for RPC
     local rpcargs=()
@@ -22,8 +22,8 @@ _bitcoinefficient_cli() {
     local cur prev words=() cword
     local bitcoinefficient_cli
 
-    # save and use original argument to invoke bitcoinefficient-cli for -help, help and RPC
-    # as bitcoinefficient-cli might not be in $PATH
+    # save and use original argument to invoke bitcoin-efficient-cli for -help, help and RPC
+    # as bitcoin-efficient-cli might not be in $PATH
     bitcoinefficient_cli="$1"
 
     COMPREPLY=()
@@ -131,7 +131,7 @@ _bitcoinefficient_cli() {
             ;;
     esac
 } &&
-complete -F _bitcoinefficient_cli bitcoinefficient-cli
+complete -F _bitcoinefficient_cli bitcoin-efficient-cli
 
 # Local variables:
 # mode: shell-script

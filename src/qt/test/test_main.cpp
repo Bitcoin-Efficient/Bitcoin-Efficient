@@ -4,12 +4,13 @@
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 #if defined(HAVE_CONFIG_H)
-#include <config/bitcoinefficient-config.h>
+#include <config/bitcoin-efficient-config.h>
 #endif
 
 #include <interfaces/node.h>
 #include <qt/bitcoinefficient.h>
 #include <qt/test/apptests.h>
+#include <qt/test/btcetests.h>
 #include <qt/test/rpcnestedtests.h>
 #include <qt/test/uritests.h>
 #include <qt/test/compattests.h>
@@ -95,6 +96,10 @@ int main(int argc, char* argv[])
     }
     CompatTests test4;
     if (QTest::qExec(&test4) != 0) {
+        fInvalid = true;
+    }
+    BTCETests btce_tests;
+    if (QTest::qExec(&btce_tests) != 0) {
         fInvalid = true;
     }
 #ifdef ENABLE_WALLET

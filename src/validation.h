@@ -168,6 +168,11 @@ void StopScriptCheckWorkerThreads();
  */
 CTransactionRef GetTransaction(const CBlockIndex* const block_index, const CTxMemPool* const mempool, const uint256& hash, const Consensus::Params& consensusParams, uint256& hashBlock);
 CAmount GetBlockSubsidy(int nHeight, const Consensus::Params& consensusParams);
+/**
+ * Part of the total value of a block's coinbase outputs that must be paid to
+ * the Bitcoin Efficient creator script. 0 when no creator share applies.
+ */
+CAmount GetBTCECreatorShare(const CAmount& coinbase_value, int nHeight, const Consensus::Params& consensusParams);
 
 /** Guess verification progress (as a fraction between 0.0=genesis and 1.0=current tip). */
 double GuessVerificationProgress(const ChainTxData& data, const CBlockIndex* pindex);

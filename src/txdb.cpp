@@ -6,6 +6,7 @@
 #include <txdb.h>
 
 #include <node/ui_interface.h>
+#include <pocp.h>
 #include <pow.h>
 #include <random.h>
 #include <shutdown.h>
@@ -274,7 +275,9 @@ bool CBlockTreeDB::LoadBlockIndexGuts(const Consensus::Params& consensusParams, 
                 pindexNew->nStatus        = diskindex.nStatus;
                 pindexNew->nTx            = diskindex.nTx;
 
-                if (!CheckProofOfWork(pindexNew->GetBlockHash(), pindexNew->nBits, consensusParams))
+                // PoST blocks above the BTCE fork height have no hashcash requirement.
+                const bool post_block = consensusParams.IsPoCPActive(pindexNew->nHeight) && pocp::VersionAlgo(pindexNew->nVersion) == pocp::ALGO_POST;
+                if (!post_block && !CheckProofOfWork(pindexNew->GetBlockHash(), pindexNew->nBits, consensusParams))
                     return error("%s: CheckProofOfWork failed: %s", __func__, pindexNew->ToString());
 
                 pcursor->Next();

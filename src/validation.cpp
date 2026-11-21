@@ -24,6 +24,7 @@
 #include <node/coinstats.h>
 #include <node/ui_interface.h>
 #include <policy/policy.h>
+#include <pocp.h>
 #include <policy/settings.h>
 #include <pow.h>
 #include <primitives/block.h>
@@ -32,6 +33,7 @@
 #include <reverse_iterator.h>
 #include <script/script.h>
 #include <script/sigcache.h>
+#include <script/sign.h>
 #include <shutdown.h>
 #include <signet.h>
 #include <timedata.h>
@@ -951,7 +953,12 @@ bool MemPoolAccept::PolicyScriptChecks(const ATMPArgs& args, Workspace& ws, Prec
     const CTransaction& tx = *ws.m_ptx;
     TxValidationState& state = ws.m_state;
 
-    constexpr unsigned int scriptVerifyFlags = STANDARD_SCRIPT_VERIFY_FLAGS;
+    // The transaction is checked for the block after the tip, which is where
+    // Bitcoin Efficient replay protection may start to apply.
+    unsigned int scriptVerifyFlags = STANDARD_SCRIPT_VERIFY_FLAGS;
+    if (args.m_chainparams.GetConsensus().IsPoCPActive(m_active_chainstate.m_chain.Height() + 1)) {
+        scriptVerifyFlags |= SCRIPT_VERIFY_BTCE_SIGHASH;
+    }
 
     // Check input scripts and signatures.
     // This is done last to help prevent CPU exhaustion denial-of-service attacks.
@@ -996,6 +1003,10 @@ bool MemPoolAccept::ConsensusScriptChecks(const ATMPArgs& args, Workspace& ws, P
     // transactions into the mempool can be exploited as a DoS attack.
     assert(std::addressof(::ChainActive()) == std::addressof(m_active_chainstate.m_chain));
     unsigned int currentBlockScriptVerifyFlags = GetBlockScriptFlags(m_active_chainstate.m_chain.Tip(), chainparams.GetConsensus());
+    // The tip may be the fork block itself, whose own flags lack this one.
+    if (chainparams.GetConsensus().IsPoCPActive(m_active_chainstate.m_chain.Height() + 1)) {
+        currentBlockScriptVerifyFlags |= SCRIPT_VERIFY_BTCE_SIGHASH;
+    }
     assert(std::addressof(::ChainstateActive().CoinsTip()) == std::addressof(m_active_chainstate.CoinsTip()));
     if (!CheckInputsFromMempoolAndCache(tx, state, m_view, m_pool, currentBlockScriptVerifyFlags, txdata, m_active_chainstate.CoinsTip())) {
         return error("%s: BUG! PLEASE REPORT THIS! CheckInputScripts failed against latest-block but not STANDARD flags %s, %s",
@@ -1190,8 +1201,9 @@ bool ReadBlockFromDisk(CBlock& block, const FlatFilePos& pos, const Consensus::P
         return error("%s: Deserialize or I/O error - %s at %s", __func__, e.what(), pos.ToString());
     }
 
-    // Check the header
-    if (!CheckProofOfWork(block.GetHash(), block.nBits, consensusParams))
+    // Check the header. PoST blocks carry their proof in the coinbase witness,
+    // which was checked when the block was accepted.
+    if (pocp::VersionAlgo(block.nVersion) != pocp::ALGO_POST && !CheckProofOfWork(block.GetHash(), block.nBits, consensusParams))
         return error("ReadBlockFromDisk: Errors in block header at %s", pos.ToString());
 
     // Signet only: check block solution
@@ -1262,6 +1274,14 @@ bool ReadRawBlockFromDisk(std::vector<uint8_t>& block, const CBlockIndex* pindex
     }
 
     return ReadRawBlockFromDisk(block, block_pos, message_start);
+}
+
+CAmount GetBTCECreatorShare(const CAmount& coinbase_value, int nHeight, const Consensus::Params& consensusParams)
+{
+    if (!consensusParams.IsPoCPActive(nHeight) || consensusParams.BTCECreatorScript.empty() || coinbase_value <= 0) return 0;
+    // floor(coinbase_value * percent / 100) without intermediate overflow
+    const CAmount percent = consensusParams.nBTCECreatorSharePercent;
+    return coinbase_value / 100 * percent + coinbase_value % 100 * percent / 100;
 }
 
 CAmount GetBlockSubsidy(int nHeight, const Consensus::Params& consensusParams)
@@ -1777,7 +1797,7 @@ static bool WriteUndoDataForBlock(const CBlockUndo& blockundo, BlockValidationSt
         FlatFilePos _pos;
         if (!FindUndoPos(state, pindex->nFile, _pos, ::GetSerializeSize(blockundo, CLIENT_VERSION) + 40))
             return error("ConnectBlock(): FindUndoPos failed");
-        if (!UndoWriteToDisk(blockundo, _pos, pindex->pprev->GetBlockHash(), chainparams.MessageStart()))
+        if (!UndoWriteToDisk(blockundo, _pos, pindex->pprev->GetBlockHash(), chainparams.DiskMagic()))
             return AbortNode(state, "Failed to write undo data");
         // rev files are written in block height order, whereas blk files are written as blocks come in (often out of order)
         // we want to flush the rev (undo) file once we've written the last block, which is indicated by the last height
@@ -1900,9 +1920,17 @@ static unsigned int GetBlockScriptFlags(const CBlockIndex* pindex, const Consens
         flags |= SCRIPT_VERIFY_CHECKSEQUENCEVERIFY;
     }
 
-    // Start enforcing Taproot using versionbits logic.
-    if (VersionBitsState(pindex->pprev, consensusparams, Consensus::DEPLOYMENT_TAPROOT, versionbitscache) == ThresholdState::ACTIVE) {
+    // Start enforcing Taproot using versionbits logic. One historical block
+    // spends a witness v1 output in a way Taproot does not allow.
+    if (VersionBitsState(pindex->pprev, consensusparams, Consensus::DEPLOYMENT_TAPROOT, versionbitscache) == ThresholdState::ACTIVE &&
+        (consensusparams.TaprootException.IsNull() || pindex->phashBlock == nullptr || *pindex->phashBlock != consensusparams.TaprootException)) {
         flags |= SCRIPT_VERIFY_TAPROOT;
+    }
+
+    // Bitcoin Efficient replay protection: signatures in blocks above the
+    // fork height commit to a different message than Bitcoin's.
+    if (consensusparams.IsPoCPActive(pindex->nHeight)) {
+        flags |= SCRIPT_VERIFY_BTCE_SIGHASH;
     }
 
     // Start enforcing BIP147 NULLDUMMY (activated simultaneously with segwit)
@@ -2199,6 +2227,22 @@ bool CChainState::ConnectBlock(const CBlock& block, BlockValidationState& state,
         return state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-cb-amount");
     }
 
+    // Bitcoin Efficient creator share: part of whatever the coinbase pays out
+    // must go to the creator script.
+    const CAmount creator_share = GetBTCECreatorShare(block.vtx[0]->GetValueOut(), pindex->nHeight, chainparams.GetConsensus());
+    if (creator_share > 0) {
+        const std::vector<unsigned char>& script = chainparams.GetConsensus().BTCECreatorScript;
+        const CScript creator_script(script.begin(), script.end());
+        CAmount creator_paid = 0;
+        for (const CTxOut& out : block.vtx[0]->vout) {
+            if (out.scriptPubKey == creator_script) creator_paid += out.nValue;
+        }
+        if (creator_paid < creator_share) {
+            LogPrintf("ERROR: ConnectBlock(): coinbase pays the creator too little (actual=%d vs required=%d)\n", creator_paid, creator_share);
+            return state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-cb-creator-share");
+        }
+    }
+
     if (!control.Wait()) {
         LogPrintf("ERROR: %s: CheckQueue failed\n", __func__);
         return state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "block-validation-failed");
@@ -2441,6 +2485,8 @@ static void UpdateTip(CTxMemPool& mempool, const CBlockIndex* pindexNew, const C
 {
     // New best block
     mempool.AddTransactionsUpdated(1);
+    // Transactions created from now on are for the block after this one.
+    SetBTCESigHashSigning(chainParams.GetConsensus().IsPoCPActive(pindexNew->nHeight + 1));
 
     {
         LOCK(g_best_block_mutex);
@@ -2453,6 +2499,8 @@ static void UpdateTip(CTxMemPool& mempool, const CBlockIndex* pindexNew, const C
     if (!active_chainstate.IsInitialBlockDownload()) {
         const CBlockIndex* pindex = pindexNew;
         for (int bit = 0; bit < VERSIONBITS_NUM_BITS; bit++) {
+            // After the BTCE fork these bits carry the block's algoType.
+            if (chainParams.GetConsensus().IsPoCPActive(pindex->nHeight) && ((pocp::VERSION_ALGO_MASK >> bit) & 1)) continue;
             WarningBitsConditionChecker checker(bit);
             ThresholdState state = checker.GetStateFor(pindex, chainParams.GetConsensus(), warningcache[bit]);
             if (state == ThresholdState::ACTIVE || state == ThresholdState::LOCKED_IN) {
@@ -2632,6 +2680,12 @@ bool CChainState::ConnectTip(BlockValidationState& state, const CChainParams& ch
     // Remove conflicting transactions from the mempool.;
     m_mempool.removeForBlock(blockConnecting.vtx, pindexNew->nHeight);
     disconnectpool.removeForBlock(blockConnecting.vtx);
+    // Transactions accepted before the fork block was connected were signed
+    // without Bitcoin Efficient replay protection and cannot be mined above it.
+    if (pindexNew->nHeight == chainparams.GetConsensus().BTCEForkHeight) {
+        LOCK(m_mempool.cs);
+        m_mempool.Expire(std::chrono::seconds::max());
+    }
     // Update m_chain & related variables.
     m_chain.SetTip(pindexNew);
     UpdateTip(m_mempool, pindexNew, chainparams, *this);
@@ -3147,6 +3201,19 @@ void CChainState::ResetBlockFailureFlags(CBlockIndex *pindex) {
     }
 }
 
+/** Set the memory-only Proof of Computation fields. The parent's fields must already be set. */
+static void UpdatePoCPIndexFields(CBlockIndex* pindex, const Consensus::Params& params)
+{
+    pindex->nPostBlocks = 0;
+    pindex->nWorkBits = 0;
+    if (!pindex->pprev || !params.IsPoCPActive(pindex->nHeight)) return;
+
+    const bool post = pocp::VersionAlgo(pindex->nVersion) == pocp::ALGO_POST;
+    pindex->nPostBlocks = pindex->pprev->nPostBlocks + (post ? 1 : 0);
+    // A PoST block counts the work a hashcash block would have needed in its place.
+    if (post) pindex->nWorkBits = GetNextWorkRequiredForAlgo(pindex->pprev, pocp::ALGO_HASHCASH, pindex->GetBlockTime(), params);
+}
+
 CBlockIndex* BlockManager::AddToBlockIndex(const CBlockHeader& block)
 {
     AssertLockHeld(cs_main);
@@ -3173,6 +3240,7 @@ CBlockIndex* BlockManager::AddToBlockIndex(const CBlockHeader& block)
         pindexNew->BuildSkip();
     }
     pindexNew->nTimeMax = (pindexNew->pprev ? std::max(pindexNew->pprev->nTimeMax, pindexNew->nTime) : pindexNew->nTime);
+    UpdatePoCPIndexFields(pindexNew, Params().GetConsensus());
     pindexNew->nChainWork = (pindexNew->pprev ? pindexNew->pprev->nChainWork : 0) + GetBlockProof(*pindexNew);
     pindexNew->RaiseValidity(BLOCK_VALID_TREE);
     if (pindexBestHeader == nullptr || pindexBestHeader->nChainWork < pindexNew->nChainWork)
@@ -3309,8 +3377,12 @@ static bool FindUndoPos(BlockValidationState &state, int nFile, FlatFilePos &pos
 
 static bool CheckBlockHeader(const CBlockHeader& block, BlockValidationState& state, const Consensus::Params& consensusParams, bool fCheckPOW = true)
 {
-    // Check proof of work matches claimed amount
-    if (fCheckPOW && !CheckProofOfWork(block.GetHash(), block.nBits, consensusParams))
+    // Check proof of work matches claimed amount. A header whose version
+    // selects the PoST lane has no hashcash requirement above the BTCE fork
+    // height; its height is not known here, so AcceptBlockHeader applies this
+    // check to such headers at or below the fork height and
+    // ContextualCheckBlock verifies the PoST proof above it.
+    if (fCheckPOW && pocp::VersionAlgo(block.nVersion) != pocp::ALGO_POST && !CheckProofOfWork(block.GetHash(), block.nBits, consensusParams))
         return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, "high-hash", "proof of work failed");
 
     return true;
@@ -3467,8 +3539,33 @@ static bool ContextualCheckBlockHeader(const CBlockHeader& block, BlockValidatio
     assert(pindexPrev != nullptr);
     const int nHeight = pindexPrev->nHeight + 1;
 
-    // Check proof of work
     const Consensus::Params& consensusParams = params.GetConsensus();
+
+    // The chain must contain the block Bitcoin Efficient forks from.
+    if (nHeight == consensusParams.BTCEForkHeight && !consensusParams.BTCEForkBlockHash.IsNull() && block.GetHash() != consensusParams.BTCEForkBlockHash) {
+        return state.Invalid(BlockValidationResult::BLOCK_CHECKPOINT, "bad-btce-fork-block", "block at the BTCE fork height is not the fork block");
+    }
+
+    if (consensusParams.IsPoCPActive(nHeight)) {
+        const int algo = pocp::VersionAlgo(block.nVersion);
+        if (algo != pocp::ALGO_HASHCASH && algo != pocp::ALGO_POST) {
+            return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, "bad-pocp-algo", strprintf("unknown algoType %d", algo));
+        }
+        if (algo == pocp::ALGO_POST) {
+            // PoST headers cannot be verified without their block, so bound how
+            // many can follow each other.
+            int run = 0;
+            for (const CBlockIndex* pindex = pindexPrev; pindex && run < consensusParams.nPoSTMaxConsecutive; pindex = pindex->pprev) {
+                if (!consensusParams.IsPoCPActive(pindex->nHeight) || pocp::VersionAlgo(pindex->nVersion) != pocp::ALGO_POST) break;
+                ++run;
+            }
+            if (run >= consensusParams.nPoSTMaxConsecutive) {
+                return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, "bad-post-consecutive", "too many consecutive PoST blocks");
+            }
+        }
+    }
+
+    // Check proof of work
     if (block.nBits != GetNextWorkRequired(pindexPrev, &block, consensusParams))
         return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, "bad-diffbits", "incorrect proof of work");
 
@@ -3510,9 +3607,10 @@ static bool ContextualCheckBlockHeader(const CBlockHeader& block, BlockValidatio
  *  in ConnectBlock().
  *  Note that -reindex-chainstate skips the validation that happens here!
  */
-static bool ContextualCheckBlock(const CBlock& block, BlockValidationState& state, const Consensus::Params& consensusParams, const CBlockIndex* pindexPrev)
+static bool ContextualCheckBlock(const CBlock& block, BlockValidationState& state, const Consensus::Params& consensusParams, const CBlockIndex* pindexPrev, bool fCheckPOW = true)
 {
     const int nHeight = pindexPrev == nullptr ? 0 : pindexPrev->nHeight + 1;
+    const bool post_block = consensusParams.IsPoCPActive(nHeight) && pocp::VersionAlgo(block.nVersion) == pocp::ALGO_POST;
 
     // Start enforcing BIP113 (Median Time Past).
     int nLockTimeFlags = 0;
@@ -3559,7 +3657,9 @@ static bool ContextualCheckBlock(const CBlock& block, BlockValidationState& stat
             // The malleation check is ignored; as the transaction tree itself
             // already does not permit it, it is impossible to trigger in the
             // witness tree.
-            if (block.vtx[0]->vin[0].scriptWitness.stack.size() != 1 || block.vtx[0]->vin[0].scriptWitness.stack[0].size() != 32) {
+            // A PoST block carries its proof as a second coinbase witness item.
+            const auto& coinbase_stack = block.vtx[0]->vin[0].scriptWitness.stack;
+            if (coinbase_stack.empty() || coinbase_stack.size() > (post_block ? 2U : 1U) || coinbase_stack[0].size() != 32) {
                 return state.Invalid(BlockValidationResult::BLOCK_MUTATED, "bad-witness-nonce-size", strprintf("%s : invalid witness reserved value size", __func__));
             }
             CHash256().Write(hashWitness).Write(block.vtx[0]->vin[0].scriptWitness.stack[0]).Finalize(hashWitness);
@@ -3575,6 +3675,36 @@ static bool ContextualCheckBlock(const CBlock& block, BlockValidationState& stat
       for (const auto& tx : block.vtx) {
             if (tx->HasWitness()) {
                 return state.Invalid(BlockValidationResult::BLOCK_MUTATED, "unexpected-witness", strprintf("%s : unexpected witness data found", __func__));
+            }
+        }
+    }
+
+    // Proof of Space-Time. The datastore commitment is part of the coinbase
+    // outputs and therefore of the block hash. The proof is witness data: a
+    // block with a missing or malformed proof may be a corrupted copy of a
+    // valid block, so it is reported as mutated rather than invalid.
+    if (post_block) {
+        if (!fHaveWitness) {
+            return state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-post-no-witness-commitment", "PoST block without a witness commitment");
+        }
+        pocp::PostCommitment commitment;
+        if (!pocp::FindPostCommitment(*block.vtx[0], commitment) || commitment.hash_type != pocp::POST_HASH_TYPE_SHA256 ||
+            commitment.size_log2 < consensusParams.nPoSTMinSizeLog2 || commitment.size_log2 > consensusParams.nPoSTMaxSizeLog2) {
+            return state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-post-commitment", "missing or invalid PoST datastore commitment");
+        }
+        if (fCheckPOW) {
+            const auto& coinbase_stack = block.vtx[0]->vin[0].scriptWitness.stack;
+            if (coinbase_stack.size() != 2) {
+                return state.Invalid(BlockValidationResult::BLOCK_MUTATED, "bad-post-proof-missing", "PoST block without a proof");
+            }
+            const CBlockIndex* seed_index = pindexPrev->GetAncestor(GetPostSeedHeight(nHeight, consensusParams));
+            assert(seed_index != nullptr);
+            uint256 digest;
+            if (!pocp::VerifyPostProof(block.GetHash(), pocp::PostSeed(seed_index->GetBlockHash(), commitment), commitment, coinbase_stack[1], digest)) {
+                return state.Invalid(BlockValidationResult::BLOCK_MUTATED, "bad-post-proof", "PoST proof does not match the datastore commitment");
+            }
+            if (!CheckPostWork(digest, commitment.size_log2, block.nBits, consensusParams)) {
+                return state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "high-post-hash", "PoST proof does not meet the target");
             }
         }
     }
@@ -3627,6 +3757,12 @@ bool BlockManager::AcceptBlockHeader(const CBlockHeader& block, BlockValidationS
         if (pindexPrev->nStatus & BLOCK_FAILED_MASK) {
             LogPrintf("ERROR: %s: prev block invalid\n", __func__);
             return state.Invalid(BlockValidationResult::BLOCK_INVALID_PREV, "bad-prevblk");
+        }
+        // CheckBlockHeader skips the hashcash check for versions that select
+        // the PoST lane. That lane does not exist at or below the fork height.
+        if (pocp::VersionAlgo(block.nVersion) == pocp::ALGO_POST && !chainparams.GetConsensus().IsPoCPActive(pindexPrev->nHeight + 1) &&
+            !CheckProofOfWork(hash, block.nBits, chainparams.GetConsensus())) {
+            return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, "high-hash", "proof of work failed");
         }
         if (!ContextualCheckBlockHeader(block, state, *this, chainparams, pindexPrev, GetAdjustedTime()))
             return error("%s: Consensus::ContextualCheckBlockHeader: %s, %s", __func__, hash.ToString(), state.ToString());
@@ -3718,7 +3854,7 @@ static FlatFilePos SaveBlockToDisk(const CBlock& block, int nHeight, CChain& act
         return FlatFilePos();
     }
     if (dbp == nullptr) {
-        if (!WriteBlockToDisk(block, blockPos, chainparams.MessageStart())) {
+        if (!WriteBlockToDisk(block, blockPos, chainparams.DiskMagic())) {
             AbortNode("Failed to write block");
             return FlatFilePos();
         }
@@ -3870,7 +4006,7 @@ bool TestBlockValidity(BlockValidationState& state,
         return error("%s: Consensus::ContextualCheckBlockHeader: %s", __func__, state.ToString());
     if (!CheckBlock(block, state, chainparams.GetConsensus(), fCheckPOW, fCheckMerkleRoot))
         return error("%s: Consensus::CheckBlock: %s", __func__, state.ToString());
-    if (!ContextualCheckBlock(block, state, chainparams.GetConsensus(), pindexPrev))
+    if (!ContextualCheckBlock(block, state, chainparams.GetConsensus(), pindexPrev, fCheckPOW))
         return error("%s: Consensus::ContextualCheckBlock: %s", __func__, state.ToString());
     if (!chainstate.ConnectBlock(block, state, &indexDummy, viewNew, chainparams, true))
         return false;
@@ -4099,6 +4235,7 @@ bool BlockManager::LoadBlockIndex(
     {
         if (ShutdownRequested()) return false;
         CBlockIndex* pindex = item.second;
+        UpdatePoCPIndexFields(pindex, consensus_params);
         pindex->nChainWork = (pindex->pprev ? pindex->pprev->nChainWork : 0) + GetBlockProof(*pindex);
         pindex->nTimeMax = (pindex->pprev ? std::max(pindex->pprev->nTimeMax, pindex->nTime) : pindex->nTime);
         // We can link the chain of blocks for which we've received transactions at some point.
@@ -4229,6 +4366,7 @@ bool CChainState::LoadChainTip(const CChainParams& chainparams)
     PruneBlockIndexCandidates();
 
     tip = m_chain.Tip();
+    SetBTCESigHashSigning(chainparams.GetConsensus().IsPoCPActive(tip->nHeight + 1));
     LogPrintf("Loaded best chain: hashBestChain=%s height=%d date=%s progress=%f\n",
         tip->GetBlockHash().ToString(),
         m_chain.Height(),
@@ -4670,10 +4808,10 @@ void CChainState::LoadExternalBlockFile(const CChainParams& chainparams, FILE* f
             try {
                 // locate a header
                 unsigned char buf[CMessageHeader::MESSAGE_START_SIZE];
-                blkdat.FindByte(chainparams.MessageStart()[0]);
+                blkdat.FindByte(chainparams.DiskMagic()[0]);
                 nRewind = blkdat.GetPos()+1;
                 blkdat >> buf;
-                if (memcmp(buf, chainparams.MessageStart(), CMessageHeader::MESSAGE_START_SIZE))
+                if (memcmp(buf, chainparams.DiskMagic(), CMessageHeader::MESSAGE_START_SIZE))
                     continue;
                 // read size
                 blkdat >> nSize;

@@ -13,6 +13,7 @@
 #include <amount.h>
 #include <banman.h>
 #include <blockfilter.h>
+#include <btcelaunch.h>
 #include <chain.h>
 #include <chainparams.h>
 #include <compat/sanity.h>
@@ -561,6 +562,9 @@ void SetupServerArgs(NodeContext& node)
 
 
     argsman.AddArg("-blockmaxweight=<n>", strprintf("Set maximum BIP141 block weight (default: %d)", DEFAULT_BLOCK_MAX_WEIGHT), ArgsManager::ALLOW_ANY, OptionsCategory::BLOCK_CREATION);
+    argsman.AddArg("-prelaunch", "Run without any network activity. Required on the main network until its launch parameters have been set (default: 0)", ArgsManager::ALLOW_ANY, OptionsCategory::CONNECTION);
+    argsman.AddArg("-postsize=<n>", "Mine PoST blocks with a datastore of 2^<n> entries of 32 bytes; the built-in miner keeps it and its Merkle tree in memory (default: the smallest size the chain allows)", ArgsManager::ALLOW_ANY, OptionsCategory::BLOCK_CREATION);
+    argsman.AddArg("-solomining", "Give out block templates (getblocktemplate) without connected peers and while the chain tip is old. For the first miner of a network that has no other nodes yet (default: 0)", ArgsManager::ALLOW_ANY, OptionsCategory::BLOCK_CREATION);
     argsman.AddArg("-blockmintxfee=<amt>", strprintf("Set lowest fee rate (in %s/kB) for transactions to be included in block creation. (default: %s)", CURRENCY_UNIT, FormatMoney(DEFAULT_BLOCK_MIN_TX_FEE)), ArgsManager::ALLOW_ANY, OptionsCategory::BLOCK_CREATION);
     argsman.AddArg("-blockversion=<n>", "Override block version to test forking scenarios", ArgsManager::ALLOW_ANY | ArgsManager::DEBUG_ONLY, OptionsCategory::BLOCK_CREATION);
 
@@ -806,6 +810,14 @@ static bool AppInitServers(const util::Ref& context, NodeContext& node)
 // Parameter interaction based on rules
 void InitParameterInteraction(ArgsManager& args)
 {
+    if (args.GetBoolArg("-prelaunch", false)) {
+        // Offline: no network activity of any kind.
+        for (const char* option : {"-networkactive", "-listen", "-dnsseed", "-fixedseeds", "-discover", "-listenonion", "-upnp", "-natpmp"}) {
+            args.ForceSetArg(option, "0");
+        }
+        LogPrintf("%s: parameter interaction: -prelaunch=1 -> networking disabled\n", __func__);
+    }
+
     // when specifying an explicit binding address, you want to listen on it
     // even when -connect or -proxy is specified
     if (args.IsArgSet("-bind")) {
@@ -977,6 +989,13 @@ bool AppInitBasicSetup(const ArgsManager& args)
 bool AppInitParameterInteraction(const ArgsManager& args)
 {
     const CChainParams& chainparams = Params();
+    if (chainparams.NetworkIDString() == CBaseChainParams::MAIN) {
+        if (!btce_launch::FINAL && !args.GetBoolArg("-prelaunch", false)) {
+            return InitError(Untranslated("Bitcoin Efficient (BTCE) live networks are disabled: the main network has not been launched in this build, so its launch parameters are placeholders. Use -prelaunch to run offline, or -regtest for development."));
+        }
+    } else if (chainparams.NetworkIDString() != CBaseChainParams::REGTEST) {
+        return InitError(Untranslated("Bitcoin Efficient (BTCE) live networks are disabled: there is no BTCE test network or signet. Use -regtest (with -btceforkheight to exercise the fork rules) for development."));
+    }
     // ********************************************************* Step 2: parameter interactions
 
     // also see: InitParameterInteraction()
@@ -1432,7 +1451,7 @@ bool AppInitMain(const util::Ref& context, NodeContext& node, interfaces::BlockA
             return InitError(strprintf(_("User Agent comment (%s) contains unsafe characters."), cmt));
         uacomments.push_back(cmt);
     }
-    strSubVersion = FormatSubVersion(CLIENT_NAME, CLIENT_VERSION, uacomments);
+    strSubVersion = FormatSubVersion(CLIENT_NAME, BTCE_VERSION, uacomments);
     if (strSubVersion.size() > MAX_SUBVERSION_LENGTH) {
         return InitError(strprintf(_("Total length of network version string (%i) exceeds maximum length (%i). Reduce the number or size of uacomments."),
             strSubVersion.size(), MAX_SUBVERSION_LENGTH));

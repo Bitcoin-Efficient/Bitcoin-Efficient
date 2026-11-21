@@ -65,4 +65,19 @@ void URITests::uriTests()
 
     uri.setUrl(QString("bitcoin-efficient:175tWpb8K1S7NmH4Zx6rewF9WQrcZv245W?amount=1,000.0&label=Wikipedia Example"));
     QVERIFY(!GUIUtil::parseBitcoinEfficientURI(uri, &rv));
+
+    // URIs produced by the wallet must be accepted by its own parser
+    SendCoinsRecipient recipient;
+    recipient.address = QString("175tWpb8K1S7NmH4Zx6rewF9WQrcZv245W");
+    recipient.amount = 100000;
+    recipient.label = QString("Example");
+    const QString formatted = GUIUtil::formatBitcoinEfficientURI(recipient);
+    QVERIFY(formatted.startsWith("bitcoin-efficient:"));
+    QVERIFY(GUIUtil::parseBitcoinEfficientURI(formatted, &rv));
+    QVERIFY(rv.address == recipient.address);
+    QVERIFY(rv.amount == recipient.amount);
+    QVERIFY(rv.label == recipient.label);
+
+    // Bitcoin payment URIs belong to a different network
+    QVERIFY(!GUIUtil::parseBitcoinEfficientURI("bitcoin:175tWpb8K1S7NmH4Zx6rewF9WQrcZv245W", &rv));
 }

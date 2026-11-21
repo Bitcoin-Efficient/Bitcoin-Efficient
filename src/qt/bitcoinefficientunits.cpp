@@ -67,9 +67,9 @@ QString BitcoinEfficientUnits::description(int unit)
 {
     switch(unit)
     {
-    case BTCE: return QString("Bitcoins");
-    case mBTCE: return QString("Milli-Bitcoins (1 / 1" THIN_SP_UTF8 "000)");
-    case uBTCE: return QString("Micro-Bitcoins (bits) (1 / 1" THIN_SP_UTF8 "000" THIN_SP_UTF8 "000)");
+    case BTCE: return QString("Bitcoin Efficient");
+    case mBTCE: return QString("Milli-Bitcoin Efficient (1 / 1" THIN_SP_UTF8 "000)");
+    case uBTCE: return QString("Micro-Bitcoin Efficient (bits) (1 / 1" THIN_SP_UTF8 "000" THIN_SP_UTF8 "000)");
     case SAT: return QString("Satoshi (sat) (1 / 100" THIN_SP_UTF8 "000" THIN_SP_UTF8 "000)");
     default: return QString("???");
     }
@@ -79,9 +79,9 @@ qint64 BitcoinEfficientUnits::factor(int unit)
 {
     switch(unit)
     {
-    case BTCE: return 100000000;
-    case mBTCE: return 100000;
-    case uBTCE: return 100;
+    case BTCE: return COIN;
+    case mBTCE: return COIN / 1000;
+    case uBTCE: return COIN / 1000000;
     case SAT: return 1;
     default: return 100000000;
     }
@@ -212,7 +212,7 @@ bool BitcoinEfficientUnits::parse(int unit, const QString &value, CAmount *val_o
 QString BitcoinEfficientUnits::getAmountColumnTitle(int unit)
 {
     QString amountTitle = QObject::tr("Amount");
-    if (BitcoinUnits::valid(unit))
+    if (BitcoinEfficientUnits::valid(unit))
     {
         amountTitle += " ("+BitcoinEfficientUnits::shortName(unit) + ")";
     }

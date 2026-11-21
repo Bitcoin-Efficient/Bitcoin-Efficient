@@ -222,6 +222,9 @@ BOOST_AUTO_TEST_CASE(tx_valid)
 
             PrecomputedTransactionData txdata(tx);
             unsigned int verify_flags = ParseScriptFlags(test[2].get_str());
+            // The vectors are Bitcoin transactions: their signatures do not commit
+            // to the Bitcoin Efficient message, so that flag is always excluded.
+            verify_flags |= SCRIPT_VERIFY_BTCE_SIGHASH;
 
             // Check that the test gives a valid combination of flags (otherwise VerifyScript will throw). Don't edit the flags.
             if (~verify_flags != FillFlags(~verify_flags)) {

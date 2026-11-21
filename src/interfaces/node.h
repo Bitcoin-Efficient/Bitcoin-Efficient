@@ -38,6 +38,7 @@ namespace interfaces {
 class Handler;
 class WalletClient;
 struct BlockTip;
+struct BTCEStatus;
 
 //! Block and header tip information
 struct BlockAndHeaderTipInfo
@@ -137,6 +138,9 @@ public:
     //! Get verification progress.
     virtual double getVerificationProgress() = 0;
 
+    //! Get the state of the Bitcoin Efficient fork and its Proof of Computation lanes.
+    virtual BTCEStatus getBTCEStatus() = 0;
+
     //! Is initial block download.
     virtual bool isInitialBlockDownload() = 0;
 
@@ -233,6 +237,18 @@ struct BlockTip {
     int block_height;
     int64_t block_time;
     uint256 block_hash;
+};
+
+//! Bitcoin Efficient fork and Proof of Computation state at the chain tip.
+struct BTCEStatus {
+    bool has_fork{false};          //!< This network has a fork block.
+    int fork_height{0};
+    int tip_height{0};
+    bool active{false};            //!< The next block follows Proof of Computation rules.
+    bool tip_is_post{false};       //!< Lane of the tip, if it is above the fork block.
+    int post_blocks{0};            //!< PoST blocks above the fork block.
+    double hashcash_difficulty{0}; //!< Difficulty of a hashcash block found now.
+    double post_difficulty{0};     //!< Difficulty of a PoST block found now.
 };
 
 } // namespace interfaces

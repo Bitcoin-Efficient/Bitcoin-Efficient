@@ -32,8 +32,9 @@ int64_t UpdateTime(CBlockHeader* pblock, const Consensus::Params& consensusParam
     if (nOldTime < nNewTime)
         pblock->nTime = nNewTime;
 
-    // Updating time can change work required on testnet:
-    if (consensusParams.fPowAllowMinDifficultyBlocks)
+    // Updating time can change work required on testnet, and above the BTCE
+    // fork height once a block is late.
+    if (consensusParams.fPowAllowMinDifficultyBlocks || consensusParams.IsPoCPActive(pindexPrev->nHeight + 1))
         pblock->nBits = GetNextWorkRequired(pindexPrev, pblock, consensusParams);
 
     return nNewTime - nOldTime;
@@ -158,7 +159,14 @@ std::unique_ptr<CBlockTemplate> BlockAssembler::CreateNewBlock(CChainState& chai
     coinbaseTx.vin[0].prevout.SetNull();
     coinbaseTx.vout.resize(1);
     coinbaseTx.vout[0].scriptPubKey = scriptPubKeyIn;
-    coinbaseTx.vout[0].nValue = nFees + GetBlockSubsidy(nHeight, chainparams.GetConsensus());
+    const CAmount block_reward = nFees + GetBlockSubsidy(nHeight, chainparams.GetConsensus());
+    coinbaseTx.vout[0].nValue = block_reward;
+    const CAmount creator_share = GetBTCECreatorShare(block_reward, nHeight, chainparams.GetConsensus());
+    if (creator_share > 0) {
+        const std::vector<unsigned char>& creator_script = chainparams.GetConsensus().BTCECreatorScript;
+        coinbaseTx.vout[0].nValue -= creator_share;
+        coinbaseTx.vout.emplace_back(creator_share, CScript(creator_script.begin(), creator_script.end()));
+    }
     coinbaseTx.vin[0].scriptSig = CScript() << nHeight << OP_0;
     pblock->vtx[0] = MakeTransactionRef(std::move(coinbaseTx));
     pblocktemplate->vchCoinbaseCommitment = GenerateCoinbaseCommitment(*pblock, pindexPrev, chainparams.GetConsensus());

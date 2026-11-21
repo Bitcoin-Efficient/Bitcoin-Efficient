@@ -3,12 +3,12 @@
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 #if defined(HAVE_CONFIG_H)
-#include <config/bitcoinefficient-config.h>
+#include <config/bitcoin-efficient-config.h>
 #endif
 
 #include <qt/paymentserver.h>
 
-#include <qt/bitcoiefficientnunits.h>
+#include <qt/bitcoinefficientunits.h>
 #include <qt/guiutil.h>
 #include <qt/optionsmodel.h>
 

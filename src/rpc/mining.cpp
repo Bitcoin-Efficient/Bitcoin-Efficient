@@ -10,10 +10,12 @@
 #include <consensus/params.h>
 #include <consensus/validation.h>
 #include <core_io.h>
+#include <hash.h>
 #include <key_io.h>
 #include <miner.h>
 #include <net.h>
 #include <node/context.h>
+#include <pocp.h>
 #include <policy/fees.h>
 #include <pow.h>
 #include <rpc/blockchain.h>
@@ -24,6 +26,7 @@
 #include <script/script.h>
 #include <script/signingprovider.h>
 #include <shutdown.h>
+#include <sync.h>
 #include <txmempool.h>
 #include <univalue.h>
 #include <util/fees.h>
@@ -105,18 +108,82 @@ static RPCHelpMan getnetworkhashps()
     };
 }
 
-static bool GenerateBlock(ChainstateManager& chainman, CBlock& block, uint64_t& max_tries, unsigned int& extra_nonce, uint256& block_hash)
+/** Largest datastore the built-in miner will hold in memory (2 GiB of entries). */
+static const int MAX_MINING_POST_SIZE_LOG2 = 26;
+
+static int ParseMiningAlgo(const UniValue& param)
+{
+    if (param.isNull()) return pocp::ALGO_HASHCASH;
+    const std::string& name = param.get_str();
+    if (name == "hashcash") return pocp::ALGO_HASHCASH;
+    if (name == "post") return pocp::ALGO_POST;
+    throw JSONRPCError(RPC_INVALID_PARAMETER, "algo must be \"hashcash\" or \"post\"");
+}
+
+/** Datastore of the built-in PoST miner. Filling one is expensive, so the last one is kept. */
+static std::shared_ptr<const pocp::PostDatastore> GetMiningDatastore(const uint256& seed, int size_log2)
+{
+    static Mutex mutex;
+    static std::shared_ptr<const pocp::PostDatastore> cached;
+    LOCK(mutex);
+    if (!cached || cached->Seed() != seed || cached->SizeLog2() != size_log2) {
+        cached.reset();
+        cached = std::make_shared<const pocp::PostDatastore>(seed, size_log2);
+    }
+    return cached;
+}
+
+static bool GenerateBlock(ChainstateManager& chainman, CBlock& block, uint64_t& max_tries, unsigned int& extra_nonce, uint256& block_hash, int algo = pocp::ALGO_HASHCASH)
 {
     block_hash.SetNull();
+
+    CChainParams chainparams(Params());
+    const Consensus::Params& consensus = chainparams.GetConsensus();
+
+    std::shared_ptr<const pocp::PostDatastore> datastore;
+    pocp::PostCommitment commitment;
+    if (algo == pocp::ALGO_POST) {
+        const int64_t size_log2 = gArgs.GetArg("-postsize", consensus.nPoSTMinSizeLog2);
+        if (size_log2 < consensus.nPoSTMinSizeLog2 || size_log2 > std::min(consensus.nPoSTMaxSizeLog2, MAX_MINING_POST_SIZE_LOG2)) {
+            throw JSONRPCError(RPC_INVALID_PARAMETER, strprintf("-postsize must be between %d and %d", consensus.nPoSTMinSizeLog2, std::min(consensus.nPoSTMaxSizeLog2, MAX_MINING_POST_SIZE_LOG2)));
+        }
+        uint256 epoch_seed;
+        {
+            LOCK(cs_main);
+            const CBlockIndex* prev = chainman.m_blockman.LookupBlockIndex(block.hashPrevBlock);
+            CHECK_NONFATAL(prev);
+            const int height = prev->nHeight + 1;
+            if (!consensus.IsPoCPActive(height)) {
+                throw JSONRPCError(RPC_INVALID_PARAMETER, "PoST blocks are only valid above the BTCE fork height");
+            }
+            block.nVersion = pocp::VersionWithAlgo(block.nVersion, pocp::ALGO_POST);
+            block.nBits = GetNextWorkRequired(prev, &block, consensus);
+            epoch_seed = prev->GetAncestor(GetPostSeedHeight(height, consensus))->GetBlockHash();
+        }
+        // The datastore key only has to be stable, so that the datastore can
+        // be reused for every block of an epoch paying to the same script.
+        commitment.hash_type = pocp::POST_HASH_TYPE_SHA256;
+        commitment.size_log2 = static_cast<uint8_t>(size_log2);
+        commitment.key = (CHashWriter(SER_GETHASH, 0) << block.vtx[0]->vout[0].scriptPubKey).GetSHA256();
+        datastore = GetMiningDatastore(pocp::PostSeed(epoch_seed, commitment), commitment.size_log2);
+        commitment.root = datastore->Root();
+
+        CMutableTransaction coinbase(*block.vtx[0]);
+        coinbase.vout.emplace_back(0, pocp::PostCommitmentScript(commitment));
+        block.vtx[0] = MakeTransactionRef(std::move(coinbase));
+    }
 
     {
         LOCK(cs_main);
         IncrementExtraNonce(&block, ::ChainActive().Tip(), extra_nonce);
     }
 
-    CChainParams chainparams(Params());
+    const auto solved = [&] {
+        if (datastore) return CheckPostWork(datastore->Digest(block.GetHash()), commitment.size_log2, block.nBits, consensus);
+        return CheckProofOfWork(block.GetHash(), block.nBits, consensus);
+    };
 
-    while (max_tries > 0 && block.nNonce < std::numeric_limits<uint32_t>::max() && !CheckProofOfWork(block.GetHash(), block.nBits, chainparams.GetConsensus()) && !ShutdownRequested()) {
+    while (max_tries > 0 && block.nNonce < std::numeric_limits<uint32_t>::max() && !solved() && !ShutdownRequested()) {
         ++block.nNonce;
         --max_tries;
     }
@@ -125,6 +192,17 @@ static bool GenerateBlock(ChainstateManager& chainman, CBlock& block, uint64_t& 
     }
     if (block.nNonce == std::numeric_limits<uint32_t>::max()) {
         return true;
+    }
+
+    if (datastore) {
+        // The proof is witness data and does not change the block hash.
+        CMutableTransaction coinbase(*block.vtx[0]);
+        std::vector<std::vector<unsigned char>>& stack = coinbase.vin[0].scriptWitness.stack;
+        if (stack.size() != 1) {
+            throw JSONRPCError(RPC_INTERNAL_ERROR, "PoST blocks need a witness commitment");
+        }
+        stack.push_back(datastore->Prove(block.GetHash()));
+        block.vtx[0] = MakeTransactionRef(std::move(coinbase));
     }
 
     std::shared_ptr<const CBlock> shared_pblock = std::make_shared<const CBlock>(block);
@@ -136,7 +214,7 @@ static bool GenerateBlock(ChainstateManager& chainman, CBlock& block, uint64_t& 
     return true;
 }
 
-static UniValue generateBlocks(ChainstateManager& chainman, const CTxMemPool& mempool, const CScript& coinbase_script, int nGenerate, uint64_t nMaxTries)
+static UniValue generateBlocks(ChainstateManager& chainman, const CTxMemPool& mempool, const CScript& coinbase_script, int nGenerate, uint64_t nMaxTries, int algo = pocp::ALGO_HASHCASH)
 {
     int nHeightEnd = 0;
     int nHeight = 0;
@@ -156,7 +234,7 @@ static UniValue generateBlocks(ChainstateManager& chainman, const CTxMemPool& me
         CBlock *pblock = &pblocktemplate->block;
 
         uint256 block_hash;
-        if (!GenerateBlock(chainman, *pblock, nMaxTries, nExtraNonce, block_hash)) {
+        if (!GenerateBlock(chainman, *pblock, nMaxTries, nExtraNonce, block_hash, algo)) {
             break;
         }
 
@@ -211,6 +289,7 @@ static RPCHelpMan generatetodescriptor()
             {"num_blocks", RPCArg::Type::NUM, RPCArg::Optional::NO, "How many blocks are generated immediately."},
             {"descriptor", RPCArg::Type::STR, RPCArg::Optional::NO, "The descriptor to send the newly generated bitcoin to."},
             {"maxtries", RPCArg::Type::NUM, /* default */ ToString(DEFAULT_MAX_TRIES), "How many iterations to try."},
+            {"algo", RPCArg::Type::STR, /* default */ "hashcash", "The Proof of Computation lane to mine in: \"hashcash\" or \"post\" (only above the BTCE fork height)."},
         },
         RPCResult{
             RPCResult::Type::ARR, "", "hashes of blocks generated",
@@ -234,7 +313,7 @@ static RPCHelpMan generatetodescriptor()
     const CTxMemPool& mempool = EnsureMemPool(request.context);
     ChainstateManager& chainman = EnsureChainman(request.context);
 
-    return generateBlocks(chainman, mempool, coinbase_script, num_blocks, max_tries);
+    return generateBlocks(chainman, mempool, coinbase_script, num_blocks, max_tries, ParseMiningAlgo(request.params[3]));
 },
     };
 }
@@ -254,6 +333,7 @@ static RPCHelpMan generatetoaddress()
                     {"nblocks", RPCArg::Type::NUM, RPCArg::Optional::NO, "How many blocks are generated immediately."},
                     {"address", RPCArg::Type::STR, RPCArg::Optional::NO, "The address to send the newly generated bitcoin to."},
                     {"maxtries", RPCArg::Type::NUM, /* default */ ToString(DEFAULT_MAX_TRIES), "How many iterations to try."},
+                    {"algo", RPCArg::Type::STR, /* default */ "hashcash", "The Proof of Computation lane to mine in: \"hashcash\" or \"post\" (only above the BTCE fork height)."},
                 },
                 RPCResult{
                     RPCResult::Type::ARR, "", "hashes of blocks generated",
@@ -281,7 +361,7 @@ static RPCHelpMan generatetoaddress()
 
     CScript coinbase_script = GetScriptForDestination(destination);
 
-    return generateBlocks(chainman, mempool, coinbase_script, num_blocks, max_tries);
+    return generateBlocks(chainman, mempool, coinbase_script, num_blocks, max_tries, ParseMiningAlgo(request.params[3]));
 },
     };
 }
@@ -565,6 +645,11 @@ static RPCHelpMan getblocktemplate()
                     {RPCResult::Type::STR_HEX, "key", "values must be in the coinbase (keys may be ignored)"},
                 }},
                 {RPCResult::Type::NUM, "coinbasevalue", "maximum allowable input to coinbase transaction, including the generation award and transaction fees (in satoshis)"},
+                {RPCResult::Type::OBJ, "btcecreator", /* optional */ true, "output the coinbase transaction must contain (only when a creator share applies)",
+                    {
+                        {RPCResult::Type::STR_HEX, "script", "scriptPubKey of the output"},
+                        {RPCResult::Type::NUM, "value", "value of the output when the coinbase pays out all of coinbasevalue; in general, 5% of the total value of the coinbase outputs, rounded down (in satoshis)"},
+                    }},
                 {RPCResult::Type::STR, "longpollid", "an id to include with a request to longpoll on an update to this template"},
                 {RPCResult::Type::STR, "target", "The hash target"},
                 {RPCResult::Type::NUM_TIME, "mintime", "The minimum timestamp appropriate for the next block time, expressed in " + UNIX_EPOCH_TIME},
@@ -580,6 +665,15 @@ static RPCHelpMan getblocktemplate()
                 {RPCResult::Type::STR, "bits", "compressed target of next block"},
                 {RPCResult::Type::NUM, "height", "The height of the next block"},
                 {RPCResult::Type::STR, "default_witness_commitment", /* optional */ true, "a valid witness commitment for the unmodified block template"},
+                {RPCResult::Type::OBJ, "pocp", /* optional */ true, "Proof of Computation data (only above the BTCE fork height)",
+                    {
+                        {RPCResult::Type::STR, "algo", "the lane this template is for"},
+                        {RPCResult::Type::STR, "postbits", "compressed target a PoST block at this height would need"},
+                        {RPCResult::Type::NUM_TIME, "bitsmaxtime", /* optional */ true, "latest block time for which 'bits' and 'postbits' hold; a later one makes both targets easier (absent where targets never change)"},
+                        {RPCResult::Type::STR_HEX, "postepochseed", "hash of the block that seeds PoST datastores at this height"},
+                        {RPCResult::Type::NUM, "postminsize", "log2 of the smallest allowed datastore"},
+                        {RPCResult::Type::NUM, "postmaxsize", "log2 of the largest allowed datastore"},
+                    }},
             }},
         },
         RPCExamples{
@@ -659,7 +753,7 @@ static RPCHelpMan getblocktemplate()
     if(!node.connman)
         throw JSONRPCError(RPC_CLIENT_P2P_DISABLED, "Error: Peer-to-peer functionality missing or disabled");
 
-    if (!Params().IsTestChain()) {
+    if (!Params().IsTestChain() && !gArgs.GetBoolArg("-solomining", false)) {
         if (node.connman->GetNodeCount(ConnectionDirection::Both) == 0) {
             throw JSONRPCError(RPC_CLIENT_NOT_CONNECTED, PACKAGE_NAME " is not connected!");
         }
@@ -883,7 +977,16 @@ static RPCHelpMan getblocktemplate()
     result.pushKV("previousblockhash", pblock->hashPrevBlock.GetHex());
     result.pushKV("transactions", transactions);
     result.pushKV("coinbaseaux", aux);
-    result.pushKV("coinbasevalue", (int64_t)pblock->vtx[0]->vout[0].nValue);
+    // The whole reward, including any part that must go to the creator script.
+    const CAmount coinbase_value = pblock->vtx[0]->GetValueOut();
+    result.pushKV("coinbasevalue", (int64_t)coinbase_value);
+    const CAmount creator_share = GetBTCECreatorShare(coinbase_value, pindexPrev->nHeight + 1, consensusParams);
+    if (creator_share > 0) {
+        UniValue creator(UniValue::VOBJ);
+        creator.pushKV("script", HexStr(consensusParams.BTCECreatorScript));
+        creator.pushKV("value", (int64_t)creator_share);
+        result.pushKV("btcecreator", creator);
+    }
     result.pushKV("longpollid", ::ChainActive().Tip()->GetBlockHash().GetHex() + ToString(nTransactionsUpdatedLast));
     result.pushKV("target", hashTarget.GetHex());
     result.pushKV("mintime", (int64_t)pindexPrev->GetMedianTimePast()+1);
@@ -905,6 +1008,22 @@ static RPCHelpMan getblocktemplate()
     result.pushKV("curtime", pblock->GetBlockTime());
     result.pushKV("bits", strprintf("%08x", pblock->nBits));
     result.pushKV("height", (int64_t)(pindexPrev->nHeight+1));
+
+    if (consensusParams.IsPoCPActive(pindexPrev->nHeight + 1)) {
+        // The template is for the hashcash lane. These fields describe what a
+        // PoST block at the same height would need.
+        UniValue pocp_info(UniValue::VOBJ);
+        pocp_info.pushKV("algo", "hashcash");
+        pocp_info.pushKV("postbits", strprintf("%08x", GetNextWorkRequiredForAlgo(pindexPrev, pocp::ALGO_POST, pblock->GetBlockTime(), consensusParams)));
+        if (!consensusParams.fPoCPNoRetargeting) {
+            // Later block times need the targets to be computed again.
+            pocp_info.pushKV("bitsmaxtime", GetPoCPBitsMaxTime(pindexPrev, pblock->GetBlockTime(), consensusParams));
+        }
+        pocp_info.pushKV("postepochseed", pindexPrev->GetAncestor(GetPostSeedHeight(pindexPrev->nHeight + 1, consensusParams))->GetBlockHash().GetHex());
+        pocp_info.pushKV("postminsize", consensusParams.nPoSTMinSizeLog2);
+        pocp_info.pushKV("postmaxsize", consensusParams.nPoSTMaxSizeLog2);
+        result.pushKV("pocp", pocp_info);
+    }
 
     if (consensusParams.signet_blocks) {
         result.pushKV("signet_challenge", HexStr(consensusParams.signet_challenge));

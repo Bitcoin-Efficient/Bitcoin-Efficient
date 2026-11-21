@@ -10,6 +10,13 @@
 
 BOOST_FIXTURE_TEST_SUITE(amount_tests, BasicTestingSetup)
 
+BOOST_AUTO_TEST_CASE(BitcoinHistoryDenominationTest)
+{
+    BOOST_CHECK_EQUAL(COIN, CAmount(100000000));
+    BOOST_CHECK_EQUAL(50 * COIN, CAmount(5000000000));
+    BOOST_CHECK_EQUAL(MAX_MONEY, CAmount(2100000000000000));
+}
+
 BOOST_AUTO_TEST_CASE(MoneyRangeTest)
 {
     BOOST_CHECK_EQUAL(MoneyRange(CAmount(-1)), false);

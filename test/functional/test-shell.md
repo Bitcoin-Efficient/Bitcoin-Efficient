@@ -4,43 +4,43 @@ Test Shell for Interactive Environments
 This document describes how to use the `TestShell` submodule in the functional
 test suite.
 
-The `TestShell` submodule extends the `BitcoinEfficientTestFramework` functionality to
+The `TestShell` submodule extends the `BitcoinTestFramework` functionality to
 external interactive environments for prototyping and educational purposes. Just
-like `BitcoinEfficientTestFramework`, the `TestShell` allows the user to:
+like `BitcoinTestFramework`, the `TestShell` allows the user to:
 
-* Manage regtest btced subprocesses.
-* Access RPC interfaces of the underlying btced instances.
+* Manage regtest bitcoin-efficientd subprocesses.
+* Access RPC interfaces of the underlying bitcoin-efficientd instances.
 * Log events to the functional test logging utility.
 
 The `TestShell` can be useful in interactive environments where it is necessary
-to extend the object lifetime of the underlying `BitcoinEfficientTestFramework` between
+to extend the object lifetime of the underlying `BitcoinTestFramework` between
 user inputs. Such environments include the Python3 command line interpreter or
 [Jupyter](https://jupyter.org/) notebooks running a Python3 kernel.
 
 ## 1. Requirements
 
 * Python3
-* `btced` built in the same repository as the `TestShell`.
+* `bitcoin-efficientd` built in the same repository as the `TestShell`.
 
-## 2. Importing `TestShell` from the Bitcoin Efficient repository
+## 2. Importing `TestShell` from the Bitcoin Core repository
 
-We can import the `TestShell` by adding the path of the Bitcoin Efficient
+We can import the `TestShell` by adding the path of the Bitcoin Core
 `test_framework` module to the beginning of the PATH variable, and then
 importing the `TestShell` class from the `test_shell` sub-package.
 
 ```
 >>> import sys
->>> sys.path.insert(0, "/path/to/btce/test/functional")
+>>> sys.path.insert(0, "/path/to/bitcoin/test/functional")
 >>> from test_framework.test_shell import TestShell
 ```
 
-The following `TestShell` methods manage the lifetime of the underlying btced
+The following `TestShell` methods manage the lifetime of the underlying bitcoin-efficientd
 processes and logging utilities.
 
 * `TestShell.setup()`
 * `TestShell.shutdown()`
 
-The `TestShell` inherits all `BitcoinEfficientTestFramework` members and methods, such
+The `TestShell` inherits all `BitcoinTestFramework` members and methods, such
 as:
 * `TestShell.nodes[index].rpc_method()`
 * `TestShell.log.info("Custom log message")`
@@ -52,16 +52,16 @@ The following sections demonstrate how to initialize, run, and shut down a
 
 ```
 >>> test = TestShell().setup(num_nodes=2, setup_clean_chain=True)
-20XX-XX-XXTXX:XX:XX.XXXXXXX TestFramework (INFO): Initializing test directory /path/to/btce_func_test_XXXXXXX
+20XX-XX-XXTXX:XX:XX.XXXXXXX TestFramework (INFO): Initializing test directory /path/to/bitcoin_func_test_XXXXXXX
 ```
 The `TestShell` forwards all functional test parameters of the parent
-`BitcoinEfficientTestFramework` object. The full set of argument keywords which can be
+`BitcoinTestFramework` object. The full set of argument keywords which can be
 used to initialize the `TestShell` can be found in [section
 #6](#custom-testshell-parameters) of this document.
 
 **Note: Running multiple instances of `TestShell` is not allowed.** Running a
 single process also ensures that logging remains consolidated in the same
-temporary folder. If you need more btced nodes than set by default (1),
+temporary folder. If you need more bitcoin-efficientd nodes than set by default (1),
 simply increase the `num_nodes` parameter during setup.
 
 ```
@@ -71,12 +71,12 @@ TestShell is already running!
 
 ## 4. Interacting with the `TestShell`
 
-Unlike the `BitcoinEfficientTestFramework` class, the `TestShell` keeps the underlying
-Bitcoinefficientd subprocesses (nodes) and logging utilities running until the user
+Unlike the `BitcoinTestFramework` class, the `TestShell` keeps the underlying
+Bitcoind subprocesses (nodes) and logging utilities running until the user
 explicitly shuts down the `TestShell` object.
 
-During the time between the `setup` and `shutdown` calls, all `btced` node
-processes and `BitcoinEfficientTestFramework` convenience methods can be accessed
+During the time between the `setup` and `shutdown` calls, all `bitcoin-efficientd` node
+processes and `BitcoinTestFramework` convenience methods can be accessed
 interactively.
 
 **Example: Mining a regtest chain**
@@ -126,18 +126,18 @@ test-framework**. Modules such as
 [key.py](../test/functional/test_framework/key.py),
 [script.py](../test/functional/test_framework/script.py) and
 [messages.py](../test/functional/test_framework/messages.py) are particularly
-useful in constructing objects which can be passed to the btced nodes managed
+useful in constructing objects which can be passed to the bitcoin-efficientd nodes managed
 by a running `TestShell` object.
 
 ## 5. Shutting the `TestShell` down
 
-Shutting down the `TestShell` will safely tear down all running btced
+Shutting down the `TestShell` will safely tear down all running bitcoin-efficientd
 instances and remove all temporary data and logging directories.
 
 ```
 >>> test.shutdown()
 20XX-XX-XXTXX:XX:XX.XXXXXXX TestFramework (INFO): Stopping nodes
-20XX-XX-XXTXX:XX:XX.XXXXXXX TestFramework (INFO): Cleaning up /path/to/btce_func_test_XXXXXXX on exit
+20XX-XX-XXTXX:XX:XX.XXXXXXX TestFramework (INFO): Cleaning up /path/to/bitcoin_func_test_XXXXXXX on exit
 20XX-XX-XXTXX:XX:XX.XXXXXXX TestFramework (INFO): Tests successful
 ```
 To prevent the logs from being removed after a shutdown, simply set the
@@ -146,20 +146,20 @@ To prevent the logs from being removed after a shutdown, simply set the
 >>> test.options.nocleanup = True
 >>> test.shutdown()
 20XX-XX-XXTXX:XX:XX.XXXXXXX TestFramework (INFO): Stopping nodes
-20XX-XX-XXTXX:XX:XX.XXXXXXX TestFramework (INFO): Not cleaning up dir /path/to/btce_func_test_XXXXXXX on exit
+20XX-XX-XXTXX:XX:XX.XXXXXXX TestFramework (INFO): Not cleaning up dir /path/to/bitcoin_func_test_XXXXXXX on exit
 20XX-XX-XXTXX:XX:XX.XXXXXXX TestFramework (INFO): Tests successful
 ```
 
-The following utility consolidates logs from the btced nodes and the
-underlying `BitcoinEfficientTestFramework`:
+The following utility consolidates logs from the bitcoin-efficientd nodes and the
+underlying `BitcoinTestFramework`:
 
-* `/path/to/btce/test/functional/combine_logs.py
-  '/path/to/btce_func_test_XXXXXXX'`
+* `/path/to/bitcoin/test/functional/combine_logs.py
+  '/path/to/bitcoin_func_test_XXXXXXX'`
 
 ## 6. Custom `TestShell` parameters
 
 The `TestShell` object initializes with the default settings inherited from the
-`BitcoinEfficientTestFramework` class. The user can override these in
+`BitcoinTestFramework` class. The user can override these in
 `TestShell.setup(key=value)`.
 
 **Note:** `TestShell.reset()` will reset test parameters to default values and
@@ -167,20 +167,20 @@ can be called after the TestShell is shut down.
 
 | Test parameter key | Default Value | Description |
 |---|---|---|
-| `bind_to_localhost_only` | `True` | Binds btced RPC services to `127.0.0.1` if set to `True`.|
-| `cachedir` | `"/path/to/btce/test/cache"` | Sets the btced datadir directory. |
-| `chain`  | `"regtest"` | Sets the chain-type for the underlying test btced processes. |
-| `configfile` | `"/path/to/btce/test/config.ini"` | Sets the location of the test framework config file. |
-| `coveragedir` | `None` | Records btced RPC test coverage into this directory if set. |
+| `bind_to_localhost_only` | `True` | Binds bitcoin-efficientd RPC services to `127.0.0.1` if set to `True`.|
+| `cachedir` | `"/path/to/bitcoin/test/cache"` | Sets the bitcoin-efficientd datadir directory. |
+| `chain`  | `"regtest"` | Sets the chain-type for the underlying test bitcoin-efficientd processes. |
+| `configfile` | `"/path/to/bitcoin/test/config.ini"` | Sets the location of the test framework config file. |
+| `coveragedir` | `None` | Records bitcoin-efficientd RPC test coverage into this directory if set. |
 | `loglevel` | `INFO` | Logs events at this level and higher. Can be set to `DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL`. |
 | `nocleanup` | `False` | Cleans up temporary test directory if set to `True` during `shutdown`. |
-| `noshutdown` | `False` | Does not stop btced instances after `shutdown` if set to `True`. |
-| `num_nodes` | `1` | Sets the number of initialized btced processes. |
+| `noshutdown` | `False` | Does not stop bitcoin-efficientd instances after `shutdown` if set to `True`. |
+| `num_nodes` | `1` | Sets the number of initialized bitcoin-efficientd processes. |
 | `perf` | False | Profiles running nodes with `perf` for the duration of the test if set to `True`. |
-| `rpc_timeout` | `60` | Sets the RPC server timeout for the underlying btced processes. |
+| `rpc_timeout` | `60` | Sets the RPC server timeout for the underlying bitcoin-efficientd processes. |
 | `setup_clean_chain` | `False` | A 200-block-long chain is initialized from cache by default. Instead, `setup_clean_chain` initializes an empty blockchain if set to `True`. |
 | `randomseed` | Random Integer | `TestShell.options.randomseed` is a member of `TestShell` which can be accessed during a test to seed a random generator. User can override default with a constant value for reproducible test runs. |
-| `supports_cli` | `False` | Whether the btce-cli utility is compiled and available for the test. |
+| `supports_cli` | `False` | Whether the bitcoin-efficient-cli utility is compiled and available for the test. |
 | `tmpdir` | `"/var/folders/.../"` | Sets directory for test logs. Will be deleted upon a successful test run unless `nocleanup` is set to `True` |
 | `trace_rpc` | `False` | Logs all RPC calls if set to `True`. |
-| `usecli` | `False` | Uses the btce-cli interface for all btced commands instead of directly calling the RPC server. Requires `supports_cli`. |
+| `usecli` | `False` | Uses the bitcoin-efficient-cli interface for all bitcoin-efficientd commands instead of directly calling the RPC server. Requires `supports_cli`. |

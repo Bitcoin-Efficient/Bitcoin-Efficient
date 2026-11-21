@@ -122,8 +122,8 @@ void setupAddressWidget(QValidatedLineEdit *widget, QWidget *parent)
 
 bool parseBitcoinEfficientURI(const QUrl &uri, SendCoinsRecipient *out)
 {
-    // return if URI is not valid or is no bitcoinefficient: URI
-    if(!uri.isValid() || uri.scheme() != QString("bitcoinefficient"))
+    // return if URI is not valid or is no bitcoin-efficient: URI
+    if(!uri.isValid() || uri.scheme() != QString("bitcoin-efficient"))
         return false;
 
     SendCoinsRecipient rv;
@@ -187,7 +187,7 @@ QString formatBitcoinEfficientURI(const SendCoinsRecipient &info)
 {
     bool bech_32 = info.address.startsWith(QString::fromStdString(Params().Bech32HRP() + "1"));
 
-    QString ret = QString("bitcoinefficient:%1").arg(bech_32 ? info.address.toUpper() : info.address);
+    QString ret = QString("bitcoin-efficient:%1").arg(bech_32 ? info.address.toUpper() : info.address);
     int paramCount = 0;
 
     if (info.amount)
@@ -407,7 +407,7 @@ void openDebugLogfile()
 
 bool openBitcoinEfficientConf()
 {
-    fs::path pathConfig = GetConfigFile(gArgs.GetArg("-conf", BITCOINEFFICIENT_CONF_FILENAME));
+    fs::path pathConfig = GetConfigFile(gArgs.GetArg("-conf", BITCOIN_CONF_FILENAME));
 
     /* Create the file */
     fsbridge::ofstream configFile(pathConfig, std::ios_base::app);
@@ -417,7 +417,7 @@ bool openBitcoinEfficientConf()
 
     configFile.close();
 
-    /* Open bitcoinefficient.conf with the associated application */
+    /* Open bitcoin-efficient.conf with the associated application */
     bool res = QDesktopServices::openUrl(QUrl::fromLocalFile(boostPathToQString(pathConfig)));
 #ifdef Q_OS_MAC
     // Workaround for macOS-specific behavior; see #15409.

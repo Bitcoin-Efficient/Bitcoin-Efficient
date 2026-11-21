@@ -6,6 +6,7 @@
 #ifndef BITCOINEFFICIENT_QT_OVERVIEWPAGE_H
 #define BITCOINEFFICIENT_QT_OVERVIEWPAGE_H
 
+#include <interfaces/node.h>
 #include <interfaces/wallet.h>
 
 #include <QWidget>
@@ -41,6 +42,8 @@ public:
 public Q_SLOTS:
     void setBalance(const interfaces::WalletBalances& balances);
     void setPrivacy(bool privacy);
+    //! Show the state of the Bitcoin Efficient fork and its mining lanes.
+    void setBTCEStatus(const interfaces::BTCEStatus& status);
 
 Q_SIGNALS:
     void transactionClicked(const QModelIndex &index);
@@ -63,6 +66,7 @@ private Q_SLOTS:
     void updateWatchOnlyLabels(bool showWatchOnly);
     void handleOutOfSyncWarningClicks();
     void setMonospacedFont(bool use_embedded_font);
+    void updateBTCEStatus();
 };
 
 #endif // BITCOINEFFICIENT_QT_OVERVIEWPAGE_H

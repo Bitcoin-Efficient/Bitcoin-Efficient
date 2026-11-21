@@ -200,6 +200,13 @@ public:
     //! (memory only) Maximum nTime in the chain up to and including this block.
     unsigned int nTimeMax{0};
 
+    //! (memory only) Number of PoST blocks above the BTCE fork height, up to and including this block.
+    uint32_t nPostBlocks{0};
+
+    //! (memory only) Compact target that determines this block's chain work
+    //! when it differs from nBits (PoST blocks). Zero means nBits.
+    uint32_t nWorkBits{0};
+
     CBlockIndex()
     {
     }

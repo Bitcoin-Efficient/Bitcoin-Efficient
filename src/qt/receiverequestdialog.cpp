@@ -16,7 +16,7 @@
 #include <QString>
 
 #if defined(HAVE_CONFIG_H)
-#include <config/bitcoinefficient-config.h> /* for USE_QRCODE */
+#include <config/bitcoin-efficient-config.h> /* for USE_QRCODE */
 #endif
 
 ReceiveRequestDialog::ReceiveRequestDialog(QWidget *parent) :

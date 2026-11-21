@@ -1,6 +1,10 @@
 <!DOCTYPE RCC><RCC version="1.0">
     <qresource prefix="/icons">
-        <file alias="bitcoin">res/icons/bitcoin.png</file>
+        <file alias="bitcoin">res/icons/bitcoin-efficient.png</file>
+        <file alias="bitcoin-efficient">res/icons/bitcoin-efficient.png</file>
+        <file alias="bitcoin-efficient-banner">res/icons/bitcoin-efficient-banner.png</file>
+        <file alias="btce-chevron-down">res/icons/btce-chevron-down.png</file>
+        <file alias="btce-chevron-up">res/icons/btce-chevron-up.png</file>
         <file alias="address-book">res/icons/address-book.png</file>
         <file alias="send">res/icons/send.png</file>
         <file alias="connect_0">res/icons/connect0.png</file>

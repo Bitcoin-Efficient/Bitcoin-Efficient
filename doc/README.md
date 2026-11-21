@@ -61,6 +61,8 @@ The Bitcoin repo's [root README](/README.md) contains relevant information on th
 - [Unauthenticated REST Interface](REST-interface.md)
 - [Shared Libraries](shared-libraries.md)
 - [BIPS](bips.md)
+- [Proof of Computation specification](pocp-specification.md)
+- [Running a node and mining](btce-node.md)
 - [Dnsseed Policy](dnsseed-policy.md)
 - [Benchmarking](benchmarking.md)
 

@@ -36,8 +36,8 @@ public:
     enum Unit
     {
         BTCE,
-        mBTC,
-        uBTC,
+        mBTCE,
+        uBTCE,
         SAT
     };
 

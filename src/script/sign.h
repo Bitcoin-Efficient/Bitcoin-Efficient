@@ -23,6 +23,16 @@ class SigningProvider;
 
 struct CMutableTransaction;
 
+/**
+ * Whether transactions are signed for blocks in which Bitcoin Efficient
+ * replay protection (SCRIPT_VERIFY_BTCE_SIGHASH) applies. The node sets this
+ * from its chain tip; it is off by default.
+ */
+void SetBTCESigHashSigning(bool enabled);
+bool BTCESigHashSigning();
+/** Script verification flags to check a transaction's signatures with while signing it. */
+unsigned int SigningScriptVerifyFlags();
+
 /** Interface for signature creators. */
 class BaseSignatureCreator {
 public:
