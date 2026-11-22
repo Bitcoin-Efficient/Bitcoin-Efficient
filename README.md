@@ -42,7 +42,6 @@ rules added.
 - Above the fork block, signatures commit to a BTCE-specific hash, so a
   transaction signed for Bitcoin is invalid on Bitcoin Efficient and the
   reverse.
-
 - Both lanes start at Bitcoin's difficulty at the fork block and become easier
   for every day without a block. With little mining hardware the first block
   takes weeks.
@@ -132,94 +131,59 @@ Deployment of a public node, on DigitalOcean or elsewhere, follows
 [doc/btce-node.md](doc/btce-node.md) and has not been done. Never expose the
 RPC port to the internet.
 
-License
--------
-Copyright (c) 2021-Current The Bitcoin Efficient Developers \
-Copyright (c) 2009-2021 The Bitcoin Core developers **(Since this is a hardfork)** \
-Copyright (c) 2009-2021 Bitcoin Developers **(Since this is a hardfork)** \
-The orginal license for Bitcoin Core was [MIT](https://github.com/bitcoin/bitcoin/blob/master/COPYING). \
-Bitcoin Efficient is licensed under [MIT](https://opensource.org/licenses/MIT) | [zlib](https://www.zlib.net/zlib_license.html) | [OPNL-2](https://github.com/StarkDrones/OPNL/blob/main/Version%202/LICENSE.md) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). 
+Contributing
+------------
+Review, testing, bug reports and patches are all welcome. Review and testing
+help most at this stage: the consensus rules have not been reviewed
+independently, and a mistake in them could cost people money.
 
----
-Bitcoin Core integration/staging tree
-=====================================
-
-https://bitcoin-core.org
-
-Bitcoin Core binaries from https://bitcoin-core.org/en/download/ run Bitcoin,
-not Bitcoin Efficient, and must not be presented as BTCE releases.
-
-Further information about Bitcoin Core is available in the [doc folder](/doc).
-
-What is Bitcoin?
-----------------
-
-Bitcoin is an experimental digital currency that enables instant payments to
-anyone, anywhere in the world. Bitcoin uses peer-to-peer technology to operate
-with no central authority: managing transactions and issuing money are carried
-out collectively by the network. Bitcoin Core is the name of open source
-software which enables the use of this currency.
-
-For more information read the original Bitcoin whitepaper.
-
-License
--------
-
-Bitcoin Core is released under the terms of the MIT license. See [COPYING](COPYING) for more
-information or see https://opensource.org/licenses/MIT.
-
-Development Process
--------------------
-
-The `master` branch is regularly built (see `doc/build-*.md` for instructions) and tested, but it is not guaranteed to be
-completely stable. [Tags](https://github.com/bitcoin-efficient/bitcoin-efficient/tags) are created
-regularly from release branches to indicate new official, stable release versions of Bitcoin Core.
-
-The https://github.com/bitcoin-core/gui repository is used exclusively for the
-development of the GUI. Its master branch is identical in all monotree
-repositories. Release branches and tags do not exist, so please do not fork
-that repository unless it is for development reasons.
-
-The contribution workflow is described in [CONTRIBUTING.md](CONTRIBUTING.md)
-and useful hints for developers can be found in [doc/developer-notes.md](doc/developer-notes.md).
-
-Testing
--------
-
-Testing and code review is the bottleneck for development; we get more pull
-requests than we can review and test on short notice. Please be patient and help out by testing
-other people's pull requests, and remember this is a security-critical project where any mistake might cost people
-lots of money.
-
-### Automated Testing
-
-Developers are strongly encouraged to write [unit tests](src/test/README.md) for new code, and to
-submit new unit tests for old code. Unit tests can be compiled and run
-(assuming they weren't disabled in configure) with: `make check`. Further details on running
-and extending unit tests can be found in [/src/test/README.md](/src/test/README.md).
-
-There are also [regression and integration tests](/test), written
-in Python.
-These tests can be run (if the [test dependencies](/test) are installed) with: `test/functional/test_runner.py`
-
-The CI (Continuous Integration) systems make sure that every pull request is built for Windows, Linux, and macOS,
-and that unit/sanity tests are run automatically.
-
-### Manual Quality Assurance (QA) Testing
-
-Changes should be tested by somebody other than the developer who wrote the
-code. This is especially important for large or high-risk changes. It is useful
-to add a test plan to the pull request description if testing the changes is
-not straightforward.
+- Report problems and propose changes as issues and pull requests in this
+  repository. Pull requests are made against `master`.
+- Read [doc/pocp-specification.md](doc/pocp-specification.md) before working on
+  the consensus code. A change to the PoCP rules changes the specification, the
+  node and the independent Python implementation in
+  `test/functional/test_framework/pocp.py` together, and comes with tests for
+  the new behaviour.
+- Add [unit tests](src/test/README.md) or [functional tests](test/README.md)
+  for new code, and run `make check` and `test/functional/test_runner.py`
+  before opening a pull request. No automated builds run on pull requests yet,
+  so say in the pull request what you ran and on which system.
+- A change should be tested by somebody other than its author, a large or
+  high-risk one in particular. A test plan in the pull request description
+  helps when testing is not straightforward.
+- [CONTRIBUTING.md](CONTRIBUTING.md) and
+  [doc/developer-notes.md](doc/developer-notes.md) hold the commit, review and
+  coding conventions inherited from Bitcoin Core, which apply here. Where they
+  mention IRC channels, mailing lists or continuous integration, they describe
+  Bitcoin Core's infrastructure.
 
 Translations
 ------------
+The interface translations in `src/qt/locale` come from Bitcoin Core. Text that
+Bitcoin Efficient added or reworded is not translated yet and appears in
+English in every language.
 
-Changes to translations as well as new translations can be submitted to
-[Bitcoin Core's Transifex page](https://www.transifex.com/bitcoin/bitcoin).
+Translations are contributed as pull requests that change the file of one
+language, `src/qt/locale/bitcoin_<lang>.ts`, which Qt Linguist edits. Bitcoin
+Efficient has no project on Transifex, and Bitcoin Core's project there
+translates Bitcoin Core's text, not this one's.
 
-Translations are periodically pulled from Transifex and merged into the git repository. See the
-[translation process](doc/translation_process.md) for details on how this works.
+- `src/qt/locale/bitcoin_en.ts` is the source of every other language. It is
+  generated from the source code, with `make translate` in `src` (which needs
+  `gettext` and Qt's `lupdate`), and is not edited by hand. It does not hold
+  Bitcoin Efficient's own text yet.
+- Leave the names Bitcoin Efficient and BTCE, program names and options
+  untranslated.
+- [doc/translation_strings_policy.md](doc/translation_strings_policy.md) says
+  how to write text in the code so that it can be translated.
+  `doc/translation_process.md` still describes Bitcoin Core's Transifex
+  workflow and does not apply.
 
-**Important**: We do not accept translation changes as GitHub pull requests because the next
-pull from Transifex would automatically overwrite them again.
+License
+-------
+Copyright © 2021 - Current The Bitcoin Efficient Developers \
+Copyright © 2009 - 2021 The Bitcoin Core developers **(Since this is a hardfork)** \
+Copyright © 2009 - 2021 Bitcoin Developers **(Since this is a hardfork)** \
+Copyright © 2021 - Present Riemann Computing Inc. (Formerly known as the Stark Drones Corporation) \
+The original license for Bitcoin Core was [MIT](https://github.com/bitcoin/bitcoin/blob/master/COPYING). \
+Bitcoin Efficient is licensed under [MIT](https://opensource.org/licenses/MIT) | [zlib](https://www.zlib.net/zlib_license.html) | [OPNL-2](https://github.com/StarkDrones/OPNL/blob/main/Version%202/LICENSE.md) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
