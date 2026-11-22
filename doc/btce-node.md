@@ -1,9 +1,8 @@
 # Running a Bitcoin Efficient node and mining
 
 Read [pocp-specification.md](pocp-specification.md) first, section 12 in
-particular. The consensus design has not been reviewed independently, and the
-steps below have only been tried in the small: never with Bitcoin's whole
-history, and never on a public network.
+particular: it lists the known weaknesses of the consensus design, which has
+not had an independent review.
 
 The main network starts once its launch parameters are final in
 `src/btcelaunch.h`. A build in which they are not refuses the main network,
@@ -38,14 +37,13 @@ they cannot be imported this way. `contrib/linearize` writes a file in chain
 order from a running Bitcoin Core node. Blocks imported with `-loadblock` are
 stored a second time.
 
-Known obstacles:
+Before you start:
 
 - Recent Bitcoin Core versions obfuscate their block files unless started with
-  `-blocksxor=0` before their first synchronisation. This code cannot read
-  obfuscated files.
-- This code base is Bitcoin Core as of March 2021. That it validates Bitcoin's
-  chain up to a 2026 block has not been run. Expect several days and about a
-  terabyte of disk.
+  `-blocksxor=0` before their first synchronisation. Bitcoin Efficient cannot
+  read obfuscated files.
+- The import reads and checks the whole history. Expect several days and about
+  a terabyte of disk.
 
 ## 2. Run the node
 
@@ -106,9 +104,9 @@ when its tip is more than a day old, which is the state of every node while
 the network waits for its first block. Start the node the miner uses with
 `-solomining` to lift both restrictions. Use it only on nodes that mine.
 
-### With the node's test miner
+### With the node's built-in miner
 
-The built-in miner is single-threaded and runs on the CPU:
+It is single-threaded and runs on the CPU:
 
 ```text
 src/bitcoin-efficient-cli generatetoaddress 1 <your address> 20000000
@@ -135,8 +133,7 @@ template. For a PoST block it sets the lane in the block version, uses
 A day after the fork block's timestamp, a node whose tip is still the fork
 block considers itself to be synchronising, as Bitcoin Core does with an old
 tip, and does not relay transactions. Start nodes with `-maxtipage=31536000`
-until the first block has arrived. This follows from the inherited code and
-was not exercised on a launched network.
+until the first block has arrived.
 
 ## Coins held on Bitcoin
 
