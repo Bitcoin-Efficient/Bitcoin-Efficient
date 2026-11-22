@@ -6,7 +6,8 @@ repository implements.
 
 ## 1. Status
 
-Draft. The rules below are one concrete reading of the PoCP outline in the
+Version 1.0: the rules that Bitcoin Efficient 1.0 implements. They are one
+concrete reading of the PoCP outline in the
 [whitepaper](https://github.com/Mentors4EDU/bip-amkn-posthyb/blob/main/bip-draft.mediawiki),
 which names the ingredients but leaves formats, parameters and arithmetic open.
 Every such choice was made for this implementation and has not been reviewed by
