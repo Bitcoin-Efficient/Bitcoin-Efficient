@@ -5,11 +5,11 @@
 Welcome to Bitcoin Efficient!
 =====================================
 
-**Bitcoin Efficient (BTCE)** is an experimental Bitcoin-history hard fork under
-development, based on [this proposal](https://github.com/Mentors4EDU/bip-amkn-posthyb/blob/main/bip-draft.mediawiki).
-It keeps Bitcoin's history and unspent balances up to a fork block, which is
-Bitcoin's tip at the moment the network is launched, and applies Proof of
-Computation rules to every block after it. The network has not been launched.
+**Bitcoin Efficient (BTCE)** is a hard fork of Bitcoin's history, based on
+[this proposal](https://github.com/Mentors4EDU/bip-amkn-posthyb/blob/main/bip-draft.mediawiki).
+It keeps Bitcoin's history and unspent balances up to a fork block, chosen at
+the network's launch, and applies Proof of Computation rules to every block
+after it.
 
 What is Bitcoin Efficient?
 ----------------------------
@@ -20,18 +20,18 @@ which existing mining hardware can keep using, or a storage-based proof (PoST)
 over a datastore the miner builds for each epoch.
 
 The rules are specified in [doc/pocp-specification.md](doc/pocp-specification.md)
-and implemented in this repository. They are a first concrete design derived
-from the proposal, have not been reviewed independently, and have known
-weaknesses that the specification lists. No measurement shows that they use
-less energy than hashcash. The proposal's post-quantum signature scheme and new
-address type are not specified or implemented; transactions are signed as in
-Bitcoin.
+and implemented in this repository. They are this project's concrete design of
+the proposal's outline. The design has not had an independent review, and
+section 12 of the specification lists its known weaknesses. Its energy use has
+not been measured against hashcash. The proposal's post-quantum signature
+scheme and new address type are not part of version 1.0; transactions are
+signed as in Bitcoin.
 
-Current development status
---------------------------
-This tree is Bitcoin Core at upstream commit `fa2a5b8f3aeb` (March 2021) with
-BTCE naming, its own network identity, the fork point and the PoCP consensus
-rules added.
+Bitcoin Efficient 1.0
+---------------------
+Version 1.0 is built on Bitcoin Core at upstream commit `fa2a5b8f3aeb`
+(March 2021), with its own name and network identity, the fork point and the
+PoCP consensus rules.
 
 - The ticker is **BTCE**; one BTCE remains **100,000,000 satoshis**, matching
   Bitcoin's historical transaction amounts and subsidy denomination. The supply
@@ -59,9 +59,10 @@ rules added.
   `~/Library/Application Support/BitcoinEfficient` on macOS, and
   `~/.bitcoin-efficient` on Linux. The configuration file is
   `bitcoin-efficient.conf`; a `bitcoin.conf` is not read.
-- The fork block and the other launch parameters are fixed in
-  `src/btcelaunch.h` when the network is launched. Until then the main network
-  only starts offline, with `-prelaunch`.
+- The fork block and the other launch parameters are recorded in
+  `src/btcelaunch.h`, and every node of the network is built with the same
+  values. A build in which they are not final starts the main network only
+  offline, with `-prelaunch`.
   [doc/btce-node.md](doc/btce-node.md) describes running a node and mining.
 - There is no BTCE test network or signet; `-testnet` and `-signet` are
   refused. Development uses regtest.
@@ -70,18 +71,15 @@ rules added.
   PoST blocks. Regtest coins have no value.
 - `libbitcoinconsensus` keeps its upstream name and API.
 
-Still open before a public network: a full replay of Bitcoin's history up to
-the fork block with this code, and its import from a Bitcoin node, neither of
-which has been run; independent review of the PoCP design, the difficulty rule
-and the replay protection; and seed infrastructure.
-
-Do not point this development build at an existing Bitcoin data directory,
-copy a production wallet into it, or use real funds.
+Keep Bitcoin Efficient apart from Bitcoin: do not point it at a Bitcoin data
+directory or copy a Bitcoin wallet into it.
+[doc/btce-node.md](doc/btce-node.md) explains how to reach coins that were held
+on Bitcoin at the fork block.
 
 Building and testing
 --------------------
-There is no production-ready BTCE release. The autotools build is the supported
-one and is exercised on Ubuntu 22.04 (including under WSL). Dependencies are
+Bitcoin Efficient is built from source. The autotools build is the supported
+one and is tested on Ubuntu 22.04 (including under WSL). Dependencies are
 listed in [doc/build-unix.md](doc/build-unix.md); for a wallet and GUI build:
 
 ```text
@@ -106,14 +104,13 @@ of the specification. `feature_btce_replay_protection.py` covers the signature
 hash, and `feature_btce_miner.py` runs the GPU miner; its OpenCL part needs
 `pyopencl` and a working OpenCL device and is skipped without them.
 
-The Windows programs and installer are cross-compiled on Linux as
-[doc/build-windows.md](doc/build-windows.md) describes. That build has been
-run on Windows: its unit tests pass, a node mined both lanes, and the GUI and
-the GPU miner work. The installer itself has not been run, and the programs
-are not code-signed. A macOS build needs Apple's SDK
-([contrib/macdeploy/README.md](contrib/macdeploy/README.md)) and has not been
-made. The Visual Studio solution in `build_msvc` has not been brought up to
-date with the renamed sources.
+Windows programs and an installer are cross-compiled on Linux as
+[doc/build-windows.md](doc/build-windows.md) describes. Built that way, the
+unit tests pass on Windows, a node mines both lanes, and the GUI and the GPU
+miner work. The installer has not been tested, and the programs are not
+code-signed. A macOS build needs Apple's SDK
+([contrib/macdeploy/README.md](contrib/macdeploy/README.md)) and is untested.
+The Visual Studio solution in `build_msvc` is not maintained.
 
 Local development uses explicit regression mode. To try both lanes:
 
@@ -127,15 +124,14 @@ src/bitcoin-efficient-cli -regtest getblockheader "$(src/bitcoin-efficient-cli -
 src/bitcoin-efficient-cli -regtest stop
 ```
 
-Deployment of a public node, on DigitalOcean or elsewhere, follows
-[doc/btce-node.md](doc/btce-node.md) and has not been done. Never expose the
-RPC port to the internet.
+[doc/btce-node.md](doc/btce-node.md) describes running a public node and
+mining. Never expose the RPC port to the internet.
 
 Contributing
 ------------
 Review, testing, bug reports and patches are all welcome. Review and testing
-help most at this stage: the consensus rules have not been reviewed
-independently, and a mistake in them could cost people money.
+help most: the consensus rules are new, and a mistake in them could cost people
+money.
 
 - Report problems and propose changes as issues and pull requests in this
   repository. Pull requests are made against `master`.
@@ -146,8 +142,8 @@ independently, and a mistake in them could cost people money.
   the new behaviour.
 - Add [unit tests](src/test/README.md) or [functional tests](test/README.md)
   for new code, and run `make check` and `test/functional/test_runner.py`
-  before opening a pull request. No automated builds run on pull requests yet,
-  so say in the pull request what you ran and on which system.
+  before opening a pull request. Pull requests are not built automatically, so
+  say in the pull request what you ran and on which system.
 - A change should be tested by somebody other than its author, a large or
   high-risk one in particular. A test plan in the pull request description
   helps when testing is not straightforward.
@@ -160,8 +156,8 @@ independently, and a mistake in them could cost people money.
 Translations
 ------------
 The interface translations in `src/qt/locale` come from Bitcoin Core. Text that
-Bitcoin Efficient added or reworded is not translated yet and appears in
-English in every language.
+Bitcoin Efficient added or reworded appears in English in every language until
+somebody translates it.
 
 Translations are contributed as pull requests that change the file of one
 language, `src/qt/locale/bitcoin_<lang>.ts`, which Qt Linguist edits. Bitcoin
@@ -170,8 +166,9 @@ translates Bitcoin Core's text, not this one's.
 
 - `src/qt/locale/bitcoin_en.ts` is the source of every other language. It is
   generated from the source code, with `make translate` in `src` (which needs
-  `gettext` and Qt's `lupdate`), and is not edited by hand. It does not hold
-  Bitcoin Efficient's own text yet.
+  `gettext` and Qt's `lupdate`), and is not edited by hand. Regenerate it
+  before translating text that Bitcoin Efficient added, which it does not
+  hold until then.
 - Leave the names Bitcoin Efficient and BTCE, program names and options
   untranslated.
 - [doc/translation_strings_policy.md](doc/translation_strings_policy.md) says
