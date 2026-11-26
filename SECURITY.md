@@ -1,4 +1,4 @@
 # Security Policy
 
 ## Reporting a Vulnerability
-Reporting a vulnerability can be done via a GitHub Issue and/or Pull Request.
+To report a vulnerability, open a GitHub issue or a pull request in this repository.

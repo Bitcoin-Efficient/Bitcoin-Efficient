@@ -6,13 +6,13 @@ repository implements.
 
 ## 1. Status
 
-Version 1.0: the rules that Bitcoin Efficient 1.0 implements. They are one
-concrete reading of the PoCP outline in the
+This is version 1.0: the rules that Bitcoin Efficient 1.0 implements. They are
+one concrete interpretation of the PoCP outline in the
 [whitepaper](https://github.com/Mentors4EDU/bip-amkn-posthyb/blob/main/bip-draft.mediawiki),
-which names the ingredients but leaves formats, parameters and arithmetic open.
-Every such choice was made for this implementation and has not been reviewed by
-anyone else. Section 12 lists the known weaknesses. Nothing here has run on a
-public network.
+which names the ingredients but leaves the formats, parameters and arithmetic
+open. Each of those choices was made for this implementation and has not been
+reviewed by anyone else. Section 12 lists the known weaknesses. None of this
+has run on a public network yet.
 
 ## 2. Relationship to the whitepaper
 
@@ -32,35 +32,36 @@ a form of verifiable computing. Its `PoCP` function lists six inputs:
 Not covered, because the whitepaper defers them or gives no construction:
 
 - A signature scheme proven to rest on an NP-complete problem. The whitepaper
-  names no signature construction: Classic McEliece, which it mentions, is a
-  key encapsulation mechanism and cannot sign, and "quantum diceware" and
-  "quantum recursive hashing" are not defined. The new address type (9.6)
-  therefore uses SLH-DSA, the stateless hash-based signature scheme of FIPS
-  205, at its highest security category, and brings in the mathematics of the
-  author's New Field proposal, which the whitepaper's "variation of hashing"
-  refers to, as layered hashing of the message that is signed. No scheme in
-  use, this one included, is known to be NP-complete in the sense the
-  whitepaper hopes for.
-- A change of the amounts on the chain. Outputs and the subsidy schedule are
-  Bitcoin's, counted in satoshis, and the limit stays at 2,100,000,000,000,000
-  satoshis. They are written in a smaller unit than Bitcoin's, in which that
-  limit is 21 billion BTCE (9.5).
+  does not specify a signature scheme. Classic McEliece, which it mentions, is
+  a key encapsulation mechanism and cannot produce signatures, and "quantum
+  diceware" and "quantum recursive hashing" are not defined. The new address
+  type (9.6) therefore uses SLH-DSA, the stateless hash-based signature scheme
+  of FIPS 205, at its highest security category. It also incorporates the
+  mathematics of the author's New Field proposal, which is what the
+  whitepaper's "variation of hashing" refers to, as layered hashing of the
+  message being signed. No signature scheme in use, including this one, is
+  known to be NP-complete in the sense the whitepaper hopes for.
+- A change to the amounts on the chain. Outputs and the subsidy schedule are
+  the same as Bitcoin's and are counted in satoshis, and the limit remains
+  2,100,000,000,000,000 satoshis. Amounts are displayed in a smaller unit than
+  Bitcoin's, in which that limit is 21 billion BTCE (9.5).
 
 Three rules here do not come from the whitepaper: the launch share (9.1), the
 signature hash that separates Bitcoin Efficient transactions from Bitcoin's
-(9.2) and the network identity (9.3). Nor do the way a node obtains the
-history it shares with Bitcoin (9.4) and the unit amounts are written in
-(9.5). The post-quantum address type the whitepaper asks for is in 9.6.
+(9.2) and the network identity (9.3). Neither does the way a node obtains the
+history it shares with Bitcoin (9.4), nor the unit in which amounts are
+written (9.5). The post-quantum address type the whitepaper asks for is
+specified in 9.6.
 
 ## 3. Fork point
 
 Bitcoin Efficient shares Bitcoin's block chain up to and including one block,
-the *fork block*. It is chosen when the network is launched: Bitcoin's tip at
-that moment, or a block a few below it. Its height and 80-byte header are
-recorded in `src/btcelaunch.h`, and every node of the network is built with
-the same values.
+the *fork block*. It is chosen when the network is launched and is either
+Bitcoin's tip at that moment or a block a few below it. Its height and 80-byte
+header are recorded in `src/btcelaunch.h`, and every node on the network is
+built with the same values.
 
-Until then that file holds a placeholder, Bitcoin block 976071
+Until then, that file holds a placeholder, Bitcoin block 976071
 (`00000000000000000001c1bd8c04a9fa521849adc934e30c11a32f059c9dc7fa`), and the
 node does not join a network.
 
@@ -176,8 +177,8 @@ entries read before it.
 
 ### 6.6 Proof
 
-The coinbase input's witness of a PoST block has two items: the 32-byte witness
-reserved value of BIP 141 and the proof. The block must have a witness
+In a PoST block, the witness of the coinbase input has two items: the 32-byte
+witness reserved value of BIP 141 and the proof. The block must have a witness
 commitment. Blocks of the hashcash lane must have exactly one item, as in
 Bitcoin.
 
@@ -205,13 +206,13 @@ otherwise it is invalid (`high-post-hash`). A datastore twice as large is
 credited with twice the chance per attempt. `nBits` must equal the value
 section 7 gives for the PoST lane, and `T` must not exceed the PoST limit.
 
-The header hash of a PoST block has no target to meet.
+The header hash of a PoST block does not have to meet a target.
 
 ## 7. Difficulty
 
 Each lane has its own target, adjusted every block, with target spacing `S`
-between blocks of the same lane and half-life `Hl`. With both lanes active the
-chain averages one block per `S / 2`.
+between blocks of the same lane and half-life `Hl`. With both lanes active,
+the chain averages one block every `S / 2` seconds.
 
 Both lanes are scheduled from the fork block. For a block `B` of lane `a` whose
 parent is `P`:
@@ -244,12 +245,13 @@ ahead. One lane does not affect the other's target.
 
 The term `time(B) - G` keeps the chain from stalling. Without it a target
 could only change when a block was found, so a target no miner could meet
-would stay forever. With it, both targets fall as time passes without a block,
+would stay in place forever. With it, both targets fall as time passes without
+a block,
 until they reach their limits, and this is how the network starts: at
 Bitcoin's difficulty, and then as much easier as its miners need. `G` equals
-the furthest a block's time may lie ahead of a node's clock, so a node accepts
-no block scheduled by a time later than `max(time(P), now)`, where `now` is the
-node's clock.
+the furthest a block's time may lie ahead of a node's clock, so a node never
+accepts a block scheduled by a time later than `max(time(P), now)`, where
+`now` is the node's clock.
 
 Three consequences:
 
@@ -268,14 +270,15 @@ Three consequences:
 
 The work of a block above `F` is `floor(2^256 / (Th + 1))`, where `Th` is the
 target section 7 gives a hashcash block with the same parent and time. For a
-hashcash block that is its own target. A PoST block counts the work a hashcash
+hashcash block, that is the block's own target. A PoST block counts the work a hashcash
 block would have needed in its place. The valid chain with the most total work
 is the active chain, as in Bitcoin.
 
 ## 9. Other rules
 
-- At most `C` PoST blocks may follow each other (`bad-post-consecutive`).
-- All other rules are Bitcoin's: block weight, the subsidy schedule,
+- At most `C` PoST blocks may follow one another in a row
+  (`bad-post-consecutive`).
+- All other rules are the same as Bitcoin's: block weight, the subsidy schedule,
   timestamps, coinbase maturity, and transaction and script validity except
   for 9.2.
 - The reference node does not warn about unknown version bits for bits 8 to 11
@@ -302,7 +305,7 @@ default) has no such rule.
 
 ### 9.2 Transaction signatures
 
-Above `F`, a signature does not sign Bitcoin's signature hash `h` but
+Above `F`, a signature does not sign Bitcoin's signature hash `h`. It signs
 
     SHA256(SHA256("BTCE/sighash") || SHA256("BTCE/sighash") || h)
 
@@ -312,47 +315,48 @@ serialization, including the constant `h` = 1 that legacy `SIGHASH_SINGLE`
 yields without a matching output, and Schnorr in witness version 1 key and
 script paths, where `h` is the BIP 341 hash.
 
-A signature made for one chain is thus invalid on the other. A transaction that
+A signature made for one chain is therefore invalid on the other. A transaction that
 spends an output existing on both chains can only be confirmed on the chain it
 was signed for, in either direction. Outputs that can be spent without any
-signature get no protection from this rule.
+signature are not protected by this rule.
 
 For `h` = bytes `00` to `1f` the signed message is
 `96c1cfab674e62bc10fee37924d9ca8428b594e8ea55a6298e32104eab8911a2`.
 
-The reference node applies the rule to transactions it relays from the moment
-the fork block is its tip, and drops the transactions it held before.
+The reference node applies the rule to the transactions it relays from the
+moment the fork block becomes its tip, and drops the transactions it held
+before that.
 
 ### 9.3 Network identity
 
-These values are not consensus rules. They keep Bitcoin Efficient nodes and
-wallets apart from Bitcoin's.
+These values are not consensus rules. They keep Bitcoin Efficient's nodes and
+wallets separate from Bitcoin's.
 
 | | Bitcoin Efficient main network | Bitcoin |
 | --- | --- | --- |
-| Message start | `b1 84 df fc` | `f9 be b4 d9` |
+| Message start (the four bytes every peer-to-peer message begins with) | `b1 84 df fc` | `f9 be b4 d9` |
 | Peer-to-peer port | 8633 | 8333 |
 | RPC port | 8632 | 8332 |
 | Pay-to-public-key-hash address version | 33 (addresses start with `E`) | 0 (`1`) |
 | Pay-to-script-hash address version | 92 (`e`) | 5 (`3`) |
 | Witness address prefix | `btce` | `bc` |
-| Private key, extended key encodings | as Bitcoin | |
+| Private key and extended key encodings | same as Bitcoin | |
 
 The message start is the first four bytes of
 SHA-256("Bitcoin Efficient main network") with the top bit of each byte set.
-Private keys keep Bitcoin's encoding because the keys that control coins at the
-fork block control them on both chains. Block files on disk keep Bitcoin's
-marker `f9 be b4 d9`, so that the shared history can be imported from a Bitcoin
-node's block files. DNS seeds are set at launch; there are no fixed seeds, and
-there is no BTCE test network or signet.
+Private keys keep Bitcoin's encoding because a key that controls coins at the
+fork block controls them on both chains. Block files on disk keep Bitcoin's
+marker `f9 be b4 d9`, so that the shared history can be imported from a
+Bitcoin node's block files. DNS seeds are set at launch. There are no fixed
+seeds, and there is no BTCE test network or signet.
 
 ### 9.4 Download of the shared history
 
 This is not a consensus rule either. The chain up to the fork block is
-Bitcoin's, and the nodes of the Bitcoin network hold it. While its own chain
+Bitcoin's, and the nodes of the Bitcoin network already hold it. While its own chain
 is below the fork block, a node keeps up to eight outbound connections to
 Bitcoin nodes, which it finds through Bitcoin's DNS seeds, and uses Bitcoin's
-message start on them. On such a connection the node
+message start on them. On such a connection, the node
 
 - announces no services and no transaction relay, under its own user agent;
 - requires the peer to announce `NODE_NETWORK`, `NODE_WITNESS` and a height of
@@ -367,27 +371,26 @@ Headers and blocks obtained this way are validated like any others. Because
 the block at height `F` must be the fork block (section 3), a Bitcoin node can
 supply nothing but Bitcoin's chain up to it. The addresses of Bitcoin nodes
 are not stored among those of Bitcoin Efficient nodes. When the chain reaches
-the fork block the connections are closed, and none are opened after that.
-Connections made to a node with Bitcoin's message start are refused as
-before.
+the fork block, these connections are closed and no new ones are opened.
+Incoming connections that use Bitcoin's message start are still refused.
 
 While a Bitcoin node is connected, blocks more than 100 below the fork block
-are requested from Bitcoin nodes only, so that the nodes of Bitcoin
-Efficient's own network need not serve the shared history to every new node.
-Blocks nearer the fork block are requested from all peers. Peers that the
-user named with `-addnode` or `-connect` are asked for any block.
+are requested from Bitcoin nodes only, so that Bitcoin Efficient's own nodes
+do not have to serve the shared history to every new node. Blocks closer to
+the fork block are requested from all peers. Peers that the user named with
+`-addnode` or `-connect` are asked for any block.
 
 `-bitcoinhistory=0` turns this off, and `-bitcoinhistorypeer` names the
-Bitcoin nodes to use. Without it a node takes the history from peers of its
-own network, or from a Bitcoin node's block files
+Bitcoin nodes to use. With the download turned off, a node gets the history
+from peers on its own network or from a Bitcoin node's block files
 ([btce-node.md](btce-node.md)).
 
 ### 9.5 Unit of amounts
 
 This is not a consensus rule either. Blocks and transactions hold amounts in
 satoshis, as in Bitcoin, and the subsidy schedule and the limit of
-2,100,000,000,000,000 satoshis are Bitcoin's. What differs is the unit that
-programs and people write those amounts in:
+2,100,000,000,000,000 satoshis are the same as Bitcoin's. What differs is the
+unit in which programs and people write those amounts:
 
 | | Bitcoin Efficient | Bitcoin |
 | --- | --- | --- |
@@ -395,36 +398,36 @@ programs and people write those amounts in:
 | Satoshis in one unit | 100,000 | 100,000,000 |
 | Decimal places | 5 | 8 |
 | Supply limit | 21,000,000,000 BTCE | 21,000,000 BTC |
-| Subsidy of a block at heights 840000 to 1049999 | 3,125 BTCE | 3.125 BTC |
+| Block subsidy at heights 840000 to 1049999 | 3,125 BTCE | 3.125 BTC |
 
 An output that holds `n` satoshis at the fork block holds `n` satoshis on
-Bitcoin Efficient. Written in BTCE that is a thousand times the number of
-bitcoins: 1 BTC of satoshis is 1,000 BTCE. The limit and every block's
-subsidy read a thousand times larger as well, so each output is the same
-fraction of the supply as before, and no coins are created.
+Bitcoin Efficient. Written in BTCE, that is a thousand times the number of
+bitcoins: the satoshis of 1 BTC are 1,000 BTCE. The limit and every block's
+subsidy are a thousand times larger in BTCE as well, so each output remains
+the same fraction of the supply as before, and no coins are created.
 
-The reference node uses this unit wherever it writes or reads an amount of
-coins: the RPC interface, the options, the wallet and the GUI. Fee rates per
+The reference node uses this unit wherever it reads or writes an amount of
+coins: in the RPC interface, the options, the wallet and the GUI. Fee rates per
 1,000 virtual bytes are in BTCE (BTCE/kvB). Fee rates in satoshis per virtual
 byte and the values in `getblocktemplate` are in satoshis, as in Bitcoin.
-Software written for Bitcoin Core's interface has to take the five decimal
+Software written for Bitcoin Core's interface must take the five decimal
 places into account: a number that means bitcoins there means BTCE here.
 
 ### 9.6 Post-quantum outputs
 
-This is a consensus rule. It adds one kind of output, whose key is a public
-key of SLH-DSA-SHA2-256s, the stateless hash-based signature scheme of
+This is a consensus rule. It adds one kind of output, which is locked to a
+public key of SLH-DSA-SHA2-256s, the stateless hash-based signature scheme of
 [FIPS 205](https://csrc.nist.gov/pubs/fips/205/final) at security category 5.
-The scheme is used as standardised, without changes. All other outputs are
-signed for as in Bitcoin, with 9.2.
+The scheme is used exactly as standardised. All other outputs are signed for
+as in Bitcoin, with the change described in 9.2.
 
 **Output.** A *post-quantum output* has the 34-byte scriptPubKey
 
     OP_2 <32 bytes>
 
-a witness version 2 program whose 32 bytes are the SHA-256 of a 64-byte public
-key. Its address is the Bech32m encoding of that program, which starts with
-`btce1z`.
+which is a witness version 2 program. Its 32 bytes are the SHA-256 hash of a
+64-byte public key. Its address is the Bech32m encoding of that program and
+starts with `btce1z`.
 
 **Spending.** In a block above `F`, an input that spends a post-quantum output
 is valid only if
@@ -444,26 +447,27 @@ is valid only if
   with the spent scriptPubKey as script code and the spent amount, and `NF`
   is the layered hashing of 9.6.1.
 
-The program does not count as a post-quantum output inside a
-pay-to-script-hash script. An input of this kind counts no signature
-operations; its witness of 29,862 bytes bounds the work of checking it.
+Wrapped in a pay-to-script-hash script, the program is not a post-quantum
+output. Such an input is not counted as a signature operation; the size of its
+witness, 29,862 bytes, limits the work of checking it.
 
-At and below `F`, and on a chain without a fork, the rule does not exist and
-the program is an unknown witness program, which anyone can spend, as in
-Bitcoin. Outputs of this form that exist in Bitcoin's chain at the fork block
-can no longer be spent above it, short of finding a public key with that
-hash.
+At and below `F`, and on a chain without a fork, the rule does not apply: the
+program is an unknown witness program that anyone can spend, as in Bitcoin.
+Any output of this form that already exists in Bitcoin's chain at the fork
+block can no longer be spent above it, unless someone finds a public key with
+that hash.
 
-The reference node relays such inputs once the fork block is its tip. It
-treats an output of this kind as dust below what its input of about 7,500
-virtual bytes costs at the dust fee rate, and, as for every transaction,
-relays no transaction above 400,000 weight units, which is 13 such inputs.
+The reference node relays transactions with such inputs once the fork block
+is its tip. It treats a post-quantum output as dust if it is worth less than
+the cost of spending it (an input of about 7,500 virtual bytes) at the dust
+fee rate. As with every transaction, it does not relay one above 400,000
+weight units, which allows at most 13 such inputs.
 
 #### 9.6.1 The New Field sequences and their layered hashing
 
-`NF` implements the sequences of the author's proposal
+`NF` is built on the sequences from the author's proposal
 [Quantum Cryptography and its subset Quantum Recursiveness](https://github.com/Mentors4EDU/New-Field/blob/master/README.md)
-("New Field"), which proposes them "for the purpose of multi-path layer
+("New Field"), which puts them forward "for the purpose of multi-path layer
 mathematical recursion/continued hashing". All three are computed exactly:
 
 | | Formula | n = 0, 1, 2, ... |
@@ -472,53 +476,55 @@ mathematical recursion/continued hashing". All three are computed exactly:
 | `b(n)` | `4 n! / (2!)^n` | 4, 2, 2, 3, 6, 15, 45, 315/2, 630, 2835, ... |
 | `c(n)` | `(4 n! / (2!)^n * 2)^n = (2^(3-n) n!)^n` | 1, 4, 16, 216, 20736, 24300000, 531441000000, 307732862434921875, ... |
 
-`b` is the proposal's first sequence, which is 4 at `n` = 0, is not an
-integer from `n` = 7 on and grows without bound; `c` is its expansion, whose
-values are those of the proposal's table; `a` is the integer sequence the
-proposal replaces `b` with. The proposal gave `b` the draft number A309669,
-which the OEIS has since assigned to another sequence.
+`b` is the proposal's first sequence. It equals 4 at `n` = 0, stops being an
+integer at `n` = 7 and grows without bound. `c` is its expansion, and its
+values match the table in the proposal. `a` is the integer sequence with which
+the proposal replaces `b`. The proposal submitted `b` under the draft number
+A309669, which the OEIS has since assigned to a different sequence.
 
-The proposal's statement about the offset `n` = -1 fixes where the recursion
-starts. By `n! = (n + 1)! / (n + 1)` the factorial of -1 is 1/0: `a` has no
-finite value there, and the proposal takes it as minus infinity, the lowest
-value. There is therefore no layer below `n` = 0, and the value at offset -1
-is the input itself. The recursion has 8 layers, `n` = 0 to 7, as many as the
-hypertree of the signature has layers of Merkle trees.
+The proposal's statement about the offset `n` = -1 determines where the
+recursion starts. Since `n! = (n + 1)! / (n + 1)`, the factorial of -1 is 1/0,
+so `a` has no finite value there; the proposal takes it to be minus infinity,
+the lowest possible value. There is therefore no layer below `n` = 0, and the
+value at offset -1 is the input itself. The recursion has 8 layers, `n` = 0
+to 7, the same number as the layers of Merkle trees in the signature's
+hypertree.
 
-With `h(-1)` the 32-byte input, each layer hashes it along three paths, one
-for each sequence, and joins them:
+Let `h(-1)` be the 32-byte input. Each layer hashes the previous value along
+three paths, one for each sequence, and then combines them:
 
     A    = SHA256(Ta || Ta || a(n)             || h(n-1))    Ta = SHA256("BTCE/NewField/a")
     B    = SHA256(Tb || Tb || num b(n) || den b(n) || h(n-1))    Tb = SHA256("BTCE/NewField/b")
     C    = SHA256(Tc || Tc || num c(n) || den c(n) || h(n-1))    Tc = SHA256("BTCE/NewField/c")
     h(n) = SHA256(T  || T  || n || A || B || C)              T  = SHA256("BTCE/NewField")
 
-`NF` is `h(7)`. Numbers are 32 bytes, most significant first; `num` and `den`
-are numerator and denominator in lowest terms; `n` is one byte.
+`NF` is `h(7)`. Numbers are encoded as 32 bytes, most significant byte first.
+`num` and `den` are the numerator and denominator in lowest terms, and `n` is
+one byte.
 
 What this does and does not do: `NF` is a composition of SHA-256 with public
-constants. Two inputs with the same output would give a collision of SHA-256,
-so it is as collision resistant as SHA-256, and it fixes which message a
-signature commits to. It holds no secret and adds nothing to the strength of
-the signature, which is that of SLH-DSA and of SHA-256 and SHA-512.
+constants. Two inputs with the same output would yield a SHA-256 collision, so
+`NF` is as collision resistant as SHA-256, and it determines which message a
+signature commits to. It contains no secret and adds nothing to the strength
+of the signature, which comes from SLH-DSA and from SHA-256 and SHA-512.
 
 #### 9.6.2 The reference wallet
 
-This part is not a consensus rule. The wallet makes the post-quantum key of
-an address from one of its private keys `k` (32 bytes): the 96-byte seed of
-the key pair (`SK.seed`, `SK.prf`, `PK.seed` of FIPS 205) is
+This part is not a consensus rule. The wallet derives the post-quantum key of
+an address from one of its private keys `k` (32 bytes). The 96-byte seed of
+the key pair (`SK.seed`, `SK.prf` and `PK.seed` in FIPS 205) is
 
     HMAC-SHA512("BTCE/quantum-key", 00 || k) || first 32 bytes of HMAC-SHA512("BTCE/quantum-key", 01 || k)
 
-and signing is the deterministic variant. A backup of the wallet's keys is
-therefore a backup of its post-quantum keys. The public key of `k` is never
-part of a transaction, and it must stay unpublished: someone who learned `k`
-from it could make the post-quantum key.
+and the wallet signs with the deterministic variant. A backup of the wallet's
+keys therefore also backs up its post-quantum keys. The public key of `k`
+never appears in a transaction and must stay unpublished: anyone who derived
+`k` from it could reconstruct the post-quantum key.
 
-The owner of a wallet switches it to post-quantum addresses
-(`setwalletflag post_quantum`, or the Settings menu), after which its new
-receiving and change addresses are of this kind; `getnewaddress "" quantum`
-gives one in any wallet. Coins received before stay under their old keys
+A wallet's owner switches it to post-quantum addresses with
+`setwalletflag post_quantum` or in the Settings menu. After that, its new
+receiving and change addresses are post-quantum. `getnewaddress "" quantum`
+returns one in any wallet. Coins received earlier stay under their old keys
 until they are sent to a new address.
 
 ## 10. Parameters
@@ -607,15 +613,15 @@ Post-quantum outputs (9.6). `NF` of the bytes `00` to `1f`:
 
     631119025d69c7ed1678812485856c10147f6a9d8860cd7cf42860fb7bac36b4
 
-The key the reference wallet makes from the private key `01` to `20` (32
-bytes), and the program of its outputs:
+The key the reference wallet derives from the private key with the bytes `01`
+to `20`, and the witness program of its outputs:
 
     public key  8f674b85220bfe51708448736a05b731d36c4d93f62c73bfc985ff9fa549c686
                 df4ee7aac61a6848faec2e75c78f7a7c6996c66e51b1c50d7fdce10a12fac1aa
     program     48308a6b9bbb5db7068113decc4f075f3952227099f648ba9961816f63f915a1
 
-Vectors of SLH-DSA-SHA2-256s itself are those of NIST's ACVP server; 25 of
-them are in `src/test/data/slhdsa_sha2_256s.json`.
+The test vectors for SLH-DSA-SHA2-256s itself come from NIST's ACVP server; 25
+of them are in `src/test/data/slhdsa_sha2_256s.json`.
 
 ## 12. Security considerations and known limitations
 
@@ -690,34 +696,37 @@ Coins held at the fork block exist on both chains under the same keys; using
 those keys with this software exposes them to this software's wallet code.
 
 **Post-quantum outputs protect only what is sent to them.** Every output
-carried over from Bitcoin, and every output at an address of the other kinds,
-stays under an elliptic curve key until its owner sends it to a post-quantum
-address. Mining, block and transaction identifiers and Merkle trees rest on
-SHA-256 as before; a quantum computer would speed up the search for a
-hashcash block quadratically, and this specification does nothing about that.
+carried over from Bitcoin, and every output at any other kind of address,
+remains protected only by an elliptic curve key until its owner sends it to a
+post-quantum address. Mining, block and transaction identifiers and Merkle
+trees still rely on SHA-256. A quantum computer would give a quadratic
+speed-up in the search for a hashcash block, and this specification does not
+address that.
 
 **The post-quantum rule is new and unreviewed.** SLH-DSA itself is a
-standard, used here unchanged. Its implementation in `src/crypto/slhdsa.cpp`
-was written for this project and reproduces all 66 of NIST's test vectors for
-this parameter set (10 key generations, 28 signatures, 28 verifications); a
-second implementation in Python agrees with it and with the node on signed
-transactions. Nobody independent has reviewed the implementation, its use of
-memory for secrets, or how the rule is built into script validation. The New
-Field hashing (9.6.1) adds no security: it is public, and the signature is as
-strong as SLH-DSA with or without it. The scheme is not known to rest on an
-NP-complete problem, and no claim of that kind is made.
+standard and is used here unchanged. Its implementation in
+`src/crypto/slhdsa.cpp` was written for this project. It reproduces all 66 of
+NIST's test vectors for this parameter set (10 key generations, 28 signatures
+and 28 verifications), and a second implementation in Python agrees with it
+and with the node on signed transactions. No independent party has reviewed
+the implementation, how it handles secrets in memory, or how the rule is
+integrated into script validation. The New Field hashing (9.6.1) adds no
+security: it is public, and the signature is exactly as strong as SLH-DSA with
+or without it. The scheme is not known to rest on an NP-complete problem, and
+no such claim is made.
 
-**Post-quantum inputs are large.** One takes about 7,500 virtual bytes, some
-110 times a witness version 0 input, so a block holds about 130 of them and a
-transaction relayed by the reference node at most 13. Fees rise accordingly.
-A wallet of many small post-quantum outputs is costly to spend from.
+**Post-quantum inputs are large.** Each one takes about 7,500 virtual bytes,
+roughly 110 times the size of a witness version 0 input. A block therefore
+has room for about 130 of them, and a transaction relayed by the reference
+node for at most 13. Fees rise accordingly, and a wallet holding many small
+post-quantum outputs is expensive to spend from.
 
-**A post-quantum key is made from a private key of the wallet.** It is as
-secret as that key (9.6.2). The wallet never publishes the public key of such
-a key, but it stores it, as it stores all its public keys, outside the
-encryption of the wallet file. Whoever has the file and a quantum computer
-could compute the private keys and from them the post-quantum keys, with or
-without the passphrase. A wallet file has to stay private.
+**A post-quantum key is derived from one of the wallet's private keys.** It is
+only as secret as that key (9.6.2). The wallet never publishes the matching
+public key, but it stores it in the wallet file, like all its public keys,
+outside the file's encryption. Anyone with the file and a quantum computer
+could compute the private keys, and from them the post-quantum keys, with or
+without the passphrase. The wallet file must therefore be kept private.
 
 **An idle lane halves throughput.** If one lane has no miners, the other still
 targets one block per `S`, so the chain produces blocks, and subsidy, at half

@@ -1,79 +1,72 @@
-Bitcoin Efficient Core
-=============
+Bitcoin Efficient documentation
+===============================
 
-Setup
----------------------
-Bitcoin Efficient Core is the original Bitcoin Efficient client and it builds the backbone of the network. It downloads and, by default, stores the entire history of Bitcoin Efficient transactions, which requires a few hundred gigabytes of disk space. Depending on the speed of your computer and network connection, the synchronization process can take anywhere from a few hours to a day or more.
-
-To download Bitcoin Efficient Core, visit [lonero.org](https://lonero.org/pocp.html).
+Start here
+----------
+- [Running a node and mining](btce-node.md): getting Bitcoin's history, running
+  a node, mining both lanes, amounts in BTCE and post-quantum addresses.
+- [Proof of Computation specification](pocp-specification.md): the consensus
+  rules above the fork block, the launch share, replay protection,
+  post-quantum outputs, and the known weaknesses of the design.
+- [Release notes](release-notes.md): what version 1.0 contains.
+- The [README](/README.md) in the repository root gives an overview and the
+  build and test commands.
 
 Running
----------------------
-The following are some helpful notes on how to run Bitcoin Efficient Core on your native platform.
+-------
+Bitcoin Efficient is built from source; there are no downloads yet. After
+building, run one of:
 
-### Unix
+- `src/qt/bitcoin-efficient-qt` for the node with a graphical interface, or
+- `src/bitcoin-efficientd` for the node without one.
 
-Unpack the files into a directory and run:
+On Windows, the programs are `bitcoin-efficient-qt.exe` and
+`bitcoin-efficientd.exe`.
 
-- `bin/bitcoin-efficient-qt` (GUI) or
-- `bin/bitcoin-efficientd` (headless)
+A node needs Bitcoin's whole history up to the fork block, which is about a
+terabyte of disk space and takes a day or more to download and verify. See
+[btce-node.md](btce-node.md).
 
-### Windows
-
-Unpack the files into a directory, and then run bitcoin-efficient-qt.exe.
-
-### macOS
-
-Drag Bitcoin Core to your applications folder, and then run Bitcoin Core.
-
-### Need Help?
-
-* See the documentation at the [Bitcoin Efficient Wiki](https://en.bitcoin-efficient.it/wiki/Main_Page)
-for help and more information.
-* Ask for help on [#bitcoin-efficient](https://webchat.freenode.net/#bitcoin-efficient) on Freenode. If you don't have an IRC client, use [webchat here](https://webchat.freenode.net/#bitcoin-efficient).
-* Ask for help on the [BitcoinTalk](https://bitcoin-efficienttalk.org/) forums, in the [Technical Support board](https://bitcoin-efficienttalk.org/index.php?board=4.0).
+For help, or to report a problem, open an issue in the project's repository on
+GitHub.
 
 Building
----------------------
-The following are developer notes on how to build Bitcoin Core on your native platform. They are not complete guides, but include notes on the necessary libraries, compile flags, etc.
+--------
+These notes describe how to build on each platform. They are not complete
+guides, but they list the libraries and options that are needed. Most of them
+come from Bitcoin Core and still describe its tooling in places.
 
 - [Dependencies](dependencies.md)
-- [macOS Build Notes](build-osx.md)
 - [Unix Build Notes](build-unix.md)
 - [Windows Build Notes](build-windows.md)
+- [macOS Build Notes](build-osx.md)
 - [FreeBSD Build Notes](build-freebsd.md)
 - [OpenBSD Build Notes](build-openbsd.md)
 - [NetBSD Build Notes](build-netbsd.md)
-- [Gitian Building Guide (External Link)](https://github.com/bitcoin-efficient-core/docs/blob/master/gitian-building.md)
 
 Development
----------------------
-The Bitcoin repo's [root README](/README.md) contains relevant information on the development process and automated testing.
+-----------
+The [README](/README.md) in the repository root describes how to contribute
+and how to run the tests. The documents below are inherited from Bitcoin Core.
+Where they mention IRC channels, mailing lists, websites or continuous
+integration, they are describing Bitcoin Core's infrastructure, not this
+project's.
 
 - [Developer Notes](developer-notes.md)
 - [Productivity Notes](productivity.md)
-- [Release Notes](release-notes.md)
 - [Release Process](release-process.md)
-- [Source Code Documentation (External Link)](https://doxygen.bitcoin-efficientcore.org/)
 - [Translation Process](translation_process.md)
 - [Translation Strings Policy](translation_strings_policy.md)
 - [JSON-RPC Interface](JSON-RPC-interface.md)
 - [Unauthenticated REST Interface](REST-interface.md)
 - [Shared Libraries](shared-libraries.md)
-- [BIPS](bips.md)
-- [Proof of Computation specification](pocp-specification.md)
-- [Running a node and mining](btce-node.md)
-- [Dnsseed Policy](dnsseed-policy.md)
+- [BIPs](bips.md)
+- [DNS Seed Policy](dnsseed-policy.md)
 - [Benchmarking](benchmarking.md)
 
-### Resources
-* Discuss on the [BitcoinTalk](https://bitcoin-efficienttalk.org/) forums, in the [Development & Technical Discussion board](https://bitcoin-efficienttalk.org/index.php?board=6.0).
-* Discuss project-specific development on #bitcoin-efficient-core-dev on Freenode. If you don't have an IRC client, use [webchat here](https://webchat.freenode.net/#bitcoin-efficient-core-dev).
-* Discuss general Bitcoin development on #bitcoin-efficient-dev on Freenode. If you don't have an IRC client, use [webchat here](https://webchat.freenode.net/#bitcoin-efficient-dev).
-
-### Miscellaneous
+Miscellaneous
+-------------
 - [Assets Attribution](assets-attribution.md)
-- [bitcoin-efficient.conf Configuration File](bitcoin-efficient-conf.md)
 - [Files](files.md)
 - [Fuzz-testing](fuzzing.md)
 - [Reduce Memory](reduce-memory.md)
@@ -84,5 +77,5 @@ The Bitcoin repo's [root README](/README.md) contains relevant information on th
 - [PSBT support](psbt.md)
 
 License
----------------------
+-------
 Distributed under the [MIT software license](/COPYING).

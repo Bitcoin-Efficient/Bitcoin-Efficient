@@ -1,121 +1,132 @@
-##### THIS NEEDS UPDATING
+Bitcoin Efficient 1.0 release notes
+===================================
 
-*After branching off for a major version release of Bitcoin Efficient, use this
-template to create the initial release notes draft.*
+Bitcoin Efficient 1.0 is the first version. It has not been released yet: the
+main network starts once its launch parameters (the fork block and the DNS
+seeds) are final. Until then, a build only runs the main network offline, with
+`-prelaunch`, and regtest for development.
 
-*The release notes draft is a temporary file that can be added to by anyone. See
-[/doc/developer-notes.md#release-notes](/doc/developer-notes.md#release-notes)
-for the process.*
+Version 1.0 is built on Bitcoin Core at upstream commit `fa2a5b8f3aeb`
+(March 2021). Read [pocp-specification.md](pocp-specification.md), especially
+section 12, before relying on it: the consensus design has not been
+independently reviewed.
 
-*Create the draft, named* "*version* Release Notes Draft"
-*(e.g. "0.20.0 Release Notes Draft"), as a collaborative wiki in:*
+Please report bugs through the issue tracker of the project's repository on
+GitHub.
 
-https://github.com/lonero-team/bitcoin-efficient/bitcoin-efficient-devwiki/wiki/
+Requirements
+============
 
-*Before the final release, move the notes back to this git repository.*
+- Bitcoin Efficient is built from source. The supported build is the autotools
+  build on Ubuntu 22.04, including under WSL. Windows programs and an
+  installer are cross-compiled on Linux.
+- A node needs Bitcoin's whole history up to the fork block: about 900 GB to
+  download and verify, and about a terabyte of disk space.
+- Keep Bitcoin Efficient separate from Bitcoin. Do not point it at a Bitcoin
+  data directory or copy a Bitcoin wallet into it.
 
-*version* Release Notes Draft
-===============================
+What is in version 1.0
+======================
 
-Bitcoin Core version *version* is now available from:
+Consensus
+---------
 
-  <https://bitcoin-efficientcore.org/bin/bitcoin-efficient-core-*version*/>
+- **A fork of Bitcoin's history.** Bitcoin Efficient shares Bitcoin's chain up
+  to a fork block chosen at launch. The outputs unspent at that block are the
+  initial balances.
+- **Proof of Computation.** Above the fork block, each block is mined in one
+  of two lanes: SHA-256 hashcash, which existing mining hardware can keep
+  using, or a storage-based proof (PoST) over a datastore that the miner
+  builds for each epoch. Each lane has its own difficulty, adjusted every
+  block.
+- **Launch difficulty.** Both lanes start at Bitcoin's difficulty and get
+  easier each day that passes without a block, so the network starts even with
+  little mining hardware.
+- **Launch share.** Five percent of every coinbase payout goes to a script set
+  at launch.
+- **Replay protection.** Above the fork block, signatures commit to a
+  BTCE-specific hash. A transaction signed for Bitcoin is invalid on Bitcoin
+  Efficient, and vice versa.
+- **Post-quantum outputs.** A new kind of output, with addresses that start
+  with `btce1z`, can only be spent with an SLH-DSA-SHA2-256s signature
+  (FIPS 205). The message being signed passes through layered hashing built on
+  the sequences of the New Field proposal.
 
-This release includes new features, various bug fixes and performance
-improvements, as well as updated translations.
+Network
+-------
 
-Please report bugs using the issue tracker at GitHub:
+- The main network has its own message start, ports (8633 for peers, 8632 for
+  RPC) and address formats (`E`, `e` and `btce1`).
+- A new node downloads Bitcoin's blocks up to the fork block directly from
+  nodes of the Bitcoin network, and disconnects from them when it reaches the
+  fork block. `-bitcoinhistory` and `-bitcoinhistorypeer` control this.
+- There is no test network or signet. Development uses regtest, where
+  `-btceforkheight=<n>` turns the fork rules on above height `n`.
 
-  <https://github.com/lonero-team/bitcoin-efficient/issues>
+Amounts
+-------
 
-To receive security and update notifications, please subscribe to:
-
-  <https://bitcoin-efficientcore.org/en/list/announcements/join/>
-
-How to Upgrade
-==============
-
-If you are running an older version, shut it down. Wait until it has completely
-shut down (which might take a few minutes in some cases), then run the
-installer (on Windows) or just copy over `/Applications/Bitcoin-Qt` (on Mac)
-or `bitcoin-efficientd`/`bitcoin-efficient-qt` (on Linux).
-
-Upgrading directly from a version of Bitcoin Core that has reached its EOL is
-possible, but it might take some time if the data directory needs to be migrated. Old
-wallet versions of Bitcoin Core are generally supported.
-
-Compatibility
-==============
-
-Bitcoin Core is supported and extensively tested on operating systems
-using the Linux kernel, macOS 10.14+, and Windows 7 and newer.  Bitcoin
-Core should also work on most other Unix-like systems but is not as
-frequently tested on them.  It is not recommended to use Bitcoin Core on
-unsupported systems.
-
-From Bitcoin Core 0.22.0 onwards, macOS versions earlier than 10.14 are no
-longer supported. Additionally, Bitcoin Core does not yet change appearance
-when macOS "dark mode" is activated.
-
-Notable changes
-===============
-
-P2P and network changes
------------------------
-
-Updated RPCs
-------------
-- `getpeerinfo` no longer returns the following fields: `addnode`, `banscore`,
-  and `whitelisted`, which were previously deprecated in 0.21. Instead of
-  `addnode`, the `connection_type` field returns manual. Instead of
-  `whitelisted`, the `permissions` field indicates if the peer has special
-  privileges. The `banscore` field has simply been removed. (#20755)
-
-Changes to Wallet or GUI related RPCs can be found in the GUI or Wallet section below.
-
-New RPCs
---------
-
-Build System
-------------
-
-New settings
-------------
-
-Updated settings
-----------------
-
-Changes to Wallet or GUI related settings can be found in the GUI or Wallet section below.
-
-- Passing an invalid `-rpcauth` argument now cause bitcoin-efficientd to fail to start.  (#20461)
-
-Tools and Utilities
--------------------
+- One BTCE is 100,000 satoshis, so amounts have five decimal places and the
+  supply limit is 21 billion BTCE. On-chain amounts are unchanged: a balance
+  carried over from Bitcoin shows as 1,000 times the bitcoin figure and is the
+  same share of the supply.
+- The RPC interface, the options that take an amount, fee rates per 1,000
+  virtual bytes and the GUI all use BTCE. Fee rates in sat/vB and the values
+  in `getblocktemplate` stay in satoshis. Software written for Bitcoin Core's
+  RPC interface must be adapted, or its amounts will be off by a factor of
+  1,000.
 
 Wallet
 ------
 
-- A new `listdescriptors` RPC is available to inspect the contents of descriptor-enabled wallets.
-  The RPC returns public versions of all imported descriptors, including their timestamp and flags.
-  For ranged descriptors, it also returns the range boundaries and the next index to generate addresses from. (#20226)
+- `getnewaddress "" quantum` returns a post-quantum address.
+- `setwalletflag post_quantum true` switches a wallet to post-quantum
+  addresses: its new receiving and change addresses are then post-quantum.
+  Every wallet starts with ordinary addresses, and existing coins stay where
+  they are until their owner moves them.
+- `getwalletinfo` reports `post_quantum`, and `getaddressinfo` reports
+  `isquantum` and `quantum_pubkey`.
+- `-quantumkeypool=<n>` sets how many post-quantum keys a switched wallet
+  keeps ready (default 20).
+- Spending from a post-quantum address takes about 7,500 virtual bytes per
+  input, so it costs more in fees.
 
-GUI changes
------------
-
-Low-level changes
-=================
-
-RPC
+GUI
 ---
 
-Tests
------
+- The GUI has its own look in the logo's colours, and its Overview page shows
+  the state of the fork and of the two lanes.
+- **Settings > Post-quantum addresses** switches the wallet, and **Settings >
+  Move coins to a post-quantum address** prepares a payment of the whole
+  balance to a new post-quantum address of the same wallet.
+- The Receive page offers a post-quantum address when the wallet has been
+  switched.
+- Amounts are shown in BTCE, mBTCE or satoshis.
 
-Credits
-=======
+Mining
+------
 
-Thanks to everyone who directly contributed to this release:
+- `contrib/btce/btce-miner.py` mines both lanes on a GPU through OpenCL, using
+  the node's `getblocktemplate`.
+- `generatetoaddress <n> <address> <maxtries> post` mines PoST blocks with the
+  node's built-in CPU miner.
+- `getblocktemplate` returns a `pocp` object with the PoST lane's parameters
+  and a `btcecreator` object with the launch share the coinbase must pay.
+- `-solomining` lets a node hand out work while it has no peers or an old tip,
+  which is the state of every node before the first block.
 
+Known limitations
+=================
 
-As well as to everyone that helped with translations on
-[Transifex](https://www.transifex.com/lonero-team/bitcoin-efficient/).
+- The consensus rules, the SLH-DSA implementation and the way they are
+  integrated have not been independently reviewed.
+- The energy use of the PoST lane has not been measured against hashcash.
+- A complete download of Bitcoin's history over the network has not been run
+  from start to finish; the first 288,000 blocks and the last blocks below a
+  fork block were tested.
+- The Windows installer has not been tested and the programs are not
+  code-signed. A macOS build has not been made.
+- Descriptor wallets and multi-signature scripts have no post-quantum
+  addresses.
+
+Section 12 of the specification lists the weaknesses of the design in detail.
