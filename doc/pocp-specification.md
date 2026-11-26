@@ -33,13 +33,16 @@ Not covered, because the whitepaper defers them or gives no construction:
 
 - The post-quantum or NP-complete signature scheme and the new address type.
   Transactions are signed and verified exactly as in Bitcoin.
-- A change of total supply. Amounts and the subsidy schedule are Bitcoin's, so
-  the limit stays at 21 million.
+- A change of the amounts on the chain. Outputs and the subsidy schedule are
+  Bitcoin's, counted in satoshis, and the limit stays at 2,100,000,000,000,000
+  satoshis. They are written in a smaller unit than Bitcoin's, in which that
+  limit is 21 billion BTCE (9.5).
 
 Three rules here do not come from the whitepaper: the launch share (9.1), the
 signature hash that separates Bitcoin Efficient transactions from Bitcoin's
-(9.2) and the network identity (9.3). Nor does the way a node obtains the
-history it shares with Bitcoin (9.4).
+(9.2) and the network identity (9.3). Nor do the way a node obtains the
+history it shares with Bitcoin (9.4) and the unit amounts are written in
+(9.5).
 
 ## 3. Fork point
 
@@ -371,6 +374,34 @@ Bitcoin nodes to use. Without it a node takes the history from peers of its
 own network, or from a Bitcoin node's block files
 ([btce-node.md](btce-node.md)).
 
+### 9.5 Unit of amounts
+
+This is not a consensus rule either. Blocks and transactions hold amounts in
+satoshis, as in Bitcoin, and the subsidy schedule and the limit of
+2,100,000,000,000,000 satoshis are Bitcoin's. What differs is the unit that
+programs and people write those amounts in:
+
+| | Bitcoin Efficient | Bitcoin |
+| --- | --- | --- |
+| Unit | BTCE | BTC |
+| Satoshis in one unit | 100,000 | 100,000,000 |
+| Decimal places | 5 | 8 |
+| Supply limit | 21,000,000,000 BTCE | 21,000,000 BTC |
+| Subsidy of a block at heights 840000 to 1049999 | 3,125 BTCE | 3.125 BTC |
+
+An output that holds `n` satoshis at the fork block holds `n` satoshis on
+Bitcoin Efficient. Written in BTCE that is a thousand times the number of
+bitcoins: 1 BTC of satoshis is 1,000 BTCE. The limit and every block's
+subsidy read a thousand times larger as well, so each output is the same
+fraction of the supply as before, and no coins are created.
+
+The reference node uses this unit wherever it writes or reads an amount of
+coins: the RPC interface, the options, the wallet and the GUI. Fee rates per
+1,000 virtual bytes are in BTCE (BTCE/kvB). Fee rates in satoshis per virtual
+byte and the values in `getblocktemplate` are in satoshis, as in Bitcoin.
+Software written for Bitcoin Core's interface has to take the five decimal
+places into account: a number that means bitcoins there means BTCE here.
+
 ## 10. Parameters
 
 | Parameter | Main network | Regtest |
@@ -397,7 +428,9 @@ describes what follows from that.
 
 Regtest keeps both lanes at their initial target. `-pocpretarget` enables
 section 7 with initial `nBits` `0x1e7fffff` in both lanes, and
-`-btceforkblockhash=<hash>` pins the fork block.
+`-btceforkblockhash=<hash>` pins the fork block. `-btceunit=0` makes a regtest
+node write amounts in units of 100,000,000 satoshis instead of BTCE (9.5), as
+the tests inherited from Bitcoin Core expect; no other network accepts it.
 
 ## 11. Test vectors
 

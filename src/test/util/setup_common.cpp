@@ -25,6 +25,7 @@
 #include <script/sigcache.h>
 #include <streams.h>
 #include <txdb.h>
+#include <util/moneystr.h>
 #include <util/strencodings.h>
 #include <util/string.h>
 #include <util/time.h>
@@ -100,6 +101,9 @@ BasicTestingSetup::BasicTestingSetup(const std::string& chainName, const std::ve
     if (G_TEST_LOG_FUN) LogInstance().PushBackCallback(G_TEST_LOG_FUN);
     InitLogging(*m_node.args);
     AppInitParameterInteraction(*m_node.args);
+    // The tests inherited from Bitcoin Core write amounts in units of
+    // 100,000,000 satoshis. Tests of amounts in BTCE select that unit.
+    SelectMoneyUnit(m_node.args->GetBoolArg("-btceunit", false));
     LogInstance().StartLogging();
     SHA256AutoDetect();
     ECC_Start();
@@ -122,6 +126,7 @@ BasicTestingSetup::~BasicTestingSetup()
     LogInstance().DisconnectTestLogger();
     fs::remove_all(m_path_root);
     gArgs.ClearArgs();
+    SelectMoneyUnit(true);
     ECC_Stop();
 }
 

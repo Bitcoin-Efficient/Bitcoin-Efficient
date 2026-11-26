@@ -46,6 +46,7 @@ static void SetupBitcoinTxArgs(ArgsManager &argsman)
     argsman.AddArg("-json", "Select JSON output", ArgsManager::ALLOW_ANY, OptionsCategory::OPTIONS);
     argsman.AddArg("-txid", "Output only the hex-encoded transaction id of the resultant transaction.", ArgsManager::ALLOW_ANY, OptionsCategory::OPTIONS);
     argsman.AddArg("-btcesighash", "Sign with Bitcoin Efficient replay protection, as required above the fork height (default: 1 on the main network, otherwise 0)", ArgsManager::ALLOW_ANY, OptionsCategory::OPTIONS);
+    argsman.AddArg("-btceunit", "Amounts are in BTCE, of 100,000 satoshis. 0 takes them in units of 100,000,000 satoshis, as Bitcoin does; for regression tests (default: 1)", ArgsManager::ALLOW_ANY, OptionsCategory::OPTIONS);
     SetupChainParamsBaseOptions(argsman);
 
     argsman.AddArg("delin=N", "Delete input N from TX", ArgsManager::ALLOW_ANY, OptionsCategory::COMMANDS);
@@ -94,6 +95,7 @@ static int AppInitRawTx(int argc, char* argv[])
         // New main network transactions belong above the fork height, where
         // signatures carry Bitcoin Efficient replay protection.
         SetBTCESigHashSigning(gArgs.GetBoolArg("-btcesighash", gArgs.GetChainName() == CBaseChainParams::MAIN));
+        SelectMoneyUnit(gArgs.GetBoolArg("-btceunit", true));
     } catch (const std::exception& e) {
         tfm::format(std::cerr, "Error: %s\n", e.what());
         return EXIT_FAILURE;
@@ -542,7 +544,7 @@ static CAmount AmountFromValue(const UniValue& value)
     if (!value.isNum() && !value.isStr())
         throw std::runtime_error("Amount is not a number or string");
     CAmount amount;
-    if (!ParseFixedPoint(value.getValStr(), 8, &amount))
+    if (!ParseFixedPoint(value.getValStr(), GetMoneyUnit().decimals, &amount))
         throw std::runtime_error("Invalid amount");
     if (!MoneyRange(amount))
         throw std::runtime_error("Amount out of range");

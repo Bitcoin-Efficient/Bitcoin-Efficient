@@ -35,10 +35,10 @@ public:
     
     enum Unit
     {
-        BTCE,
-        mBTCE,
-        uBTCE,
-        SAT
+        BTCE = 0,
+        mBTCE = 1,
+        // 2 was the millionth of a coin, which would now be a tenth of a satoshi.
+        SAT = 3
     };
 
     enum class SeparatorStyle
@@ -62,7 +62,7 @@ public:
     static QString shortName(int unit);
     //! Longer description
     static QString description(int unit);
-    //! Number of Satoshis (1e-8) per unit
+    //! Number of satoshis per unit
     static qint64 factor(int unit);
     //! Number of decimals left
     static int decimals(int unit);

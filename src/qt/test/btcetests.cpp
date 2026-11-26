@@ -14,6 +14,7 @@
 #include <qt/bitcoinefficientunits.h>
 #include <qt/btcetheme.h>
 #include <qt/networkstyle.h>
+#include <qt/optionsmodel.h>
 #include <qt/platformstyle.h>
 #include <qt/splashscreen.h>
 #include <qt/utilitydialog.h>
@@ -29,7 +30,9 @@
 #include <QPalette>
 #include <QPixmap>
 #include <QProgressBar>
+#include <QSettings>
 #include <QTest>
+#include <QVariant>
 #include <QWidget>
 
 #include <memory>
@@ -52,21 +55,65 @@ void BTCETests::unitsTests()
 {
     QCOMPARE(BitcoinEfficientUnits::longName(BitcoinEfficientUnits::BTCE), QString("BTCE"));
     QCOMPARE(BitcoinEfficientUnits::longName(BitcoinEfficientUnits::mBTCE), QString("mBTCE"));
-    QCOMPARE(BitcoinEfficientUnits::factor(BitcoinEfficientUnits::BTCE), qint64(COIN));
-    QCOMPARE(BitcoinEfficientUnits::formatWithUnit(BitcoinEfficientUnits::BTCE, COIN), QString("1.00000000 BTCE"));
     QCOMPARE(BitcoinEfficientUnits::getAmountColumnTitle(BitcoinEfficientUnits::BTCE), QString("Amount (BTCE)"));
 
+    // One BTCE is 100,000 satoshis, so a bitcoin's worth of satoshis is 1,000 BTCE.
+    QCOMPARE(BitcoinEfficientUnits::factor(BitcoinEfficientUnits::BTCE), qint64(100000));
+    QCOMPARE(BitcoinEfficientUnits::decimals(BitcoinEfficientUnits::BTCE), 5);
+    QCOMPARE(BitcoinEfficientUnits::factor(BitcoinEfficientUnits::mBTCE), qint64(100));
+    QCOMPARE(BitcoinEfficientUnits::decimals(BitcoinEfficientUnits::mBTCE), 2);
+    QCOMPARE(BitcoinEfficientUnits::factor(BitcoinEfficientUnits::SAT), qint64(1));
+    const auto never = BitcoinEfficientUnits::SeparatorStyle::NEVER;
+    QCOMPARE(BitcoinEfficientUnits::formatWithUnit(BitcoinEfficientUnits::BTCE, 100000), QString("1.00000 BTCE"));
+    QCOMPARE(BitcoinEfficientUnits::formatWithUnit(BitcoinEfficientUnits::BTCE, 1), QString("0.00001 BTCE"));
+    QCOMPARE(BitcoinEfficientUnits::formatWithUnit(BitcoinEfficientUnits::BTCE, COIN, false, never), QString("1000.00000 BTCE"));
+    QCOMPARE(BitcoinEfficientUnits::formatWithUnit(BitcoinEfficientUnits::BTCE, 312500000, false, never), QString("3125.00000 BTCE"));
+    QCOMPARE(BitcoinEfficientUnits::formatWithUnit(BitcoinEfficientUnits::mBTCE, 100000, false, never), QString("1000.00 mBTCE"));
+    QCOMPARE(BitcoinEfficientUnits::formatWithUnit(BitcoinEfficientUnits::SAT, 100000, false, never), QString("100000 sat"));
+    // The supply limit is 21 billion BTCE.
+    QCOMPARE(BitcoinEfficientUnits::maxMoney(), CAmount(21000000000) * 100000);
+    QCOMPARE(BitcoinEfficientUnits::format(BitcoinEfficientUnits::BTCE, BitcoinEfficientUnits::maxMoney(), false, never), QString("21000000000.00000"));
+
+    // There are three units; the millionth of a coin would be less than a satoshi.
+    QCOMPARE(BitcoinEfficientUnits::availableUnits().size(), 3);
+    QVERIFY(!BitcoinEfficientUnits::valid(2));
     for (const auto unit : BitcoinEfficientUnits::availableUnits()) {
-        CAmount parsed{0};
-        const QString formatted = BitcoinEfficientUnits::format(unit, COIN);
-        QVERIFY(BitcoinEfficientUnits::parse(unit, formatted, &parsed));
-        QCOMPARE(parsed, COIN);
+        QVERIFY(BitcoinEfficientUnits::valid(unit));
+        for (const CAmount amount : {CAmount(1), CAmount(100000), COIN, BitcoinEfficientUnits::maxMoney()}) {
+            CAmount parsed{0};
+            QVERIFY(BitcoinEfficientUnits::parse(unit, BitcoinEfficientUnits::format(unit, amount), &parsed));
+            QCOMPARE(parsed, amount);
+        }
     }
 
     CAmount parsed{0};
-    QVERIFY(BitcoinEfficientUnits::parse(BitcoinEfficientUnits::BTCE, "0.00000001", &parsed));
+    QVERIFY(BitcoinEfficientUnits::parse(BitcoinEfficientUnits::BTCE, "0.00001", &parsed));
     QCOMPARE(parsed, CAmount(1));
-    QVERIFY(!BitcoinEfficientUnits::parse(BitcoinEfficientUnits::BTCE, "0.000000001", &parsed));
+    QVERIFY(BitcoinEfficientUnits::parse(BitcoinEfficientUnits::BTCE, "1000", &parsed));
+    QCOMPARE(parsed, COIN);
+    QVERIFY(!BitcoinEfficientUnits::parse(BitcoinEfficientUnits::BTCE, "0.000001", &parsed));
+    QVERIFY(!BitcoinEfficientUnits::parse(BitcoinEfficientUnits::mBTCE, "0.001", &parsed));
+
+    // Settings that name a display unit this version does not have, such as the
+    // millionth of a coin, are brought back to BTCE; the other units are kept.
+    QSettings settings;
+    const QVariant stored_unit = settings.value("nDisplayUnit");
+    for (const int unit : {2, 7, -1}) {
+        settings.setValue("nDisplayUnit", unit);
+        const OptionsModel options;
+        QCOMPARE(options.getDisplayUnit(), int(BitcoinEfficientUnits::BTCE));
+        QCOMPARE(settings.value("nDisplayUnit").toInt(), int(BitcoinEfficientUnits::BTCE));
+    }
+    for (const int unit : {int(BitcoinEfficientUnits::mBTCE), int(BitcoinEfficientUnits::SAT)}) {
+        settings.setValue("nDisplayUnit", unit);
+        const OptionsModel options;
+        QCOMPARE(options.getDisplayUnit(), unit);
+    }
+    if (stored_unit.isValid()) {
+        settings.setValue("nDisplayUnit", stored_unit);
+    } else {
+        settings.remove("nDisplayUnit");
+    }
 }
 
 void BTCETests::brandingTests()

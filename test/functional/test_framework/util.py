@@ -363,6 +363,11 @@ def write_config(config_path, *, n, chain, extra_config=""):
             f.write("[{}]\n".format(chain_name_conf_section))
         f.write("port=" + str(p2p_port(n)) + "\n")
         f.write("rpcport=" + str(rpc_port(n)) + "\n")
+        # The tests inherited from Bitcoin Core give and expect amounts in units of
+        # 100,000,000 satoshis. A test of amounts in BTCE starts its nodes with -btceunit=1.
+        # Only regtest accepts the option.
+        if chain == 'regtest':
+            f.write("btceunit=0\n")
         f.write("fallbackfee=0.0002\n")
         f.write("server=1\n")
         f.write("keypool=1\n")

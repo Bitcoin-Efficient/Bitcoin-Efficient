@@ -33,9 +33,13 @@ Version 1.0 is built on Bitcoin Core at upstream commit `fa2a5b8f3aeb`
 (March 2021), with its own name and network identity, the fork point and the
 PoCP consensus rules.
 
-- The ticker is **BTCE**; one BTCE remains **100,000,000 satoshis**, matching
-  Bitcoin's historical transaction amounts and subsidy denomination. The supply
-  limit stays at 21 million.
+- The ticker is **BTCE**. One BTCE is **100,000 satoshis**, a thousandth of a
+  bitcoin, and amounts have five decimal places. The amounts on the chain and
+  the subsidy schedule are Bitcoin's, so the supply limit of
+  2,100,000,000,000,000 satoshis is **21 billion BTCE**. A balance held on
+  Bitcoin at the fork block is the same number of satoshis here and reads as a
+  thousand times the number of bitcoins: 1 BTC is 1,000 BTCE. It is the same
+  share of the supply as before.
 - The main network uses message start `b1 84 df fc`, peer-to-peer port 8633 and
   RPC port 8632. Addresses start with `E`, `e` or `btce1`. Private keys keep
   Bitcoin's encoding.

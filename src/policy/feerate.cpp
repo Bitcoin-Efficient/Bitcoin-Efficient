@@ -6,6 +6,7 @@
 #include <policy/feerate.h>
 
 #include <tinyformat.h>
+#include <util/moneystr.h>
 
 CFeeRate::CFeeRate(const CAmount& nFeePaid, size_t nBytes_)
 {
@@ -39,6 +40,6 @@ std::string CFeeRate::ToString(const FeeEstimateMode& fee_estimate_mode) const
 {
     switch (fee_estimate_mode) {
     case FeeEstimateMode::SAT_VB: return strprintf("%d.%03d %s/vB", nSatoshisPerK / 1000, nSatoshisPerK % 1000, CURRENCY_ATOM);
-    default:                      return strprintf("%d.%08d %s/kvB", nSatoshisPerK / COIN, nSatoshisPerK % COIN, CURRENCY_UNIT);
+    default:                      return strprintf("%s %s/kvB", FormatMoneyFixed(nSatoshisPerK, GetMoneyUnit()), CURRENCY_UNIT);
     }
 }

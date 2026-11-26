@@ -58,7 +58,7 @@ class LiveNetworksTest(BitcoinTestFramework):
         datadir = os.path.join(self.options.tmpdir, "prelaunch")
         os.mkdir(datadir)
         port_args = ["-datadir=" + datadir, "-rpcport={}".format(rpc_port(7))]
-        daemon = subprocess.Popen([self.options.bitcoind] + port_args + ["-prelaunch", "-port={}".format(p2p_port(7)), "-fallbackfee=0.0001", "-printtoconsole=0"])
+        daemon = subprocess.Popen([self.options.bitcoind] + port_args + ["-prelaunch", "-port={}".format(p2p_port(7)), "-fallbackfee=0.1", "-printtoconsole=0"])
 
         def cli(*args):
             return subprocess.check_output([self.options.bitcoincli] + port_args + ["-rpcwait"] + list(args), universal_newlines=True).strip()
@@ -69,6 +69,8 @@ class LiveNetworksTest(BitcoinTestFramework):
             network = cli("getnetworkinfo")
             assert '"networkactive": false' in network
             assert '"connections": 0' in network
+            # The main network counts in BTCE of 100,000 satoshis: the relay minimum of 1000 satoshis.
+            assert '"relayfee": 0.01000,' in network
             assert_equal(cli("getconnectioncount"), "0")
 
             # Addresses are Bitcoin Efficient's own; private keys keep Bitcoin's format.

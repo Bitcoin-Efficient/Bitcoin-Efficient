@@ -160,10 +160,26 @@ block considers itself to be synchronising, as Bitcoin Core does with an old
 tip, and does not relay transactions. Start nodes with `-maxtipage=31536000`
 until the first block has arrived.
 
+## Amounts
+
+One BTCE is 100,000 satoshis, so amounts have five decimal places and the
+supply limit is 21 billion BTCE (specification, 9.5). The node, its RPC
+interface, the wallet and the GUI all count in BTCE. So do the options that
+take an amount, such as `-fallbackfee`, `-paytxfee`, `-mintxfee`, `-maxtxfee`
+and `-minrelaytxfee`, and fee rates per 1,000 virtual bytes: the default relay
+minimum of 1,000 satoshis is 0.01 BTCE/kvB. Fee rates in sat/vB and the values
+in `getblocktemplate` are in satoshis, as in Bitcoin. The amount in a
+`bitcoin-efficient:` payment URI is in BTCE.
+
+A script or service written for Bitcoin Core's RPC interface reads and writes
+amounts in bitcoins of 100,000,000 satoshis. Used unchanged with this node it
+would be wrong by a factor of 1,000, so adapt it before it handles coins.
+
 ## Coins held on Bitcoin
 
 Every Bitcoin output unspent at the fork block exists on Bitcoin Efficient
-under the same key. Transactions signed for one chain are invalid on the other
+under the same key, with the same number of satoshis: 1 BTC there is 1,000
+BTCE here. Transactions signed for one chain are invalid on the other
 (specification, 9.2). Importing a Bitcoin private key into this software to
 move such coins exposes that key to this software; move the coins on Bitcoin
 to a new key first.

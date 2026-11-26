@@ -7,19 +7,24 @@
 #include <chainparamsbase.h>
 #include <clientversion.h>
 #include <consensus/params.h>
+#include <core_io.h>
 #include <interfaces/node.h>
 #include <key.h>
 #include <net.h>
 #include <netmessagemaker.h>
+#include <policy/feerate.h>
 #include <policy/policy.h>
 #include <primitives/transaction.h>
 #include <protocol.h>
+#include <rpc/util.h>
 #include <script/interpreter.h>
 #include <script/sign.h>
 #include <script/signingprovider.h>
 #include <script/standard.h>
 #include <test/util/setup_common.h>
 #include <tinyformat.h>
+#include <univalue.h>
+#include <util/moneystr.h>
 #include <util/strencodings.h>
 #include <util/time.h>
 #include <validation.h>
@@ -43,6 +48,14 @@ public:
 /** A regtest chain whose genesis block is the fork block. */
 struct ForkAtGenesisSetup : public TestingSetup {
     ForkAtGenesisSetup() : TestingSetup(CBaseChainParams::REGTEST, {"-btceforkheight=0", "-pocpretarget"}) {}
+};
+
+/** Write and read amounts in BTCE for the lifetime of the object, as the programs do. The other tests use units of COIN satoshis. */
+class AmountsInBTCE
+{
+public:
+    AmountsInBTCE() { SelectMoneyUnit(true); }
+    ~AmountsInBTCE() { SelectMoneyUnit(false); }
 };
 
 } // namespace
@@ -241,6 +254,87 @@ BOOST_AUTO_TEST_CASE(bitcoin_history_connections)
     BOOST_CHECK(!accepts(params.BitcoinHistoryMessageStart(), to_ours));
     BOOST_CHECK(accepts(params.MessageStart(), to_ours));
     BOOST_CHECK(!accepts(params.MessageStart(), to_bitcoin));
+}
+
+BOOST_AUTO_TEST_CASE(btce_unit)
+{
+    // One BTCE is 100,000 satoshis, a thousandth of a bitcoin, and the supply
+    // limit of 21 million bitcoins is 21 billion BTCE.
+    BOOST_CHECK_EQUAL(BTCE_COIN, 100000);
+    BOOST_CHECK_EQUAL(BTCE_COIN * 1000, COIN);
+    BOOST_CHECK_EQUAL(MAX_MONEY, CAmount{21000000000} * BTCE_COIN);
+    BOOST_CHECK_EQUAL(MAX_MONEY, CAmount{2100000000000000});
+
+    // The fixture of the tests inherited from Bitcoin Core counts in bitcoins.
+    BOOST_CHECK_EQUAL(GetMoneyUnit().coin, COIN);
+    BOOST_CHECK_EQUAL(GetMoneyUnit().decimals, 8);
+    BOOST_CHECK_EQUAL(FormatMoney(COIN), "1.00");
+    BOOST_CHECK_EQUAL(ValueFromAmount(1).getValStr(), "0.00000001");
+
+    const CAmount subsidy_at_fork{GetBlockSubsidy(4 * 210000, Params().GetConsensus())};
+    BOOST_CHECK_EQUAL(subsidy_at_fork, 312500000);
+    CAmount parsed{0};
+    {
+        const AmountsInBTCE btce;
+        BOOST_CHECK_EQUAL(GetMoneyUnit().coin, BTCE_COIN);
+        BOOST_CHECK_EQUAL(GetMoneyUnit().decimals, 5);
+
+        // Options and messages.
+        BOOST_CHECK_EQUAL(FormatMoney(0), "0.00");
+        BOOST_CHECK_EQUAL(FormatMoney(1), "0.00001");
+        BOOST_CHECK_EQUAL(FormatMoney(BTCE_COIN), "1.00");
+        BOOST_CHECK_EQUAL(FormatMoney(COIN), "1000.00");
+        BOOST_CHECK_EQUAL(FormatMoney(-COIN - 1), "-1000.00001");
+        BOOST_CHECK_EQUAL(FormatMoney(subsidy_at_fork), "3125.00");
+        BOOST_CHECK_EQUAL(FormatMoney(50 * COIN), "50000.00");
+        BOOST_CHECK_EQUAL(FormatMoney(MAX_MONEY), "21000000000.00");
+        BOOST_CHECK(ParseMoney("1", parsed) && parsed == BTCE_COIN);
+        BOOST_CHECK(ParseMoney("0.00001", parsed) && parsed == 1);
+        BOOST_CHECK(ParseMoney("1000", parsed) && parsed == COIN);
+        BOOST_CHECK(ParseMoney("3125.5", parsed) && parsed == 312550000);
+        BOOST_CHECK(ParseMoney("21000000000", parsed) && parsed == MAX_MONEY);
+        BOOST_CHECK(ParseMoney("9999999999999.99999", parsed) && parsed == CAmount{999999999999999999});
+        BOOST_CHECK(!ParseMoney("0.000001", parsed));
+        BOOST_CHECK(!ParseMoney("0.00000001", parsed));
+        BOOST_CHECK(!ParseMoney("10000000000000", parsed));
+
+        // The RPC interface and JSON output.
+        BOOST_CHECK_EQUAL(ValueFromAmount(0).getValStr(), "0.00000");
+        BOOST_CHECK_EQUAL(ValueFromAmount(1).getValStr(), "0.00001");
+        BOOST_CHECK_EQUAL(ValueFromAmount(-1).getValStr(), "-0.00001");
+        BOOST_CHECK_EQUAL(ValueFromAmount(BTCE_COIN).getValStr(), "1.00000");
+        BOOST_CHECK_EQUAL(ValueFromAmount(COIN).getValStr(), "1000.00000");
+        BOOST_CHECK_EQUAL(ValueFromAmount(subsidy_at_fork).getValStr(), "3125.00000");
+        BOOST_CHECK_EQUAL(ValueFromAmount(MAX_MONEY).getValStr(), "21000000000.00000");
+        BOOST_CHECK_EQUAL(AmountFromValue(UniValue(UniValue::VNUM, "0.00001")), 1);
+        BOOST_CHECK_EQUAL(AmountFromValue(UniValue(UniValue::VNUM, "1")), BTCE_COIN);
+        BOOST_CHECK_EQUAL(AmountFromValue(UniValue(UniValue::VSTR, "1000")), COIN);
+        BOOST_CHECK_EQUAL(AmountFromValue(UniValue(UniValue::VNUM, "21000000000")), MAX_MONEY);
+        BOOST_CHECK_THROW(AmountFromValue(UniValue(UniValue::VNUM, "0.000001")), UniValue);
+        BOOST_CHECK_THROW(AmountFromValue(UniValue(UniValue::VNUM, "0.00000001")), UniValue);
+        BOOST_CHECK_THROW(AmountFromValue(UniValue(UniValue::VNUM, "21000000000.00001")), UniValue);
+        BOOST_CHECK_THROW(AmountFromValue(UniValue(UniValue::VNUM, "-0.00001")), UniValue);
+        // A number that is not an amount of coins keeps its own precision.
+        BOOST_CHECK_EQUAL(AmountFromValue(UniValue(UniValue::VNUM, "1.234"), 8), 123400000);
+        BOOST_CHECK_EQUAL(CFeeRate(AmountFromValue(UniValue(UniValue::VNUM, "1.234"), 8), COIN).GetFeePerK(), 1234);
+
+        // Fee rates and debugging text.
+        BOOST_CHECK_EQUAL(CFeeRate(1000).ToString(), "0.01000 BTCE/kvB");
+        BOOST_CHECK_EQUAL(CFeeRate(1000).ToString(FeeEstimateMode::SAT_VB), "1.000 sat/vB");
+        BOOST_CHECK_EQUAL(CFeeRate(1).ToString(), "0.00001 BTCE/kvB");
+        BOOST_CHECK(CTxOut(COIN, CScript() << OP_TRUE).ToString().find("nValue=1000.00000,") != std::string::npos);
+
+        // What is written is read back as the same number of satoshis.
+        for (CAmount amount = 0; amount <= MAX_MONEY; amount = amount * 7 + 3) {
+            BOOST_CHECK(ParseMoney(FormatMoney(amount), parsed) && parsed == amount);
+            BOOST_CHECK_EQUAL(AmountFromValue(ValueFromAmount(amount)), amount);
+        }
+    }
+    // The same satoshis in the other unit are a thousandth of the number.
+    BOOST_CHECK_EQUAL(GetMoneyUnit().coin, COIN);
+    BOOST_CHECK_EQUAL(FormatMoney(subsidy_at_fork), "3.125");
+    BOOST_CHECK_EQUAL(CFeeRate(1000).ToString(), "0.00001000 BTCE/kvB");
+    BOOST_CHECK(ParseMoney("0.00000001", parsed) && parsed == 1);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

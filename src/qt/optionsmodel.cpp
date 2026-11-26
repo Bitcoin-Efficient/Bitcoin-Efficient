@@ -73,6 +73,11 @@ void OptionsModel::Init(bool resetSettings)
     if (!settings.contains("nDisplayUnit"))
         settings.setValue("nDisplayUnit", BitcoinEfficientUnits::BTCE);
     nDisplayUnit = settings.value("nDisplayUnit").toInt();
+    // A unit this version does not have, such as one stored by another program.
+    if (!BitcoinEfficientUnits::valid(nDisplayUnit)) {
+        nDisplayUnit = BitcoinEfficientUnits::BTCE;
+        settings.setValue("nDisplayUnit", nDisplayUnit);
+    }
 
     if (!settings.contains("strThirdPartyTxUrls"))
         settings.setValue("strThirdPartyTxUrls", "");

@@ -299,6 +299,7 @@ EXTRA_DIST += \
     test/util/data/tx394b54bb.hex \
     test/util/data/txcreate1.hex \
     test/util/data/txcreate1.json \
+    test/util/data/txcreate1btce.json \
     test/util/data/txcreate2.hex \
     test/util/data/txcreate2.json \
     test/util/data/txcreatedata1.hex \

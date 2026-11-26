@@ -567,6 +567,7 @@ void SetupServerArgs(NodeContext& node)
     argsman.AddArg("-prelaunch", "Run without any network activity. Required on the main network until its launch parameters have been set (default: 0)", ArgsManager::ALLOW_ANY, OptionsCategory::CONNECTION);
     argsman.AddArg("-postsize=<n>", "Mine PoST blocks with a datastore of 2^<n> entries of 32 bytes; the built-in miner keeps it and its Merkle tree in memory (default: the smallest size the chain allows)", ArgsManager::ALLOW_ANY, OptionsCategory::BLOCK_CREATION);
     argsman.AddArg("-solomining", "Give out block templates (getblocktemplate) without connected peers and while the chain tip is old. For the first miner of a network that has no other nodes yet (default: 0)", ArgsManager::ALLOW_ANY, OptionsCategory::BLOCK_CREATION);
+    argsman.AddArg("-btceunit", "Amounts are in BTCE, of 100,000 satoshis. 0 takes and gives them in units of 100,000,000 satoshis, as Bitcoin does; for regression tests, with -regtest only (default: 1)", ArgsManager::ALLOW_ANY | ArgsManager::DEBUG_ONLY, OptionsCategory::DEBUG_TEST);
     argsman.AddArg("-blockmintxfee=<amt>", strprintf("Set lowest fee rate (in %s/kB) for transactions to be included in block creation. (default: %s)", CURRENCY_UNIT, FormatMoney(DEFAULT_BLOCK_MIN_TX_FEE)), ArgsManager::ALLOW_ANY, OptionsCategory::BLOCK_CREATION);
     argsman.AddArg("-blockversion=<n>", "Override block version to test forking scenarios", ArgsManager::ALLOW_ANY | ArgsManager::DEBUG_ONLY, OptionsCategory::BLOCK_CREATION);
 
@@ -1001,6 +1002,12 @@ bool AppInitParameterInteraction(const ArgsManager& args)
     } else if (chainparams.NetworkIDString() != CBaseChainParams::REGTEST) {
         return InitError(Untranslated("Bitcoin Efficient (BTCE) live networks are disabled: there is no BTCE test network or signet. Use -regtest (with -btceforkheight to exercise the fork rules) for development."));
     }
+    // Amounts are in BTCE. The regression tests inherited from Bitcoin Core
+    // count in units of 100,000,000 satoshis; nothing else may.
+    if (!args.GetBoolArg("-btceunit", true) && !chainparams.IsTestChain()) {
+        return InitError(Untranslated("-btceunit=0 is for regression tests and is only available with -regtest."));
+    }
+    SelectMoneyUnit(args.GetBoolArg("-btceunit", true));
     // ********************************************************* Step 2: parameter interactions
 
     // also see: InitParameterInteraction()

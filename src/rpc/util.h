@@ -77,7 +77,10 @@ extern uint256 ParseHashO(const UniValue& o, std::string strKey);
 extern std::vector<unsigned char> ParseHexV(const UniValue& v, std::string strName);
 extern std::vector<unsigned char> ParseHexO(const UniValue& o, std::string strKey);
 
+/** An amount given as a decimal number in the unit amounts are written in (BTCE, see GetMoneyUnit()). */
 extern CAmount AmountFromValue(const UniValue& value);
+/** A decimal number with up to `decimals` decimal places, as the integer it is when multiplied by 10^decimals. */
+extern CAmount AmountFromValue(const UniValue& value, int decimals);
 extern std::string HelpExampleCli(const std::string& methodname, const std::string& args);
 extern std::string HelpExampleRpc(const std::string& methodname, const std::string& args);
 

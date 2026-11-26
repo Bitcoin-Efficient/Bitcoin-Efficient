@@ -22,7 +22,6 @@ QList<BitcoinEfficientUnits::Unit> BitcoinEfficientUnits::availableUnits()
     QList<BitcoinEfficientUnits::Unit> unitlist;
     unitlist.append(BTCE);
     unitlist.append(mBTCE);
-    unitlist.append(uBTCE);
     unitlist.append(SAT);
     return unitlist;
 }
@@ -33,7 +32,6 @@ bool BitcoinEfficientUnits::valid(int unit)
     {
     case BTCE:
     case mBTCE:
-    case uBTCE:
     case SAT:
         return true;
     default:
@@ -47,7 +45,6 @@ QString BitcoinEfficientUnits::longName(int unit)
     {
     case BTCE: return QString("BTCE");
     case mBTCE: return QString("mBTCE");
-    case uBTCE: return QString::fromUtf8("µBTCE (bits)");
     case SAT: return QString("Satoshi (sat)");
     default: return QString("???");
     }
@@ -57,7 +54,6 @@ QString BitcoinEfficientUnits::shortName(int unit)
 {
     switch(unit)
     {
-    case uBTCE: return QString::fromUtf8("bits");
     case SAT: return QString("sat");
     default: return longName(unit);
     }
@@ -69,8 +65,7 @@ QString BitcoinEfficientUnits::description(int unit)
     {
     case BTCE: return QString("Bitcoin Efficient");
     case mBTCE: return QString("Milli-Bitcoin Efficient (1 / 1" THIN_SP_UTF8 "000)");
-    case uBTCE: return QString("Micro-Bitcoin Efficient (bits) (1 / 1" THIN_SP_UTF8 "000" THIN_SP_UTF8 "000)");
-    case SAT: return QString("Satoshi (sat) (1 / 100" THIN_SP_UTF8 "000" THIN_SP_UTF8 "000)");
+    case SAT: return QString("Satoshi (sat) (1 / 100" THIN_SP_UTF8 "000)");
     default: return QString("???");
     }
 }
@@ -79,11 +74,10 @@ qint64 BitcoinEfficientUnits::factor(int unit)
 {
     switch(unit)
     {
-    case BTCE: return COIN;
-    case mBTCE: return COIN / 1000;
-    case uBTCE: return COIN / 1000000;
+    case BTCE: return BTCE_COIN;
+    case mBTCE: return BTCE_COIN / 1000;
     case SAT: return 1;
-    default: return 100000000;
+    default: return BTCE_COIN;
     }
 }
 
@@ -91,9 +85,8 @@ int BitcoinEfficientUnits::decimals(int unit)
 {
     switch(unit)
     {
-    case BTCE: return 8;
-    case mBTCE: return 5;
-    case uBTCE: return 2;
+    case BTCE: return BTCE_DECIMALS;
+    case mBTCE: return BTCE_DECIMALS - 3;
     case SAT: return 0;
     default: return 0;
     }

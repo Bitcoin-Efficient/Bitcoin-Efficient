@@ -74,6 +74,10 @@ def bctest(testDir, testObj, buildenv):
     # Get the exec names and arguments
     execprog = os.path.join(buildenv["BUILDDIR"], "src", testObj["exec"] + buildenv["EXEEXT"])
     execargs = testObj['args']
+    # The cases inherited from Bitcoin Core give amounts in units of 100,000,000
+    # satoshis. Cases marked "btce_unit" give them in BTCE, the tool's default.
+    if testObj["exec"].endswith("-tx") and not testObj.get("btce_unit"):
+        execargs = ["-btceunit=0"] + execargs
     execrun = [execprog] + execargs
 
     # Read the input data (if there is any)
