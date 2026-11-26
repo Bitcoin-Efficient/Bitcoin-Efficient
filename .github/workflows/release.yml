@@ -265,6 +265,7 @@ jobs:
             EVENT_CFLAGS="-I$event/include" EVENT_LIBS="$event/lib/libevent.a" \
             EVENT_PTHREADS_CFLAGS="-I$event/include" EVENT_PTHREADS_LIBS="$event/lib/libevent_pthreads.a" \
             SQLITE_CFLAGS="-I$sdk/usr/include" SQLITE_LIBS="-lsqlite3" \
+            CPPFLAGS="-I$event/include" \
             --without-miniupnpc --without-natpmp --disable-zmq
           make -j"$(sysctl -n hw.ncpu)"
 
