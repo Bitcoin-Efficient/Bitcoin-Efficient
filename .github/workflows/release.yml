@@ -23,7 +23,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-builds-${{ github.event.release.tag_name || github.ref }}
+  # Two runs for the same release wait for each other; runs started by hand do not.
+  group: release-builds-${{ github.event.release.tag_name || github.run_id }}
   cancel-in-progress: false
 
 defaults:
