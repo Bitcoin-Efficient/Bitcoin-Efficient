@@ -46,6 +46,8 @@ public:
 
 //! Default for -keypool
 static const unsigned int DEFAULT_KEYPOOL_SIZE = 1000;
+//! Default for -quantumkeypool
+static const unsigned int DEFAULT_QUANTUM_KEYPOOL_SIZE = 20;
 
 std::vector<CKeyID> GetAffectedKeys(const CScript& spk, const SigningProvider& provider);
 
@@ -348,6 +350,18 @@ private:
      */
     bool TopUpInactiveHDChain(const CKeyID seed_id, int64_t index, bool internal);
 
+    //! Post-quantum public keys by witness program, each with the wallet key it is made from.
+    std::map<uint256, std::pair<QuantumPubKey, CKeyID>> m_quantum_keys GUARDED_BY(cs_KeyStore);
+    //! The witness programs of the wallet keys that have a post-quantum key.
+    std::map<CKeyID, uint256> m_quantum_programs GUARDED_BY(cs_KeyStore);
+
+    /**
+     * In a wallet switched to post-quantum addresses, make the post-quantum
+     * keys of the first -quantumkeypool keys of the receiving and of the
+     * change key pool. Does nothing while the wallet is locked.
+     */
+    void TopUpQuantumKeys() EXCLUSIVE_LOCKS_REQUIRED(cs_KeyStore);
+
 public:
     using ScriptPubKeyMan::ScriptPubKeyMan;
 
@@ -496,6 +510,23 @@ public:
     const std::map<CKeyID, int64_t>& GetAllReserveKeys() const { return m_pool_key_to_index; }
 
     std::set<CKeyID> GetKeys() const override;
+
+    /** Whether post-quantum outputs exist on this chain: it has a fork block, above which they are enforced. */
+    static bool ChainHasQuantumOutputs();
+    //! Adds a post-quantum public key to the store, without saving it to disk (used by LoadWallet)
+    bool LoadQuantumKey(const QuantumPubKey& pubkey, const CKeyID& keyid);
+    /**
+     * The witness program of the post-quantum key made from a wallet key. The
+     * key is made and saved if the wallet does not have it yet, which needs
+     * the private key and so an unlocked wallet.
+     */
+    bool EnsureQuantumKey(const CKeyID& keyid, uint256& program);
+    //! The witness program of the post-quantum key of a wallet key, if the wallet has it.
+    bool GetQuantumProgram(const CKeyID& keyid, uint256& program) const;
+
+    bool GetQuantumPubKey(const uint256& program, QuantumPubKey& pubkey) const override;
+    bool GetQuantumKey(const uint256& program, QuantumKey& key) const override;
+    bool GetQuantumKeyID(const uint256& program, CKeyID& keyid) const override;
 };
 
 /** Wraps a LegacyScriptPubKeyMan so that it can be returned in a new unique_ptr. Does not provide privkeys */
@@ -512,6 +543,8 @@ public:
     bool GetKey(const CKeyID &address, CKey& key) const override { return false; }
     bool HaveKey(const CKeyID &address) const override { return false; }
     bool GetKeyOrigin(const CKeyID& keyid, KeyOriginInfo& info) const override { return m_spk_man.GetKeyOrigin(keyid, info); }
+    bool GetQuantumPubKey(const uint256& program, QuantumPubKey& pubkey) const override { return m_spk_man.GetQuantumPubKey(program, pubkey); }
+    bool GetQuantumKeyID(const uint256& program, CKeyID& keyid) const override { return m_spk_man.GetQuantumKeyID(program, keyid); }
 };
 
 class DescriptorScriptPubKeyMan : public ScriptPubKeyMan

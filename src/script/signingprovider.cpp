@@ -44,6 +44,32 @@ bool HidingSigningProvider::GetKeyOrigin(const CKeyID& keyid, KeyOriginInfo& inf
     return m_provider->GetKeyOrigin(keyid, info);
 }
 
+bool HidingSigningProvider::GetQuantumPubKey(const uint256& program, QuantumPubKey& pubkey) const
+{
+    return m_provider->GetQuantumPubKey(program, pubkey);
+}
+
+bool HidingSigningProvider::GetQuantumKey(const uint256& program, QuantumKey& key) const
+{
+    if (m_hide_secret) return false;
+    return m_provider->GetQuantumKey(program, key);
+}
+
+bool HidingSigningProvider::GetQuantumKeyID(const uint256& program, CKeyID& keyid) const
+{
+    return m_provider->GetQuantumKeyID(program, keyid);
+}
+
+bool FlatSigningProvider::GetQuantumPubKey(const uint256& program, QuantumPubKey& pubkey) const
+{
+    QuantumKey key;
+    if (!GetQuantumKey(program, key)) return false;
+    pubkey = key.GetPubKey();
+    return true;
+}
+
+bool FlatSigningProvider::GetQuantumKey(const uint256& program, QuantumKey& key) const { return LookupHelper(quantum_keys, program, key); }
+
 bool FlatSigningProvider::GetCScript(const CScriptID& scriptid, CScript& script) const { return LookupHelper(scripts, scriptid, script); }
 bool FlatSigningProvider::GetPubKey(const CKeyID& keyid, CPubKey& pubkey) const { return LookupHelper(pubkeys, keyid, pubkey); }
 bool FlatSigningProvider::GetKeyOrigin(const CKeyID& keyid, KeyOriginInfo& info) const
@@ -64,6 +90,8 @@ FlatSigningProvider Merge(const FlatSigningProvider& a, const FlatSigningProvide
     ret.pubkeys.insert(b.pubkeys.begin(), b.pubkeys.end());
     ret.keys = a.keys;
     ret.keys.insert(b.keys.begin(), b.keys.end());
+    ret.quantum_keys = a.quantum_keys;
+    ret.quantum_keys.insert(b.quantum_keys.begin(), b.quantum_keys.end());
     ret.origins = a.origins;
     ret.origins.insert(b.origins.begin(), b.origins.end());
     return ret;
@@ -184,6 +212,12 @@ CKeyID GetKeyForDestination(const SigningProvider& store, const CTxDestination& 
     }
     if (auto witness_id = std::get_if<WitnessV0KeyHash>(&dest)) {
         return ToKeyID(*witness_id);
+    }
+    if (auto quantum_id = std::get_if<WitnessV2Quantum>(&dest)) {
+        // The key the post-quantum key is made from.
+        CKeyID keyid;
+        if (store.GetQuantumKeyID(uint256(*quantum_id), keyid)) return keyid;
+        return CKeyID();
     }
     if (auto script_hash = std::get_if<ScriptHash>(&dest)) {
         CScript script;

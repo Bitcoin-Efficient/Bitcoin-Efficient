@@ -175,6 +175,45 @@ A script or service written for Bitcoin Core's RPC interface reads and writes
 amounts in bitcoins of 100,000,000 satoshis. Used unchanged with this node it
 would be wrong by a factor of 1,000, so adapt it before it handles coins.
 
+## Post-quantum addresses
+
+A post-quantum address starts with `btce1z`. What is sent to it can only be
+spent with a hash-based signature (SLH-DSA-SHA2-256s; specification, 9.6),
+which a quantum computer is not known to break. Every wallet starts with the
+usual addresses; its owner decides when to switch.
+
+- In the GUI: **Settings > Post-quantum addresses**. On the command line:
+  `bitcoin-efficient-cli setwalletflag post_quantum true`. An encrypted wallet
+  has to be unlocked for this. The same command with `false`, or the menu
+  entry again, switches back.
+- After the switch, new receiving addresses and the change of payments are
+  post-quantum addresses. `getnewaddress "" quantum` gives one without the
+  switch, and `getnewaddress "" bech32` gives one of the usual kind with it.
+- Coins the wallet already holds stay at their addresses, under their old
+  keys. **Settings > Move coins to a post-quantum address** fills in the Send
+  page with a payment of the whole balance to a new address of the wallet;
+  check it and press Send. From the command line, send the balance to a new
+  address with the fee taken from the amount.
+- An input that spends from a post-quantum address has about 7,500 virtual
+  bytes, some 110 times a usual one: at 1 satoshi per virtual byte that is
+  0.075 BTCE for each coin spent. A transaction can spend 13 such coins at
+  most, and a block holds about 130. Outputs below about 0.23 BTCE to such an
+  address are refused as dust.
+- The post-quantum key of an address is made from one of the wallet's private
+  keys, so a backup of the wallet covers it, and so does a backup made before
+  the switch: restore it, switch the wallet to post-quantum addresses, and
+  run `rescanblockchain`. The wallet keeps the keys of the next 20 addresses
+  ready (`-quantumkeypool`); a locked wallet can give out that many, and a
+  restored backup finds payments to that many addresses ahead.
+- `dumpprivkey` of a post-quantum address gives the private key its key is
+  made from. `importprivkey` in a wallet switched to post-quantum addresses
+  brings the address with it.
+- Keep the wallet file private even if it is encrypted: the encryption covers
+  private keys, and a quantum computer could compute them from the public
+  keys the file also holds.
+- Descriptor wallets and multi-signature scripts have no post-quantum
+  addresses. Miners can be paid to one (`btce-miner.py --address btce1z...`).
+
 ## Coins held on Bitcoin
 
 Every Bitcoin output unspent at the fork block exists on Bitcoin Efficient

@@ -4,7 +4,9 @@
 
 #include <key_io.h>
 #include <logging.h>
+#include <chainparams.h>
 #include <outputtype.h>
+#include <quantumkey.h>
 #include <script/descriptor.h>
 #include <script/sign.h>
 #include <util/bip32.h>
@@ -25,6 +27,41 @@ bool LegacyScriptPubKeyMan::GetNewDestination(const OutputType type, CTxDestinat
 {
     LOCK(cs_KeyStore);
     error.clear();
+
+    if (type == OutputType::QUANTUM) {
+        if (!ChainHasQuantumOutputs()) {
+            error = _("Error: This chain has no fork block, so it has no post-quantum addresses").translated;
+            return false;
+        }
+        uint256 program;
+        if (m_storage.IsLocked()) {
+            // A locked wallet gives out the addresses whose keys it made while it was unlocked.
+            int64_t index;
+            CKeyPool keypool;
+            if (!CanGetAddresses() || !ReserveKeyFromKeyPool(index, keypool, /* fRequestedInternal */ false)) {
+                error = _("Error: Keypool ran out, please call keypoolrefill first").translated;
+                return false;
+            }
+            if (!GetQuantumProgram(keypool.vchPubKey.GetID(), program)) {
+                ReturnDestination(index, /* fInternal */ false, CNoDestination());
+                error = _("Error: Please enter the wallet passphrase with walletpassphrase first: a new post-quantum key is made from a private key").translated;
+                return false;
+            }
+            KeepDestination(index, type);
+        } else {
+            CPubKey new_key;
+            if (!GetKeyFromPool(new_key, type)) {
+                error = _("Error: Keypool ran out, please call keypoolrefill first").translated;
+                return false;
+            }
+            if (!EnsureQuantumKey(new_key.GetID(), program)) {
+                error = _("Error: This wallet does not have the private key to make a post-quantum key from").translated;
+                return false;
+            }
+        }
+        dest = WitnessV2Quantum(program);
+        return true;
+    }
 
     // Generate a new key that is added to wallet
     CPubKey new_key;
@@ -102,6 +139,12 @@ IsMineResult IsMineInner(const LegacyScriptPubKeyMan& keystore, const CScript& s
     case TxoutType::NULL_DATA:
     case TxoutType::WITNESS_UNKNOWN:
     case TxoutType::WITNESS_V1_TAPROOT:
+        break;
+    case TxoutType::WITNESS_V2_QUANTUM:
+        // A post-quantum output is ours if its key is made from one of our keys. Inside a script it is not such an output.
+        if (sigversion == IsMineSigVersion::TOP && keystore.GetQuantumKeyID(uint256(vSolutions[0]), keyID) && keystore.HaveKey(keyID)) {
+            ret = std::max(ret, IsMineResult::SPENDABLE);
+        }
         break;
     case TxoutType::PUBKEY:
         keyID = CPubKey(vSolutions[0]).GetID();
@@ -300,8 +343,112 @@ bool LegacyScriptPubKeyMan::GetReservedDestination(const OutputType type, bool i
     if (!ReserveKeyFromKeyPool(index, keypool, internal)) {
         return false;
     }
+    if (type == OutputType::QUANTUM) {
+        uint256 program;
+        if (!ChainHasQuantumOutputs() || !EnsureQuantumKey(keypool.vchPubKey.GetID(), program)) {
+            // The key cannot be made, as in a locked wallet beyond the keys it has ready.
+            ReturnDestination(index, keypool.fInternal, CNoDestination());
+            return false;
+        }
+        address = WitnessV2Quantum(program);
+        return true;
+    }
     address = GetDestinationForKey(keypool.vchPubKey, type);
     return true;
+}
+
+bool LegacyScriptPubKeyMan::ChainHasQuantumOutputs()
+{
+    return Params().GetConsensus().BTCEForkHeight != std::numeric_limits<int>::max();
+}
+
+bool LegacyScriptPubKeyMan::LoadQuantumKey(const QuantumPubKey& pubkey, const CKeyID& keyid)
+{
+    LOCK(cs_KeyStore);
+    if (!pubkey.IsValid()) return false;
+    const uint256 program = pubkey.GetProgram();
+    m_quantum_keys[program] = std::make_pair(pubkey, keyid);
+    m_quantum_programs[keyid] = program;
+    return true;
+}
+
+bool LegacyScriptPubKeyMan::GetQuantumProgram(const CKeyID& keyid, uint256& program) const
+{
+    LOCK(cs_KeyStore);
+    const auto it = m_quantum_programs.find(keyid);
+    if (it == m_quantum_programs.end()) return false;
+    program = it->second;
+    return true;
+}
+
+bool LegacyScriptPubKeyMan::EnsureQuantumKey(const CKeyID& keyid, uint256& program)
+{
+    LOCK(cs_KeyStore);
+    if (GetQuantumProgram(keyid, program)) return true;
+    CKey key;
+    if (!GetKey(keyid, key)) return false;
+    const QuantumPubKey pubkey = QuantumKey::FromKey(key).GetPubKey();
+    if (!pubkey.IsValid()) return false;
+    if (!WalletBatch(m_storage.GetDatabase()).WriteQuantumPubKey(pubkey, keyid)) {
+        throw std::runtime_error(std::string(__func__) + ": writing post-quantum public key failed");
+    }
+    LoadQuantumKey(pubkey, keyid);
+    program = pubkey.GetProgram();
+    return true;
+}
+
+bool LegacyScriptPubKeyMan::GetQuantumPubKey(const uint256& program, QuantumPubKey& pubkey) const
+{
+    LOCK(cs_KeyStore);
+    const auto it = m_quantum_keys.find(program);
+    if (it == m_quantum_keys.end()) return false;
+    pubkey = it->second.first;
+    return true;
+}
+
+bool LegacyScriptPubKeyMan::GetQuantumKeyID(const uint256& program, CKeyID& keyid) const
+{
+    LOCK(cs_KeyStore);
+    const auto it = m_quantum_keys.find(program);
+    if (it == m_quantum_keys.end()) return false;
+    keyid = it->second.second;
+    return true;
+}
+
+bool LegacyScriptPubKeyMan::GetQuantumKey(const uint256& program, QuantumKey& quantum_key) const
+{
+    QuantumPubKey pubkey;
+    CKeyID keyid;
+    CKey key;
+    if (!GetQuantumPubKey(program, pubkey) || !GetQuantumKeyID(program, keyid) || !GetKey(keyid, key)) return false;
+    quantum_key = QuantumKey::FromKey(key);
+    // The key made now must be the one whose public key the address was made from.
+    return quantum_key.IsValid() && quantum_key.GetPubKey() == pubkey;
+}
+
+void LegacyScriptPubKeyMan::TopUpQuantumKeys()
+{
+    AssertLockHeld(cs_KeyStore);
+    if (!m_storage.IsWalletFlagSet(WALLET_FLAG_POST_QUANTUM) || m_storage.IsLocked() || !ChainHasQuantumOutputs()) return;
+    const int64_t target = std::max(gArgs.GetArg("-quantumkeypool", DEFAULT_QUANTUM_KEYPOOL_SIZE), (int64_t)0);
+    if (target == 0) return;
+    // The highest index among the first keys of each pool, which are the next to be given out.
+    const auto limit = [target](const std::set<int64_t>& pool) {
+        if (pool.empty()) return std::numeric_limits<int64_t>::min();
+        auto it = pool.begin();
+        std::advance(it, std::min<int64_t>(target, pool.size()) - 1);
+        return *it;
+    };
+    const int64_t external_limit = limit(set_pre_split_keypool.empty() ? setExternalKeyPool : set_pre_split_keypool);
+    const int64_t internal_limit = limit(setInternalKeyPool);
+    int made = 0;
+    for (const auto& [keyid, index] : m_pool_key_to_index) {
+        const bool internal = setInternalKeyPool.count(index) > 0;
+        if (index > (internal ? internal_limit : external_limit) || m_quantum_programs.count(keyid) > 0) continue;
+        uint256 program;
+        if (EnsureQuantumKey(keyid, program)) ++made;
+    }
+    if (made > 0) WalletLogPrintf("made the post-quantum keys of %d keypool keys\n", made);
 }
 
 bool LegacyScriptPubKeyMan::TopUpInactiveHDChain(const CKeyID seed_id, int64_t index, bool internal)
@@ -1272,6 +1419,7 @@ bool LegacyScriptPubKeyMan::TopUp(unsigned int kpSize)
         if (missingInternal + missingExternal > 0) {
             WalletLogPrintf("keypool added %d keys (%d internal), size=%u (%u internal)\n", missingInternal + missingExternal, missingInternal, setInternalKeyPool.size() + setExternalKeyPool.size() + set_pre_split_keypool.size(), setInternalKeyPool.size());
         }
+        TopUpQuantumKeys();
     }
     NotifyCanGetAddressesChanged();
     return true;
@@ -1437,6 +1585,13 @@ void LegacyScriptPubKeyMan::MarkReserveKeysAsUsed(int64_t keypool_id)
 
 std::vector<CKeyID> GetAffectedKeys(const CScript& spk, const SigningProvider& provider)
 {
+    // A post-quantum output involves the key its key is made from.
+    std::vector<std::vector<unsigned char>> solutions;
+    if (Solver(spk, solutions) == TxoutType::WITNESS_V2_QUANTUM) {
+        CKeyID keyid;
+        if (provider.GetQuantumKeyID(uint256(solutions[0]), keyid)) return {keyid};
+        return {};
+    }
     std::vector<CScript> dummy;
     FlatSigningProvider out;
     InferDescriptor(spk, provider)->Expand(0, DUMMY_SIGNING_PROVIDER, dummy, out);
@@ -1535,6 +1690,9 @@ bool LegacyScriptPubKeyMan::ImportPrivKeys(const std::map<CKeyID, CKey>& privkey
             return false;
         }
         UpdateTimeFirstKey(timestamp);
+        // In a wallet of post-quantum addresses the key may have one too.
+        uint256 program;
+        if (m_storage.IsWalletFlagSet(WALLET_FLAG_POST_QUANTUM)) EnsureQuantumKey(id, program);
     }
     return true;
 }
@@ -1910,6 +2068,7 @@ bool DescriptorScriptPubKeyMan::SetupDescriptorGeneration(const CExtKey& master_
         desc_prefix = "wpkh(" + xpub + "/84'";
         break;
     }
+    case OutputType::QUANTUM: return false; // there is no descriptor for post-quantum addresses
     } // no default case, so the compiler can warn about missing cases
     assert(!desc_prefix.empty());
 

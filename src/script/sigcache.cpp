@@ -29,6 +29,7 @@ private:
      //! Entries are SHA256(nonce || 'E' or 'S' || 31 zero bytes || signature hash || public key || signature):
     CSHA256 m_salted_hasher_ecdsa;
     CSHA256 m_salted_hasher_schnorr;
+    CSHA256 m_salted_hasher_quantum;
     typedef CuckooCache::cache<uint256, SignatureCacheHasher> map_type;
     map_type setValid;
     std::shared_mutex cs_sigcache;
@@ -47,6 +48,9 @@ public:
         m_salted_hasher_ecdsa.Write(PADDING_ECDSA, 32);
         m_salted_hasher_schnorr.Write(nonce.begin(), 32);
         m_salted_hasher_schnorr.Write(PADDING_SCHNORR, 32);
+        static constexpr unsigned char PADDING_QUANTUM[32] = {'Q'};
+        m_salted_hasher_quantum.Write(nonce.begin(), 32);
+        m_salted_hasher_quantum.Write(PADDING_QUANTUM, 32);
     }
 
     void
@@ -61,6 +65,13 @@ public:
     {
         CSHA256 hasher = m_salted_hasher_schnorr;
         hasher.Write(hash.begin(), 32).Write(&pubkey[0], pubkey.size()).Write(sig.data(), sig.size()).Finalize(entry.begin());
+    }
+
+    void
+    ComputeEntryQuantum(uint256& entry, const uint256& message, Span<const unsigned char> sig, Span<const unsigned char> pubkey) const
+    {
+        CSHA256 hasher = m_salted_hasher_quantum;
+        hasher.Write(message.begin(), 32).Write(pubkey.data(), pubkey.size()).Write(sig.data(), sig.size()).Finalize(entry.begin());
     }
 
     bool
@@ -121,6 +132,16 @@ bool CachingTransactionSignatureChecker::VerifySchnorrSignature(Span<const unsig
     signatureCache.ComputeEntrySchnorr(entry, sighash, sig, pubkey);
     if (signatureCache.Get(entry, !store)) return true;
     if (!TransactionSignatureChecker::VerifySchnorrSignature(sig, pubkey, sighash)) return false;
+    if (store) signatureCache.Set(entry);
+    return true;
+}
+
+bool CachingTransactionSignatureChecker::VerifyQuantumSignature(Span<const unsigned char> sig, Span<const unsigned char> pubkey, const uint256& message) const
+{
+    uint256 entry;
+    signatureCache.ComputeEntryQuantum(entry, message, sig, pubkey);
+    if (signatureCache.Get(entry, !store)) return true;
+    if (!TransactionSignatureChecker::VerifyQuantumSignature(sig, pubkey, message)) return false;
     if (store) signatureCache.Set(entry);
     return true;
 }

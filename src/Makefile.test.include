@@ -22,6 +22,7 @@ JSON_TEST_FILES = \
   test/data/key_io_invalid.json \
   test/data/script_tests.json \
   test/data/sighash.json \
+  test/data/slhdsa_sha2_256s.json \
   test/data/tx_invalid.json \
   test/data/tx_valid.json
 
@@ -110,6 +111,7 @@ BITCOIN_TESTS =\
   test/policyestimator_tests.cpp \
   test/pow_tests.cpp \
   test/prevector_tests.cpp \
+  test/quantum_tests.cpp \
   test/raii_event_tests.cpp \
   test/random_tests.cpp \
   test/ref_tests.cpp \
@@ -126,6 +128,7 @@ BITCOIN_TESTS =\
   test/sighash_tests.cpp \
   test/sigopcount_tests.cpp \
   test/skiplist_tests.cpp \
+  test/slhdsa_tests.cpp \
   test/sock_tests.cpp \
   test/streams_tests.cpp \
   test/sync_tests.cpp \

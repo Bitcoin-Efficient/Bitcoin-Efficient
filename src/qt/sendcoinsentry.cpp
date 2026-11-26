@@ -201,6 +201,7 @@ void SendCoinsEntry::setValue(const SendCoinsRecipient &value)
         if (!recipient.label.isEmpty()) // if a label had been set from the addressbook, don't overwrite with an empty label
             ui->addAsLabel->setText(recipient.label);
         ui->payAmount->setValue(recipient.amount);
+        ui->checkboxSubtractFeeFromAmount->setChecked(recipient.fSubtractFeeFromAmount);
     }
 }
 

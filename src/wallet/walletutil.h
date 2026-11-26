@@ -44,6 +44,10 @@ enum WalletFlags : uint64_t {
     // Indicates that the metadata has already been upgraded to contain key origins
     WALLET_FLAG_KEY_ORIGIN_METADATA = (1ULL << 1),
 
+    // New receiving and change addresses of the wallet are Bitcoin Efficient
+    // post-quantum addresses. The owner of a wallet switches this on and off.
+    WALLET_FLAG_POST_QUANTUM = (1ULL << 2),
+
     // will enforce the rule that the wallet can't contain any private keys (only watch-only/pubkeys)
     WALLET_FLAG_DISABLE_PRIVATE_KEYS = (1ULL << 32),
 

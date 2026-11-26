@@ -23,9 +23,22 @@ The rules are specified in [doc/pocp-specification.md](doc/pocp-specification.md
 and implemented in this repository. They are this project's concrete design of
 the proposal's outline. The design has not had an independent review, and
 section 12 of the specification lists its known weaknesses. Its energy use has
-not been measured against hashcash. The proposal's post-quantum signature
-scheme and new address type are not part of version 1.0; transactions are
-signed as in Bitcoin.
+not been measured against hashcash.
+
+Version 1.0 also has the proposal's post-quantum address type. Its signature
+scheme is SLH-DSA-SHA2-256s, the stateless hash-based scheme of
+[FIPS 205](https://csrc.nist.gov/pubs/fips/205/final) at its highest security
+category, used as standardised. The message that is signed goes through
+layered hashing built on the sequences of the author's
+[New Field proposal](https://github.com/Mentors4EDU/New-Field/blob/master/README.md)
+(Quantum Cryptography and its subset Quantum Recursiveness): the integer
+sequence `4^(n^2) + n!`, which is [OEIS A309675](https://oeis.org/A309675),
+the sequence `4 n! / (2!)^n` it replaces, which the proposal had submitted as
+draft [A309669](https://oeis.org/A309669) (the OEIS has since given that
+number to another sequence), and its expansion `(4 n! / (2!)^n * 2)^n`.
+Section 9.6 of the specification defines all of it. That hashing fixes what
+is signed; the strength of a signature is that of SLH-DSA, and no claim is
+made that the scheme rests on an NP-complete problem.
 
 Bitcoin Efficient 1.0
 ---------------------
@@ -43,6 +56,14 @@ PoCP consensus rules.
 - The main network uses message start `b1 84 df fc`, peer-to-peer port 8633 and
   RPC port 8632. Addresses start with `E`, `e` or `btce1`. Private keys keep
   Bitcoin's encoding.
+- Post-quantum addresses start with `btce1z`. The owner of a wallet switches
+  it to them in the Settings menu, or with `setwalletflag post_quantum`; from
+  then on its new receiving and change addresses are post-quantum, and "Move
+  coins to a post-quantum address" prepares a payment of what the wallet
+  holds to one. Coins stay under their old keys, those carried over from
+  Bitcoin included, until their owner sends them to such an address. An input
+  that spends from one takes about 7,500 virtual bytes, so it costs more in
+  fees.
 - A new node downloads Bitcoin's blocks up to the fork block from the nodes of
   the Bitcoin network by itself. It asks them for nothing else and leaves them
   when it has reached the fork block.

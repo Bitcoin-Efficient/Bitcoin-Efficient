@@ -8,7 +8,9 @@
 #include <crypto/ripemd160.h>
 #include <crypto/sha1.h>
 #include <crypto/sha256.h>
+#include <crypto/slhdsa.h>
 #include <pubkey.h>
+#include <script/newfield.h>
 #include <script/script.h>
 #include <uint256.h>
 
@@ -1660,6 +1662,53 @@ uint256 BTCESignatureHash(const uint256& sighash)
 }
 
 template <class T>
+uint256 QuantumSignatureMessage(const CScript& script_code, const T& tx, unsigned int nIn, int hash_type, const CAmount& amount, const PrecomputedTransactionData* cache)
+{
+    return newfield::Digest(BTCESignatureHash(SignatureHash(script_code, tx, nIn, hash_type, amount, SigVersion::WITNESS_V0, cache)));
+}
+
+template uint256 QuantumSignatureMessage<CTransaction>(const CScript&, const CTransaction&, unsigned int, int, const CAmount&, const PrecomputedTransactionData*);
+template uint256 QuantumSignatureMessage<CMutableTransaction>(const CScript&, const CMutableTransaction&, unsigned int, int, const CAmount&, const PrecomputedTransactionData*);
+
+bool IsValidQuantumHashType(unsigned char hash_type)
+{
+    const unsigned char base = hash_type & ~SIGHASH_ANYONECANPAY;
+    return base == SIGHASH_ALL || base == SIGHASH_NONE || base == SIGHASH_SINGLE;
+}
+
+bool VerifyQuantumSignatureMessage(Span<const unsigned char> sig, Span<const unsigned char> pubkey, const uint256& message)
+{
+    if (pubkey.size() != QUANTUM_PUBKEY_SIZE) return false;
+    return slhdsa::Verify(message.begin(), message.size(), QUANTUM_SIGNATURE_CONTEXT, sizeof(QUANTUM_SIGNATURE_CONTEXT), sig.data(), sig.size(), pubkey.data());
+}
+
+uint256 QuantumProgram(Span<const unsigned char> pubkey)
+{
+    uint256 program;
+    CSHA256().Write(pubkey.data(), pubkey.size()).Finalize(program.begin());
+    return program;
+}
+
+template <class T>
+bool GenericTransactionSignatureChecker<T>::VerifyQuantumSignature(Span<const unsigned char> sig, Span<const unsigned char> pubkey, const uint256& message) const
+{
+    return VerifyQuantumSignatureMessage(sig, pubkey, message);
+}
+
+template <class T>
+bool GenericTransactionSignatureChecker<T>::CheckQuantumSignature(Span<const unsigned char> sig, Span<const unsigned char> pubkey, const CScript& script_code, ScriptError* serror) const
+{
+    // The caller is responsible for the size of the public key.
+    assert(pubkey.size() == QUANTUM_PUBKEY_SIZE);
+    if (sig.size() != QUANTUM_SIGNATURE_SIZE + 1) return set_error(serror, SCRIPT_ERR_QUANTUM_SIG_SIZE);
+    const unsigned char hash_type = SpanPopBack(sig);
+    if (!IsValidQuantumHashType(hash_type)) return set_error(serror, SCRIPT_ERR_QUANTUM_SIG_HASHTYPE);
+    const uint256 message = QuantumSignatureMessage(script_code, *txTo, nIn, hash_type, amount, this->txdata);
+    if (!VerifyQuantumSignature(sig, pubkey, message)) return set_error(serror, SCRIPT_ERR_QUANTUM_SIG);
+    return true;
+}
+
+template <class T>
 bool GenericTransactionSignatureChecker<T>::CheckECDSASignature(const std::vector<unsigned char>& vchSigIn, const std::vector<unsigned char>& vchPubKey, const CScript& scriptCode, SigVersion sigversion, unsigned int flags) const
 {
     CPubKey pubkey(vchPubKey);
@@ -1938,6 +1987,21 @@ static bool VerifyWitnessProgram(const CScriptWitness& witness, int witversion, 
             }
             return set_success(serror);
         }
+    } else if (witversion == WITNESS_V2_QUANTUM_VERSION && program.size() == WITNESS_V2_QUANTUM_SIZE && !is_p2sh && (flags & SCRIPT_VERIFY_BTCE_QUANTUM)) {
+        // Bitcoin Efficient post-quantum output: a 32-byte non-P2SH witness v2
+        // program, the SHA-256 of an SLH-DSA public key. The witness is a
+        // signature with its hash type, and the public key.
+        if (stack.size() != 2) return set_error(serror, SCRIPT_ERR_WITNESS_PROGRAM_MISMATCH);
+        const valtype& pubkey = stack[1];
+        if (pubkey.size() != QUANTUM_PUBKEY_SIZE || memcmp(QuantumProgram(pubkey).begin(), program.data(), WITNESS_V2_QUANTUM_SIZE) != 0) {
+            return set_error(serror, SCRIPT_ERR_WITNESS_PROGRAM_MISMATCH);
+        }
+        // The script code of the signature hash is the scriptPubKey being spent.
+        const CScript script_code = CScript() << OP_2 << program;
+        if (!checker.CheckQuantumSignature(stack[0], pubkey, script_code, serror)) {
+            return false; // serror is set
+        }
+        return set_success(serror);
     } else {
         if (flags & SCRIPT_VERIFY_DISCOURAGE_UPGRADABLE_WITNESS_PROGRAM) {
             return set_error(serror, SCRIPT_ERR_DISCOURAGE_UPGRADABLE_WITNESS_PROGRAM);

@@ -88,6 +88,10 @@ public Q_SLOTS:
 
     /** Encrypt the wallet */
     void encryptWallet();
+    /** Switch the wallet to post-quantum addresses, or back */
+    void setPostQuantum(bool enable);
+    /** Prepare a payment of the whole balance to a new post-quantum address of the wallet */
+    void moveToPostQuantum();
     /** Backup the wallet */
     void backupWallet();
     /** Change encrypted wallet passphrase */

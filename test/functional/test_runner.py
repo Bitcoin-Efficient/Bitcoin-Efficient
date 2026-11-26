@@ -289,6 +289,7 @@ BASE_SCRIPTS = [
     'feature_btce_replay_protection.py',
     'feature_btce_bitcoin_history.py',
     'feature_btce_unit.py',
+    'feature_btce_quantum.py',
     'feature_btce_miner.py',
     'feature_settings.py',
     'rpc_getdescriptorinfo.py',

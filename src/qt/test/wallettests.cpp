@@ -6,6 +6,8 @@
 #include <qt/test/wallettests.h>
 #include <qt/test/util.h>
 
+#include <chainparams.h>
+#include <consensus/params.h>
 #include <interfaces/chain.h>
 #include <interfaces/node.h>
 #include <qt/bitcoinefficientamountfield.h>
@@ -20,6 +22,7 @@
 #include <qt/walletmodel.h>
 #include <key_io.h>
 #include <test/util/setup_common.h>
+#include <util/translation.h>
 #include <validation.h>
 #include <wallet/wallet.h>
 #include <qt/overviewpage.h>
@@ -30,6 +33,7 @@
 #include <memory>
 
 #include <QAbstractButton>
+#include <QCheckBox>
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
@@ -281,6 +285,50 @@ void TestGUI(interfaces::Node& node)
     QPushButton* removeRequestButton = receiveCoinsDialog.findChild<QPushButton*>("removeRequestButton");
     removeRequestButton->click();
     QCOMPARE(requestTableModel->rowCount({}), currentRowCount-1);
+
+    // A wallet that its owner switches to post-quantum addresses gives them
+    // out on the same page. They exist on a chain with a fork block, so give
+    // this one a fork block ahead of its tip.
+    Consensus::Params& consensus = const_cast<Consensus::Params&>(Params().GetConsensus());
+    const int no_fork_height = consensus.BTCEForkHeight;
+    QCheckBox* address_type_box = receiveCoinsDialog.findChild<QCheckBox*>("useBech32");
+    QCOMPARE(address_type_box->text(), QString("Generate native segwit (Bech32) address"));
+    bilingual_str error;
+    QVERIFY(!walletModel.wallet().setPostQuantum(true, error));
+    QVERIFY(!walletModel.wallet().isPostQuantum());
+    consensus.BTCEForkHeight = 1000;
+    QVERIFY(walletModel.wallet().setPostQuantum(true, error));
+    QVERIFY(walletModel.wallet().isPostQuantum());
+    receiveCoinsDialog.updateAddressType();
+    QCOMPARE(address_type_box->text(), QString("Generate post-quantum address"));
+    QVERIFY(address_type_box->isChecked());
+    // The address of the request made last; the table orders requests of the same second freely.
+    const auto newest_address = [&] {
+        int newest = 0;
+        for (int row = 1; row < requestTableModel->rowCount({}); ++row) {
+            if (requestTableModel->entry(row).id > requestTableModel->entry(newest).id) newest = row;
+        }
+        return requestTableModel->entry(newest).recipient.address;
+    };
+    labelInput->setText("POST_QUANTUM");
+    Screenshot(receiveCoinsDialog, "page-receive-quantum", {960, 520});
+    requestPaymentButton->click();
+    QCOMPARE(requestTableModel->rowCount({}), currentRowCount);
+    QVERIFY(newest_address().startsWith("bcrt1z"));
+    QCOMPARE(newest_address().size(), 64);
+    // Unchecked, the page gives an address of the other kind. (The keys of this
+    // test wallet are uncompressed, so it is not a native segwit address.)
+    address_type_box->setChecked(false);
+    requestPaymentButton->click();
+    QVERIFY(!newest_address().isEmpty() && !newest_address().startsWith("bcrt1z"));
+    // And back.
+    QVERIFY(walletModel.wallet().setPostQuantum(false, error));
+    receiveCoinsDialog.updateAddressType();
+    QCOMPARE(address_type_box->text(), QString("Generate native segwit (Bech32) address"));
+    QVERIFY(address_type_box->isChecked());
+    requestPaymentButton->click();
+    QVERIFY(!newest_address().isEmpty() && !newest_address().startsWith("bcrt1z"));
+    consensus.BTCEForkHeight = no_fork_height;
 }
 
 } // namespace

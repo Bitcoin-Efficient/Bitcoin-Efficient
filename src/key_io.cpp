@@ -54,6 +54,14 @@ public:
         return bech32::Encode(bech32::Encoding::BECH32, m_params.Bech32HRP(), data);
     }
 
+    std::string operator()(const WitnessV2Quantum& id) const
+    {
+        std::vector<unsigned char> data = {WITNESS_V2_QUANTUM_VERSION};
+        data.reserve(53);
+        ConvertBits<8, 5, true>([&](unsigned char c) { data.push_back(c); }, id.begin(), id.end());
+        return bech32::Encode(bech32::Encoding::BECH32M, m_params.Bech32HRP(), data);
+    }
+
     std::string operator()(const WitnessUnknown& id) const
     {
         if (id.version < 1 || id.version > 16 || id.length < 2 || id.length > 40) {
@@ -143,6 +151,12 @@ CTxDestination DecodeDestination(const std::string& str, const CChainParams& par
             if (data.size() < 2 || data.size() > BECH32_WITNESS_PROG_MAX_LEN) {
                 error_str = "Invalid Bech32 address data size";
                 return CNoDestination();
+            }
+
+            if (version == WITNESS_V2_QUANTUM_VERSION && data.size() == WITNESS_V2_QUANTUM_SIZE) {
+                WitnessV2Quantum hash;
+                std::copy(data.begin(), data.end(), hash.begin());
+                return hash;
             }
 
             WitnessUnknown unk;

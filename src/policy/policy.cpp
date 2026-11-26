@@ -34,7 +34,11 @@ CAmount GetDustThreshold(const CTxOut& txout, const CFeeRate& dustRelayFeeIn)
     int witnessversion = 0;
     std::vector<unsigned char> witnessprogram;
 
-    if (txout.scriptPubKey.IsWitnessProgram(witnessversion, witnessprogram)) {
+    if (txout.scriptPubKey.IsWitnessProgram(witnessversion, witnessprogram) && witnessversion == WITNESS_V2_QUANTUM_VERSION && witnessprogram.size() == WITNESS_V2_QUANTUM_SIZE) {
+        // A post-quantum output is spent with a signature of 29,792 bytes
+        // and a public key of 64, so its input has some 7,500 virtual bytes.
+        nSize += (32 + 4 + 1 + (QUANTUM_INPUT_WITNESS_SIZE / WITNESS_SCALE_FACTOR) + 4);
+    } else if (txout.scriptPubKey.IsWitnessProgram(witnessversion, witnessprogram)) {
         // sum the sizes of the parts of a transaction input
         // with 75% segwit discount applied to the script size.
         nSize += (32 + 4 + 1 + (107 / WITNESS_SCALE_FACTOR) + 4);

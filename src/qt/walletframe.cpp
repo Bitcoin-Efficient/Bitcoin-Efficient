@@ -219,6 +219,20 @@ void WalletFrame::encryptWallet()
         walletView->encryptWallet();
 }
 
+void WalletFrame::setPostQuantum(bool enable)
+{
+    WalletView *walletView = currentWalletView();
+    if (walletView)
+        walletView->setPostQuantum(enable);
+}
+
+void WalletFrame::moveToPostQuantum()
+{
+    WalletView *walletView = currentWalletView();
+    if (walletView)
+        walletView->moveToPostQuantum();
+}
+
 void WalletFrame::backupWallet()
 {
     WalletView *walletView = currentWalletView();

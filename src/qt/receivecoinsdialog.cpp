@@ -101,11 +101,7 @@ void ReceiveCoinsDialog::setModel(WalletModel *_model)
             &QItemSelectionModel::selectionChanged, this,
             &ReceiveCoinsDialog::recentRequestsView_selectionChanged);
 
-        if (model->wallet().getDefaultAddressType() == OutputType::BECH32) {
-            ui->useBech32->setCheckState(Qt::Checked);
-        } else {
-            ui->useBech32->setCheckState(Qt::Unchecked);
-        }
+        updateAddressType();
 
         // Set the button to be enabled or disabled based on whether the wallet can give out new addresses.
         ui->receiveButton->setEnabled(model->wallet().canGetAddresses());
@@ -150,6 +146,21 @@ void ReceiveCoinsDialog::updateDisplayUnit()
     }
 }
 
+void ReceiveCoinsDialog::updateAddressType()
+{
+    if (!model) return;
+    const OutputType type = model->wallet().getDefaultAddressType();
+    if (type == OutputType::QUANTUM) {
+        ui->useBech32->setText(tr("Generate post-quantum address"));
+        ui->useBech32->setToolTip(tr("Post-quantum addresses are spent with a hash-based signature (SLH-DSA), which a quantum computer is not known to break. Spending from one costs more in fees, and other wallets may not know them yet. When unchecked, a native segwit (Bech32) address will be created instead."));
+        ui->useBech32->setCheckState(Qt::Checked);
+    } else {
+        ui->useBech32->setText(tr("Generate native segwit (Bech32) address"));
+        ui->useBech32->setToolTip(tr("Native segwit addresses (aka Bech32 or BIP-173) reduce your transaction fees later on and offer better protection against typos, but old wallets don't support them. When unchecked, an address compatible with older wallets will be created instead."));
+        ui->useBech32->setCheckState(type == OutputType::BECH32 ? Qt::Checked : Qt::Unchecked);
+    }
+}
+
 void ReceiveCoinsDialog::on_receiveButton_clicked()
 {
     if(!model || !model->getOptionsModel() || !model->getAddressTableModel() || !model->getRecentRequestsTableModel())
@@ -159,7 +170,10 @@ void ReceiveCoinsDialog::on_receiveButton_clicked()
     QString label = ui->reqLabel->text();
     /* Generate new receiving address */
     OutputType address_type;
-    if (ui->useBech32->isChecked()) {
+    if (model->wallet().getDefaultAddressType() == OutputType::QUANTUM) {
+        // In a wallet of post-quantum addresses the box chooses between one of those and a native segwit address.
+        address_type = ui->useBech32->isChecked() ? OutputType::QUANTUM : OutputType::BECH32;
+    } else if (ui->useBech32->isChecked()) {
         address_type = OutputType::BECH32;
     } else {
         address_type = model->wallet().getDefaultAddressType();

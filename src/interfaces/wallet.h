@@ -258,6 +258,12 @@ public:
     // Get default address type.
     virtual OutputType getDefaultAddressType() = 0;
 
+    //! Whether new addresses of the wallet are post-quantum addresses.
+    virtual bool isPostQuantum() = 0;
+
+    //! Switch the wallet to post-quantum addresses, or back.
+    virtual bool setPostQuantum(bool enable, bilingual_str& error) = 0;
+
     //! Get max tx fee.
     virtual CAmount getDefaultMaxTxFee() = 0;
 

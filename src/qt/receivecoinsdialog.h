@@ -44,6 +44,8 @@ public:
     ~ReceiveCoinsDialog();
 
     void setModel(WalletModel *model);
+    /** Show the choice of address type that fits the wallet: post-quantum or native segwit. */
+    void updateAddressType();
 
 public Q_SLOTS:
     void clear();

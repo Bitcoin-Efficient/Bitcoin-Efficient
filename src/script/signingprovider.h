@@ -8,6 +8,7 @@
 
 #include <key.h>
 #include <pubkey.h>
+#include <quantumkey.h>
 #include <script/script.h>
 #include <script/standard.h>
 #include <sync.h>
@@ -25,6 +26,12 @@ public:
     virtual bool GetKey(const CKeyID &address, CKey& key) const { return false; }
     virtual bool HaveKey(const CKeyID &address) const { return false; }
     virtual bool GetKeyOrigin(const CKeyID& keyid, KeyOriginInfo& info) const { return false; }
+    //! The public key of a post-quantum witness program.
+    virtual bool GetQuantumPubKey(const uint256& program, QuantumPubKey& pubkey) const { return false; }
+    //! The secret key of a post-quantum witness program.
+    virtual bool GetQuantumKey(const uint256& program, QuantumKey& key) const { return false; }
+    //! The key the post-quantum key of a witness program is made from (QuantumKey::FromKey), if it is.
+    virtual bool GetQuantumKeyID(const uint256& program, CKeyID& keyid) const { return false; }
 };
 
 extern const SigningProvider& DUMMY_SIGNING_PROVIDER;
@@ -42,6 +49,9 @@ public:
     bool GetPubKey(const CKeyID& keyid, CPubKey& pubkey) const override;
     bool GetKey(const CKeyID& keyid, CKey& key) const override;
     bool GetKeyOrigin(const CKeyID& keyid, KeyOriginInfo& info) const override;
+    bool GetQuantumPubKey(const uint256& program, QuantumPubKey& pubkey) const override;
+    bool GetQuantumKey(const uint256& program, QuantumKey& key) const override;
+    bool GetQuantumKeyID(const uint256& program, CKeyID& keyid) const override;
 };
 
 struct FlatSigningProvider final : public SigningProvider
@@ -50,11 +60,14 @@ struct FlatSigningProvider final : public SigningProvider
     std::map<CKeyID, CPubKey> pubkeys;
     std::map<CKeyID, std::pair<CPubKey, KeyOriginInfo>> origins;
     std::map<CKeyID, CKey> keys;
+    std::map<uint256, QuantumKey> quantum_keys; //!< By witness program
 
     bool GetCScript(const CScriptID& scriptid, CScript& script) const override;
     bool GetPubKey(const CKeyID& keyid, CPubKey& pubkey) const override;
     bool GetKeyOrigin(const CKeyID& keyid, KeyOriginInfo& info) const override;
     bool GetKey(const CKeyID& keyid, CKey& key) const override;
+    bool GetQuantumPubKey(const uint256& program, QuantumPubKey& pubkey) const override;
+    bool GetQuantumKey(const uint256& program, QuantumKey& key) const override;
 };
 
 FlatSigningProvider Merge(const FlatSigningProvider& a, const FlatSigningProvider& b);

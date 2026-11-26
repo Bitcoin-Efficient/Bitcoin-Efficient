@@ -115,17 +115,20 @@ static constexpr uint64_t KNOWN_WALLET_FLAGS =
         WALLET_FLAG_AVOID_REUSE
     |   WALLET_FLAG_BLANK_WALLET
     |   WALLET_FLAG_KEY_ORIGIN_METADATA
+    |   WALLET_FLAG_POST_QUANTUM
     |   WALLET_FLAG_DISABLE_PRIVATE_KEYS
     |   WALLET_FLAG_DESCRIPTORS
     |   WALLET_FLAG_EXTERNAL_SIGNER;
 
 static constexpr uint64_t MUTABLE_WALLET_FLAGS =
-        WALLET_FLAG_AVOID_REUSE;
+        WALLET_FLAG_AVOID_REUSE
+    |   WALLET_FLAG_POST_QUANTUM;
 
 static const std::map<std::string,WalletFlags> WALLET_FLAG_MAP{
     {"avoid_reuse", WALLET_FLAG_AVOID_REUSE},
     {"blank", WALLET_FLAG_BLANK_WALLET},
     {"key_origin_metadata", WALLET_FLAG_KEY_ORIGIN_METADATA},
+    {"post_quantum", WALLET_FLAG_POST_QUANTUM},
     {"disable_private_keys", WALLET_FLAG_DISABLE_PRIVATE_KEYS},
     {"descriptor_wallet", WALLET_FLAG_DESCRIPTORS},
     {"external_signer", WALLET_FLAG_EXTERNAL_SIGNER}
@@ -1185,6 +1188,15 @@ public:
 
     /** set a single wallet flag */
     void SetWalletFlag(uint64_t flags);
+
+    /**
+     * Switch the wallet to post-quantum addresses, or back: with the switch
+     * on, new receiving and change addresses are post-quantum addresses.
+     * Coins already received stay where they are.
+     */
+    bool SetPostQuantum(bool enable, bilingual_str& error);
+    /** Whether new addresses of the wallet are post-quantum addresses. */
+    bool IsPostQuantum() const { return IsWalletFlagSet(WALLET_FLAG_POST_QUANTUM); }
 
     /** Unsets a single wallet flag */
     void UnsetWalletFlag(uint64_t flag);

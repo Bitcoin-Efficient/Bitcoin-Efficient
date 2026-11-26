@@ -41,6 +41,9 @@ public:
 
     /** Create a singular (non-script) signature. */
     virtual bool CreateSig(const SigningProvider& provider, std::vector<unsigned char>& vchSig, const CKeyID& keyid, const CScript& scriptCode, SigVersion sigversion) const =0;
+
+    /** Create the signature of a post-quantum input, with its hash type. script_code is the scriptPubKey spent. */
+    virtual bool CreateQuantumSig(const SigningProvider& provider, std::vector<unsigned char>& sig, const uint256& program, const CScript& script_code) const { return false; }
 };
 
 /** A signature creator for transactions. */
@@ -55,6 +58,7 @@ public:
     MutableTransactionSignatureCreator(const CMutableTransaction* txToIn, unsigned int nInIn, const CAmount& amountIn, int nHashTypeIn = SIGHASH_ALL);
     const BaseSignatureChecker& Checker() const override { return checker; }
     bool CreateSig(const SigningProvider& provider, std::vector<unsigned char>& vchSig, const CKeyID& keyid, const CScript& scriptCode, SigVersion sigversion) const override;
+    bool CreateQuantumSig(const SigningProvider& provider, std::vector<unsigned char>& sig, const uint256& program, const CScript& script_code) const override;
 };
 
 /** A signature creator that just produces 71-byte empty signatures. */

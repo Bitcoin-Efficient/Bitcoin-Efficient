@@ -46,7 +46,12 @@
 using interfaces::FoundBlock;
 
 const std::map<uint64_t,std::string> WALLET_FLAG_CAVEATS{
-    {WALLET_FLAG_AVOID_REUSE,
+    {WALLET_FLAG_POST_QUANTUM,
+        "New receiving and change addresses of this wallet are post-quantum "
+        "addresses now. Coins received before stay at their addresses, under "
+        "their old keys, until they are sent to a new address. Spending from a "
+        "post-quantum address takes about 7,500 virtual bytes for each input, "
+        "so it costs more in fees."},    {WALLET_FLAG_AVOID_REUSE,
         "You need to rescan the blockchain in order to correctly mark used "
         "destinations in the past. Until this is done, some destinations may "
         "be considered unused, even if the opposite is the case."
@@ -1498,6 +1503,52 @@ void CWallet::UnsetWalletFlagWithDB(WalletBatch& batch, uint64_t flag)
 void CWallet::UnsetBlankWalletFlag(WalletBatch& batch)
 {
     UnsetWalletFlagWithDB(batch, WALLET_FLAG_BLANK_WALLET);
+}
+
+/** The address types of the wallet: those of the options, or post-quantum if the wallet is switched to it. */
+static void ApplyAddressTypes(CWallet& wallet)
+{
+    wallet.m_default_address_type = DEFAULT_ADDRESS_TYPE;
+    wallet.m_default_change_type.reset();
+    OutputType type;
+    if (ParseOutputType(gArgs.GetArg("-addresstype", ""), type)) wallet.m_default_address_type = type;
+    if (ParseOutputType(gArgs.GetArg("-changetype", ""), type)) wallet.m_default_change_type = type;
+    if (wallet.IsWalletFlagSet(WALLET_FLAG_POST_QUANTUM)) {
+        wallet.m_default_address_type = OutputType::QUANTUM;
+        wallet.m_default_change_type = OutputType::QUANTUM;
+    }
+}
+
+bool CWallet::SetPostQuantum(bool enable, bilingual_str& error)
+{
+    LOCK(cs_wallet);
+    if (enable) {
+        LegacyScriptPubKeyMan* spk_man = GetLegacyScriptPubKeyMan();
+        if (IsWalletFlagSet(WALLET_FLAG_DESCRIPTORS) || !spk_man) {
+            error = _("Post-quantum addresses are not available in descriptor wallets.");
+            return false;
+        }
+        if (IsWalletFlagSet(WALLET_FLAG_DISABLE_PRIVATE_KEYS)) {
+            error = _("Post-quantum keys are made from private keys, and this wallet has none.");
+            return false;
+        }
+        if (!LegacyScriptPubKeyMan::ChainHasQuantumOutputs()) {
+            error = _("This chain has no fork block: on it anyone could spend what is sent to a post-quantum address.");
+            return false;
+        }
+        if (IsLocked()) {
+            error = _("Unlock the wallet first: post-quantum keys are made from its private keys.");
+            return false;
+        }
+        SetWalletFlag(WALLET_FLAG_POST_QUANTUM);
+        ApplyAddressTypes(*this);
+        // Make the post-quantum keys of the next addresses, so that they can be given out while the wallet is locked.
+        spk_man->TopUp();
+    } else {
+        UnsetWalletFlag(WALLET_FLAG_POST_QUANTUM);
+        ApplyAddressTypes(*this);
+    }
+    return true;
 }
 
 bool CWallet::IsWalletFlagSet(uint64_t flag) const
@@ -3950,6 +4001,9 @@ std::shared_ptr<CWallet> CWallet::Create(interfaces::Chain& chain, const std::st
         walletInstance->m_default_change_type = out_type;
     }
 
+    // A wallet that its owner switched to post-quantum addresses uses them whatever the options say.
+    if (walletInstance->IsWalletFlagSet(WALLET_FLAG_POST_QUANTUM)) ApplyAddressTypes(*walletInstance);
+
     if (gArgs.IsArgSet("-mintxfee")) {
         CAmount n = 0;
         if (!ParseMoney(gArgs.GetArg("-mintxfee", ""), n) || 0 == n) {
@@ -4541,6 +4595,7 @@ void CWallet::SetupDescriptorScriptPubKeyMans()
 
         for (bool internal : {false, true}) {
             for (OutputType t : OUTPUT_TYPES) {
+                if (t == OutputType::QUANTUM) continue; // there is no descriptor for post-quantum addresses
                 auto spk_manager = std::unique_ptr<DescriptorScriptPubKeyMan>(new DescriptorScriptPubKeyMan(*this, internal));
                 if (IsCrypted()) {
                     if (IsLocked()) {

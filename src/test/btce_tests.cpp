@@ -144,7 +144,7 @@ BOOST_AUTO_TEST_CASE(replay_protection)
             CMutableTransaction tx = spend;
             {
                 const SigningMode mode(btce);
-                BOOST_CHECK_EQUAL(SigningScriptVerifyFlags(), STANDARD_SCRIPT_VERIFY_FLAGS | (btce ? SCRIPT_VERIFY_BTCE_SIGHASH : 0U));
+                BOOST_CHECK_EQUAL(SigningScriptVerifyFlags(), STANDARD_SCRIPT_VERIFY_FLAGS | (btce ? SCRIPT_VERIFY_BTCE_SIGHASH | SCRIPT_VERIFY_BTCE_QUANTUM : 0U));
                 BOOST_REQUIRE(SignSignature(keystore, script_pubkey, tx, 0, amount, SIGHASH_ALL));
             }
             const CTransaction signed_tx(tx);

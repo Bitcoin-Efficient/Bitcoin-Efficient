@@ -244,6 +244,17 @@ public:
         return obj;
     }
 
+    UniValue operator()(const WitnessV2Quantum& id) const
+    {
+        UniValue obj(UniValue::VOBJ);
+        obj.pushKV("isscript", false);
+        obj.pushKV("iswitness", true);
+        obj.pushKV("isquantum", true);
+        obj.pushKV("witness_version", WITNESS_V2_QUANTUM_VERSION);
+        obj.pushKV("witness_program", HexStr(id));
+        return obj;
+    }
+
     UniValue operator()(const WitnessUnknown& id) const
     {
         UniValue obj(UniValue::VOBJ);

@@ -193,6 +193,7 @@ BITCOIN_CORE_H = \
   pow.h \
   protocol.h \
   psbt.h \
+  quantumkey.h \
   random.h \
   randomenv.h \
   reverse_iterator.h \
@@ -451,6 +452,8 @@ crypto_libbitcoin_crypto_base_a_SOURCES = \
   crypto/sha512.cpp \
   crypto/sha512.h \
   crypto/siphash.cpp \
+  crypto/slhdsa.cpp \
+  crypto/slhdsa.h \
   crypto/siphash.h
 
 if USE_ASM
@@ -499,6 +502,8 @@ libbitcoin_consensus_a_SOURCES = \
   script/bitcoinconsensus.cpp \
   script/interpreter.cpp \
   script/interpreter.h \
+  script/newfield.cpp \
+  script/newfield.h \
   script/script.cpp \
   script/script.h \
   script/script_error.cpp \
@@ -532,6 +537,7 @@ libbitcoin_common_a_SOURCES = \
   net_permissions.cpp \
   outputtype.cpp \
   policy/feerate.cpp \
+  quantumkey.cpp \
   policy/policy.cpp \
   protocol.cpp \
   psbt.cpp \

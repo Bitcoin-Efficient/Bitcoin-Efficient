@@ -319,6 +319,11 @@ void BitcoinEfficientGUI::createActions()
     encryptWalletAction = new QAction(tr("&Encrypt Wallet..."), this);
     encryptWalletAction->setStatusTip(tr("Encrypt the private keys that belong to your wallet"));
     encryptWalletAction->setCheckable(true);
+    postQuantumAction = new QAction(tr("&Post-quantum addresses"), this);
+    postQuantumAction->setStatusTip(tr("Make the new receiving and change addresses of your wallet post-quantum addresses"));
+    postQuantumAction->setCheckable(true);
+    moveToPostQuantumAction = new QAction(tr("&Move coins to a post-quantum address..."), this);
+    moveToPostQuantumAction->setStatusTip(tr("Prepare a payment of your whole balance to a new post-quantum address of your wallet"));
     backupWalletAction = new QAction(tr("&Backup Wallet..."), this);
     backupWalletAction->setStatusTip(tr("Backup wallet to another location"));
     changePassphraseAction = new QAction(tr("&Change Passphrase..."), this);
@@ -384,6 +389,11 @@ void BitcoinEfficientGUI::createActions()
     if(walletFrame)
     {
         connect(encryptWalletAction, &QAction::triggered, walletFrame, &WalletFrame::encryptWallet);
+        connect(postQuantumAction, &QAction::triggered, walletFrame, &WalletFrame::setPostQuantum);
+        connect(moveToPostQuantumAction, &QAction::triggered, [this] {
+            gotoSendCoinsPage();
+            walletFrame->moveToPostQuantum();
+        });
         connect(backupWalletAction, &QAction::triggered, walletFrame, &WalletFrame::backupWallet);
         connect(changePassphraseAction, &QAction::triggered, walletFrame, &WalletFrame::changePassphrase);
         connect(signMessageAction, &QAction::triggered, [this]{ showNormalIfMinimized(); });
@@ -478,6 +488,9 @@ void BitcoinEfficientGUI::createMenuBar()
     {
         settings->addAction(encryptWalletAction);
         settings->addAction(changePassphraseAction);
+        settings->addSeparator();
+        settings->addAction(postQuantumAction);
+        settings->addAction(moveToPostQuantumAction);
         settings->addSeparator();
         settings->addAction(m_mask_values_action);
         settings->addSeparator();
@@ -751,6 +764,8 @@ void BitcoinEfficientGUI::setWalletActionsEnabled(bool enabled)
     receiveCoinsMenuAction->setEnabled(enabled);
     historyAction->setEnabled(enabled);
     encryptWalletAction->setEnabled(enabled);
+    postQuantumAction->setEnabled(enabled);
+    moveToPostQuantumAction->setEnabled(enabled);
     backupWalletAction->setEnabled(enabled);
     changePassphraseAction->setEnabled(enabled);
     signMessageAction->setEnabled(enabled);
@@ -1314,6 +1329,8 @@ void BitcoinEfficientGUI::updateWalletStatus()
     }
     WalletModel * const walletModel = walletView->getWalletModel();
     setEncryptionStatus(walletModel->getEncryptionStatus());
+    postQuantumAction->setChecked(walletModel->wallet().isPostQuantum());
+    moveToPostQuantumAction->setEnabled(walletModel->wallet().isPostQuantum());
     setHDStatus(walletModel->wallet().privateKeysDisabled(), walletModel->wallet().hdEnabled());
 }
 #endif // ENABLE_WALLET

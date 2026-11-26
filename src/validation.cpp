@@ -957,7 +957,7 @@ bool MemPoolAccept::PolicyScriptChecks(const ATMPArgs& args, Workspace& ws, Prec
     // Bitcoin Efficient replay protection may start to apply.
     unsigned int scriptVerifyFlags = STANDARD_SCRIPT_VERIFY_FLAGS;
     if (args.m_chainparams.GetConsensus().IsPoCPActive(m_active_chainstate.m_chain.Height() + 1)) {
-        scriptVerifyFlags |= SCRIPT_VERIFY_BTCE_SIGHASH;
+        scriptVerifyFlags |= SCRIPT_VERIFY_BTCE_SIGHASH | SCRIPT_VERIFY_BTCE_QUANTUM;
     }
 
     // Check input scripts and signatures.
@@ -1005,7 +1005,7 @@ bool MemPoolAccept::ConsensusScriptChecks(const ATMPArgs& args, Workspace& ws, P
     unsigned int currentBlockScriptVerifyFlags = GetBlockScriptFlags(m_active_chainstate.m_chain.Tip(), chainparams.GetConsensus());
     // The tip may be the fork block itself, whose own flags lack this one.
     if (chainparams.GetConsensus().IsPoCPActive(m_active_chainstate.m_chain.Height() + 1)) {
-        currentBlockScriptVerifyFlags |= SCRIPT_VERIFY_BTCE_SIGHASH;
+        currentBlockScriptVerifyFlags |= SCRIPT_VERIFY_BTCE_SIGHASH | SCRIPT_VERIFY_BTCE_QUANTUM;
     }
     assert(std::addressof(::ChainstateActive().CoinsTip()) == std::addressof(m_active_chainstate.CoinsTip()));
     if (!CheckInputsFromMempoolAndCache(tx, state, m_view, m_pool, currentBlockScriptVerifyFlags, txdata, m_active_chainstate.CoinsTip())) {
@@ -1930,7 +1930,7 @@ static unsigned int GetBlockScriptFlags(const CBlockIndex* pindex, const Consens
     // Bitcoin Efficient replay protection: signatures in blocks above the
     // fork height commit to a different message than Bitcoin's.
     if (consensusparams.IsPoCPActive(pindex->nHeight)) {
-        flags |= SCRIPT_VERIFY_BTCE_SIGHASH;
+        flags |= SCRIPT_VERIFY_BTCE_SIGHASH | SCRIPT_VERIFY_BTCE_QUANTUM;
     }
 
     // Start enforcing BIP147 NULLDUMMY (activated simultaneously with segwit)

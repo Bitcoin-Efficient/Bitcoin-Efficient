@@ -926,6 +926,7 @@ static std::string RecurseImportData(const CScript& script, ImportData& import_d
     case TxoutType::NONSTANDARD:
     case TxoutType::WITNESS_UNKNOWN:
     case TxoutType::WITNESS_V1_TAPROOT:
+    case TxoutType::WITNESS_V2_QUANTUM:
         return "unrecognized script";
     } // no default case, so the compiler can warn about missing cases
     CHECK_NONFATAL(false);

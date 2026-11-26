@@ -144,6 +144,12 @@ enum
     // BTCESignatureHash(sighash) instead of the signature hash itself, for
     // all signature versions. Set for blocks above the fork height.
     SCRIPT_VERIFY_BTCE_SIGHASH = (1U << 21),
+
+    // Bitcoin Efficient post-quantum outputs: a witness version 2 program of
+    // 32 bytes is the hash of an SLH-DSA public key and is spent with a
+    // signature of that key. Set for blocks above the fork height; without
+    // it such a program is an unknown witness program, as in Bitcoin.
+    SCRIPT_VERIFY_BTCE_QUANTUM = (1U << 22),
 };
 
 bool CheckSignatureEncoding(const std::vector<unsigned char> &vchSig, unsigned int flags, ScriptError* serror);
@@ -216,6 +222,16 @@ static constexpr size_t WITNESS_V0_SCRIPTHASH_SIZE = 32;
 static constexpr size_t WITNESS_V0_KEYHASH_SIZE = 20;
 static constexpr size_t WITNESS_V1_TAPROOT_SIZE = 32;
 
+/** Bitcoin Efficient post-quantum outputs (witness version 2). */
+static constexpr int WITNESS_V2_QUANTUM_VERSION = 2;
+static constexpr size_t WITNESS_V2_QUANTUM_SIZE = 32;       //!< The program: SHA-256 of the public key
+static constexpr size_t QUANTUM_PUBKEY_SIZE = 64;           //!< An SLH-DSA-SHA2-256s public key
+static constexpr size_t QUANTUM_SIGNATURE_SIZE = 29792;     //!< An SLH-DSA-SHA2-256s signature
+/** The serialized witness of a post-quantum input: two items, the signature with its hash type and the public key. */
+static constexpr size_t QUANTUM_INPUT_WITNESS_SIZE = 1 + 3 + (QUANTUM_SIGNATURE_SIZE + 1) + 1 + QUANTUM_PUBKEY_SIZE;
+/** The context string post-quantum signatures are made for (FIPS 205, section 10.2). */
+static constexpr unsigned char QUANTUM_SIGNATURE_CONTEXT[4] = {'B', 'T', 'C', 'E'};
+
 static constexpr uint8_t TAPROOT_LEAF_MASK = 0xfe;
 static constexpr uint8_t TAPROOT_LEAF_TAPSCRIPT = 0xc0;
 static constexpr size_t TAPROOT_CONTROL_BASE_SIZE = 33;
@@ -229,6 +245,23 @@ uint256 SignatureHash(const CScript& scriptCode, const T& txTo, unsigned int nIn
 /** The message a signature commits to under SCRIPT_VERIFY_BTCE_SIGHASH. */
 uint256 BTCESignatureHash(const uint256& sighash);
 
+/**
+ * The message the signature of a post-quantum input commits to: the BIP143
+ * signature hash with the spent scriptPubKey as script code, as a Bitcoin
+ * Efficient signature hash, through the New Field recursion (newfield::Digest).
+ */
+template <class T>
+uint256 QuantumSignatureMessage(const CScript& script_code, const T& tx, unsigned int nIn, int hash_type, const CAmount& amount, const PrecomputedTransactionData* cache = nullptr);
+
+/** Whether a hash type byte is one a post-quantum signature may end in. */
+bool IsValidQuantumHashType(unsigned char hash_type);
+
+/** Verify an SLH-DSA-SHA2-256s signature, without hash type, over a message of QuantumSignatureMessage. */
+bool VerifyQuantumSignatureMessage(Span<const unsigned char> sig, Span<const unsigned char> pubkey, const uint256& message);
+
+/** The witness program of a post-quantum public key. */
+uint256 QuantumProgram(Span<const unsigned char> pubkey);
+
 class BaseSignatureChecker
 {
 public:
@@ -239,6 +272,12 @@ public:
     }
 
     virtual bool CheckSchnorrSignature(Span<const unsigned char> sig, Span<const unsigned char> pubkey, SigVersion sigversion, const ScriptExecutionData& execdata, unsigned int flags, ScriptError* serror = nullptr) const
+    {
+        return false;
+    }
+
+    //! sig is the signature of a post-quantum input followed by its hash type byte.
+    virtual bool CheckQuantumSignature(Span<const unsigned char> sig, Span<const unsigned char> pubkey, const CScript& script_code, ScriptError* serror = nullptr) const
     {
         return false;
     }
@@ -268,12 +307,14 @@ private:
 protected:
     virtual bool VerifyECDSASignature(const std::vector<unsigned char>& vchSig, const CPubKey& vchPubKey, const uint256& sighash) const;
     virtual bool VerifySchnorrSignature(Span<const unsigned char> sig, const XOnlyPubKey& pubkey, const uint256& sighash) const;
+    virtual bool VerifyQuantumSignature(Span<const unsigned char> sig, Span<const unsigned char> pubkey, const uint256& message) const;
 
 public:
     GenericTransactionSignatureChecker(const T* txToIn, unsigned int nInIn, const CAmount& amountIn) : txTo(txToIn), nIn(nInIn), amount(amountIn), txdata(nullptr) {}
     GenericTransactionSignatureChecker(const T* txToIn, unsigned int nInIn, const CAmount& amountIn, const PrecomputedTransactionData& txdataIn) : txTo(txToIn), nIn(nInIn), amount(amountIn), txdata(&txdataIn) {}
     bool CheckECDSASignature(const std::vector<unsigned char>& scriptSig, const std::vector<unsigned char>& vchPubKey, const CScript& scriptCode, SigVersion sigversion, unsigned int flags) const override;
     bool CheckSchnorrSignature(Span<const unsigned char> sig, Span<const unsigned char> pubkey, SigVersion sigversion, const ScriptExecutionData& execdata, unsigned int flags, ScriptError* serror = nullptr) const override;
+    bool CheckQuantumSignature(Span<const unsigned char> sig, Span<const unsigned char> pubkey, const CScript& script_code, ScriptError* serror = nullptr) const override;
     bool CheckLockTime(const CScriptNum& nLockTime) const override;
     bool CheckSequence(const CScriptNum& nSequence) const override;
 };

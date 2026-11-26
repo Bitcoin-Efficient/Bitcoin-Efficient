@@ -19,12 +19,14 @@ enum class OutputType {
     LEGACY,
     P2SH_SEGWIT,
     BECH32,
+    QUANTUM, //!< Bitcoin Efficient post-quantum address; made by the wallet, not from a public key alone
 };
 
 static constexpr auto OUTPUT_TYPES = std::array{
     OutputType::LEGACY,
     OutputType::P2SH_SEGWIT,
     OutputType::BECH32,
+    OutputType::QUANTUM,
 };
 
 [[nodiscard]] bool ParseOutputType(const std::string& str, OutputType& output_type);

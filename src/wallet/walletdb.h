@@ -62,6 +62,7 @@ extern const std::string DEFAULTKEY;
 extern const std::string DESTDATA;
 extern const std::string FLAGS;
 extern const std::string HDCHAIN;
+extern const std::string QUANTUM_PUBKEY;
 extern const std::string KEY;
 extern const std::string KEYMETA;
 extern const std::string MASTER_KEY;
@@ -262,6 +263,9 @@ public:
 
     //! write the hdchain model (external chain child index counter)
     bool WriteHDChain(const CHDChain& chain);
+
+    //! write a post-quantum public key and the key it is made from
+    bool WriteQuantumPubKey(const QuantumPubKey& pubkey, const CKeyID& keyid);
 
     bool WriteWalletFlags(const uint64_t flags);
     //! Begin a new transaction

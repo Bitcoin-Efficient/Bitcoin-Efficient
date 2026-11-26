@@ -25,7 +25,7 @@ bool BTCESigHashSigning() { return g_btce_sighash_signing; }
 
 unsigned int SigningScriptVerifyFlags()
 {
-    return STANDARD_SCRIPT_VERIFY_FLAGS | (BTCESigHashSigning() ? SCRIPT_VERIFY_BTCE_SIGHASH : 0U);
+    return STANDARD_SCRIPT_VERIFY_FLAGS | (BTCESigHashSigning() ? SCRIPT_VERIFY_BTCE_SIGHASH | SCRIPT_VERIFY_BTCE_QUANTUM : 0U);
 }
 
 bool MutableTransactionSignatureCreator::CreateSig(const SigningProvider& provider, std::vector<unsigned char>& vchSig, const CKeyID& address, const CScript& scriptCode, SigVersion sigversion) const
@@ -43,6 +43,17 @@ bool MutableTransactionSignatureCreator::CreateSig(const SigningProvider& provid
     if (!key.Sign(hash, vchSig))
         return false;
     vchSig.push_back((unsigned char)nHashType);
+    return true;
+}
+
+bool MutableTransactionSignatureCreator::CreateQuantumSig(const SigningProvider& provider, std::vector<unsigned char>& sig, const uint256& program, const CScript& script_code) const
+{
+    if (nHashType < 0 || nHashType > 0xff || !IsValidQuantumHashType(nHashType)) return false;
+    QuantumKey key;
+    if (!provider.GetQuantumKey(program, key)) return false;
+    // Post-quantum outputs exist under Bitcoin Efficient's rules only, so the message does not depend on BTCESigHashSigning().
+    if (!key.Sign(QuantumSignatureMessage(script_code, *txTo, nIn, nHashType, amount), sig)) return false;
+    sig.push_back((unsigned char)nHashType);
     return true;
 }
 
@@ -173,6 +184,7 @@ static bool SignStep(const SigningProvider& provider, const BaseSignatureCreator
         return ok;
     }
     case TxoutType::WITNESS_V0_KEYHASH:
+    case TxoutType::WITNESS_V2_QUANTUM:
         ret.push_back(vSolutions[0]);
         return true;
 
@@ -248,6 +260,15 @@ bool ProduceSignature(const SigningProvider& provider, const BaseSignatureCreato
         sigdata.scriptWitness.stack = result;
         sigdata.witness = true;
         result.clear();
+    } else if (solved && whichType == TxoutType::WITNESS_V2_QUANTUM) {
+        // The witness of a post-quantum output is its signature and its public key.
+        const uint256 program(result[0]);
+        result.clear();
+        QuantumPubKey pubkey;
+        std::vector<unsigned char> sig;
+        solved = !P2SH && provider.GetQuantumPubKey(program, pubkey) && creator.CreateQuantumSig(provider, sig, program, fromPubKey);
+        if (solved) sigdata.scriptWitness.stack = {std::move(sig), std::vector<unsigned char>(pubkey.begin(), pubkey.end())};
+        sigdata.witness = true;
     } else if (solved && whichType == TxoutType::WITNESS_UNKNOWN) {
         sigdata.witness = true;
     }
@@ -279,6 +300,10 @@ public:
             return true;
         }
         return false;
+    }
+    bool CheckQuantumSignature(Span<const unsigned char> sig, Span<const unsigned char> pubkey, const CScript& script_code, ScriptError* serror) const override
+    {
+        return checker.CheckQuantumSignature(sig, pubkey, script_code, serror);
     }
 };
 
@@ -412,6 +437,7 @@ class DummySignatureChecker final : public BaseSignatureChecker
 public:
     DummySignatureChecker() {}
     bool CheckECDSASignature(const std::vector<unsigned char>& scriptSig, const std::vector<unsigned char>& vchPubKey, const CScript& scriptCode, SigVersion sigversion, unsigned int flags) const override { return true; }
+    bool CheckQuantumSignature(Span<const unsigned char> sig, Span<const unsigned char> pubkey, const CScript& script_code, ScriptError* serror) const override { return true; }
 };
 const DummySignatureChecker DUMMY_CHECKER;
 
@@ -437,6 +463,13 @@ public:
         vchSig[6 + m_r_len + m_s_len] = SIGHASH_ALL;
         return true;
     }
+    bool CreateQuantumSig(const SigningProvider& provider, std::vector<unsigned char>& sig, const uint256& program, const CScript& script_code) const override
+    {
+        // Post-quantum signatures all have one size.
+        sig.assign(QUANTUM_SIGNATURE_SIZE + 1, '\000');
+        sig.back() = SIGHASH_ALL;
+        return true;
+    }
 };
 
 }
@@ -456,7 +489,8 @@ bool IsSolvable(const SigningProvider& provider, const CScript& script)
     static_assert(STANDARD_SCRIPT_VERIFY_FLAGS & SCRIPT_VERIFY_WITNESS_PUBKEYTYPE, "IsSolvable requires standard script flags to include WITNESS_PUBKEYTYPE");
     if (ProduceSignature(provider, DUMMY_SIGNATURE_CREATOR, script, sigs)) {
         // VerifyScript check is just defensive, and should never fail.
-        bool verified = VerifyScript(sigs.scriptSig, script, &sigs.scriptWitness, STANDARD_SCRIPT_VERIFY_FLAGS, DUMMY_CHECKER);
+        // The flags are those ProduceSignature checked with, which above the fork height include Bitcoin Efficient's.
+        bool verified = VerifyScript(sigs.scriptSig, script, &sigs.scriptWitness, SigningScriptVerifyFlags(), DUMMY_CHECKER);
         assert(verified);
         return true;
     }
@@ -467,13 +501,13 @@ bool IsSegWitOutput(const SigningProvider& provider, const CScript& script)
 {
     std::vector<valtype> solutions;
     auto whichtype = Solver(script, solutions);
-    if (whichtype == TxoutType::WITNESS_V0_SCRIPTHASH || whichtype == TxoutType::WITNESS_V0_KEYHASH || whichtype == TxoutType::WITNESS_UNKNOWN) return true;
+    if (whichtype == TxoutType::WITNESS_V0_SCRIPTHASH || whichtype == TxoutType::WITNESS_V0_KEYHASH || whichtype == TxoutType::WITNESS_V2_QUANTUM || whichtype == TxoutType::WITNESS_UNKNOWN) return true;
     if (whichtype == TxoutType::SCRIPTHASH) {
         auto h160 = uint160(solutions[0]);
         CScript subscript;
         if (provider.GetCScript(CScriptID{h160}, subscript)) {
             whichtype = Solver(subscript, solutions);
-            if (whichtype == TxoutType::WITNESS_V0_SCRIPTHASH || whichtype == TxoutType::WITNESS_V0_KEYHASH || whichtype == TxoutType::WITNESS_UNKNOWN) return true;
+            if (whichtype == TxoutType::WITNESS_V0_SCRIPTHASH || whichtype == TxoutType::WITNESS_V0_KEYHASH || whichtype == TxoutType::WITNESS_V2_QUANTUM || whichtype == TxoutType::WITNESS_UNKNOWN) return true;
         }
     }
     return false;

@@ -458,6 +458,8 @@ public:
     bool canGetAddresses() override { return m_wallet->CanGetAddresses(); }
     bool privateKeysDisabled() override { return m_wallet->IsWalletFlagSet(WALLET_FLAG_DISABLE_PRIVATE_KEYS); }
     OutputType getDefaultAddressType() override { return m_wallet->m_default_address_type; }
+    bool isPostQuantum() override { return m_wallet->IsPostQuantum(); }
+    bool setPostQuantum(bool enable, bilingual_str& error) override { return m_wallet->SetPostQuantum(enable, error); }
     CAmount getDefaultMaxTxFee() override { return m_wallet->m_default_max_tx_fee; }
     void remove() override
     {

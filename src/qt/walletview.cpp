@@ -5,6 +5,7 @@
 #include <qt/walletview.h>
 
 #include <qt/addressbookpage.h>
+#include <qt/addresstablemodel.h>
 #include <qt/askpassphrasedialog.h>
 #include <qt/clientmodel.h>
 #include <qt/guiutil.h>
@@ -21,8 +22,10 @@
 
 #include <interfaces/node.h>
 #include <node/ui_interface.h>
+#include <outputtype.h>
 #include <psbt.h>
 #include <util/strencodings.h>
+#include <util/translation.h>
 
 #include <QAction>
 #include <QActionGroup>
@@ -30,6 +33,7 @@
 #include <QClipboard>
 #include <QFileDialog>
 #include <QHBoxLayout>
+#include <QMessageBox>
 #include <QProgressDialog>
 #include <QPushButton>
 #include <QVBoxLayout>
@@ -267,6 +271,54 @@ void WalletView::encryptWallet()
     dlg.exec();
 
     updateEncryptionStatus();
+}
+
+void WalletView::setPostQuantum(bool enable)
+{
+    if (!walletModel) return;
+    if (enable != walletModel->wallet().isPostQuantum()) {
+        bool confirmed = true;
+        if (enable) {
+            confirmed = QMessageBox::question(this, tr("Post-quantum addresses"),
+                tr("New receiving and change addresses of this wallet will be post-quantum addresses.<br><br>"
+                   "Coins you already have stay at their addresses, under their old keys, until you send them to a new address. "
+                   "\"Move coins to a post-quantum address\" in the Settings menu prepares that payment.<br><br>"
+                   "Spending from a post-quantum address takes about 7,500 virtual bytes for each input, so it costs more in fees.<br><br>"
+                   "Switch this wallet to post-quantum addresses?"),
+                QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel) == QMessageBox::Yes;
+        }
+        if (confirmed) {
+            // Post-quantum keys are made from private keys.
+            WalletModel::UnlockContext ctx(walletModel->requestUnlock());
+            bilingual_str error;
+            if (ctx.isValid() && !walletModel->wallet().setPostQuantum(enable, error)) {
+                QMessageBox::warning(this, tr("Post-quantum addresses"), QString::fromStdString(error.translated));
+            }
+        }
+    }
+    receiveCoinsPage->updateAddressType();
+    // The menu shows the state of the wallet.
+    updateEncryptionStatus();
+}
+
+void WalletView::moveToPostQuantum()
+{
+    if (!walletModel || !walletModel->wallet().isPostQuantum()) return;
+    const CAmount balance = walletModel->wallet().getBalance();
+    if (balance <= 0) {
+        QMessageBox::information(this, tr("Move coins to a post-quantum address"), tr("This wallet has no confirmed coins to move."));
+        return;
+    }
+    const QString label = tr("Moved to post-quantum");
+    const QString address = walletModel->getAddressTableModel()->addRow(AddressTableModel::Receive, label, "", OutputType::QUANTUM);
+    if (address.isEmpty()) return;
+    SendCoinsRecipient recipient(address, label, balance, QString());
+    recipient.fSubtractFeeFromAmount = true;
+    gotoSendCoinsPage();
+    sendCoinsPage->pasteEntry(recipient);
+    QMessageBox::information(this, tr("Move coins to a post-quantum address"),
+        tr("A payment of the whole balance to a new post-quantum address of this wallet is ready on the Send page, with the fee taken from the amount. Check it and press Send.<br><br>"
+           "The address is %1.").arg(address));
 }
 
 void WalletView::backupWallet()

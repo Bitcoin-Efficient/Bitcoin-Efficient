@@ -654,7 +654,8 @@ public:
             case 2 /* ScriptHash */: return OutputType::LEGACY;
             case 3 /* WitnessV0ScriptHash */:
             case 4 /* WitnessV0KeyHash */:
-            case 5 /* WitnessUnknown */: return OutputType::BECH32;
+            case 5 /* WitnessV2Quantum */: return OutputType::QUANTUM;
+            case 6 /* WitnessUnknown */: return OutputType::BECH32;
             case 0 /* CNoDestination */:
             default: return std::nullopt;
         }
@@ -682,7 +683,8 @@ public:
             case 2 /* ScriptHash */: return OutputType::LEGACY;
             case 3 /* WitnessV0ScriptHash */:
             case 4 /* WitnessV0KeyHash */:
-            case 5 /* WitnessUnknown */: return OutputType::BECH32;
+            case 5 /* WitnessV2Quantum */: return OutputType::QUANTUM;
+            case 6 /* WitnessUnknown */: return OutputType::BECH32;
             case 0 /* CNoDestination */:
             default: return std::nullopt;
         }
