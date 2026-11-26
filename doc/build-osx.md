@@ -2,6 +2,9 @@
 
 **Updated for MacOS [11.2](https://www.apple.com/macos/big-sur/)**
 
+**Note:** This guide is inherited from Bitcoin Core. A build of Bitcoin Efficient
+on macOS has not been made, so the steps below have not been tested for it.
+
 This guide describes how to build bitcoin-efficientd, command-line utilities, and GUI on macOS
 
 **Note:** The following is for Intel Macs only!
@@ -53,7 +56,7 @@ macOS comes with a built-in Terminal located in:
 ### 1. Xcode Command Line Tools
 
 The Xcode Command Line Tools are a collection of build tools for macOS.
-These tools must be installed in order to build Bitcoin Core from source.
+These tools must be installed in order to build Bitcoin Efficient from source.
 
 To install, run the following command from your terminal:
 
@@ -88,11 +91,11 @@ brew install automake libtool boost pkg-config libevent
 ### 4. Clone Bitcoin repository
 
 `git` should already be installed by default on your system.
-Now that all the required dependencies are installed, let's clone the Bitcoin Core repository to a directory.
+Now that all the required dependencies are installed, let's clone the Bitcoin Efficient repository to a directory.
 All build scripts and commands will run from this directory.
 
 ``` bash
-git clone https://github.com/bitcoin-efficient/bitcoin-efficient.git
+git clone https://github.com/Bitcoin-Efficient/Bitcoin-Efficient.git
 ```
 
 ### 5. Install Optional Dependencies
@@ -101,7 +104,7 @@ git clone https://github.com/bitcoin-efficient/bitcoin-efficient.git
 
 It is not necessary to build wallet functionality to run `bitcoin-efficientd` or  `bitcoin-efficient-qt`.
 To enable legacy wallets, you must install `berkeley-db@4`.
-To enable [descriptor wallets](https://github.com/bitcoin-efficient/bitcoin-efficient/blob/master/doc/descriptors.md), `sqlite` is required.
+To enable [descriptor wallets](https://github.com/bitcoin/bitcoin/blob/master/doc/descriptors.md), `sqlite` is required.
 Skip `berkeley-db@4` if you intend to *exclusively* use descriptor wallets.
 
 ###### Legacy Wallet Support
@@ -130,7 +133,7 @@ brew install sqlite
 
 ###### Qt
 
-Bitcoin Core includes a GUI built with the cross-platform Qt Framework.
+Bitcoin Efficient includes a GUI built with the cross-platform Qt Framework.
 To compile the GUI, we need to install `qt@5`.
 Skip if you don't intend to use the GUI.
 
@@ -139,7 +142,7 @@ brew install qt@5
 ```
 
 Note: Building with Qt binaries downloaded from the Qt website is not officially supported.
-See the notes in [#7714](https://github.com/bitcoin-efficient/bitcoin-efficient/issues/7714).
+See the notes in [#7714](https://github.com/bitcoin/bitcoin/issues/7714).
 
 ###### qrencode
 
@@ -205,7 +208,7 @@ brew install python
 
 #### Deploy Dependencies
 
-You can deploy a `.dmg` containing the Bitcoin Core application using `make deploy`.
+You can deploy a `.dmg` containing the Bitcoin Efficient application using `make deploy`.
 This command depends on a couple of python packages, so it is required that you have `python` installed.
 
 Ensuring that `python` is installed, you can install the deploy dependencies by running the following commands in your terminal:
@@ -218,11 +221,11 @@ brew install librsvg
 pip3 install ds_store mac_alias
 ```
 
-## Building Bitcoin Core
+## Building Bitcoin Efficient
 
 ### 1. Configuration
 
-There are many ways to configure Bitcoin Core, here are a few common examples:
+There are many ways to configure Bitcoin Efficient, here are a few common examples:
 
 ##### Wallet (BDB + SQlite) Support, No GUI:
 
@@ -267,7 +270,7 @@ Examine the output of the following command for a full list of configuration opt
 ### 2. Compile
 
 After configuration, you are ready to compile.
-Run the following in your terminal to compile Bitcoin Core:
+Run the following in your terminal to compile Bitcoin Efficient:
 
 ``` bash
 make -jx    # use -jX here for parallelism
@@ -282,9 +285,9 @@ You can also create a  `.dmg` containing the `.app` bundle by running the follow
 make deploy
 ```
 
-## Running Bitcoin Core
+## Running Bitcoin Efficient
 
-Bitcoin Core should now be available at `./src/bitcoin-efficientd`.
+Bitcoin Efficient should now be available at `./src/bitcoin-efficientd`.
 If you compiled support for the GUI, it should be available at `./src/qt/bitcoin-efficient-qt`.
 
 The first time you run `bitcoin-efficientd` or `bitcoin-efficient-qt`, it will start downloading the blockchain.

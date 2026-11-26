@@ -7,8 +7,9 @@ Source: https://github.com/bitcoin-efficient/bitcoin-efficient
 Files: *
 Copyright: 2009-2021, Bitcoin Efficient Developers
 License: Expat
-Comment: The Bitcoin Efficient Developers encompasses the current developers listed on bitcoin-efficient.org,
-         as well as the numerous contributors to the project.
+Comment: The Bitcoin Efficient Developers are the contributors to this project.
+         The code is derived from Bitcoin Core, whose developers are listed on
+         bitcoin.org, and from the work of its numerous contributors.
 
 Files: debian/*
 Copyright: 2010-2011, Jonas Smedegaard <dr@jones.dk>
@@ -80,7 +81,7 @@ Files: src/qt/res/icons/bitcoin-efficient.*
        src/qt/res/src/bitcoin-efficient.svg
 Copyright: Bitboy, Jonas Schnelli
 License: public-domain
-Comment: Site: https://bitcoin-efficienttalk.org/?topic=1756.0
+Comment: Site: https://bitcointalk.org/?topic=1756.0
 
 Files: src/qt/res/icons/proxy.png
        src/qt/res/src/proxy.svg

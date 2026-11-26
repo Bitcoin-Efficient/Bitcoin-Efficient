@@ -1,3 +1,5 @@
+> **Inherited from Bitcoin Core and not adapted.** The scripts assume Bitcoin's RPC port and network magic. For Bitcoin Efficient the RPC port is 8632 and the message start is `b184dffc`.
+
 # Linearize
 Construct a linear, no-fork, best version of the Bitcoin blockchain.
 

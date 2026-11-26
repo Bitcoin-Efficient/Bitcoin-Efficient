@@ -2,6 +2,9 @@
 
 **Updated for FreeBSD [12.2](https://www.freebsd.org/releases/12.2R/announce.html)**
 
+**Note:** This guide is inherited from Bitcoin Core. A build of Bitcoin Efficient
+on FreeBSD has not been made, so the steps below have not been tested for it.
+
 This guide describes how to build bitcoin-efficientd, command-line utilities, and GUI on FreeBSD.
 
 ## Dependencies
@@ -46,13 +49,13 @@ pkg install autoconf automake boost-libs git gmake libevent libtool pkgconf
 ### 2. Clone the Bitcoin Efficient Repo
 Now that `git` and all the required dependencies are installed, let's clone the Bitcoin Efficient repository to a directory. All build scripts and commands will run from this directory.
 ``` bash
-git clone https://github.com/bitcoin-efficient/bitcoin-efficient.git
+git clone https://github.com/Bitcoin-Efficient/Bitcoin-Efficient.git
 ```
 
 ### 3. Install Optional Dependencies
 
 #### Wallet Dependencies
-It is not necessary to build wallet functionality to run bitcoin-efficientd or the GUI. To enable legacy wallets, you must install `db5`. To enable [descriptor wallets](https://github.com/bitcoin-efficient/bitcoin-efficient/blob/master/doc/descriptors.md), `sqlite3` is required. Skip `db5` if you intend to *exclusively* use descriptor wallets
+It is not necessary to build wallet functionality to run bitcoin-efficientd or the GUI. To enable legacy wallets, you must install `db5`. To enable [descriptor wallets](https://github.com/bitcoin/bitcoin/blob/master/doc/descriptors.md), `sqlite3` is required. Skip `db5` if you intend to *exclusively* use descriptor wallets
 
 ###### Legacy Wallet Support
 `db5` is required to enable support for legacy wallets. Skip if you don't intend to use legacy wallets

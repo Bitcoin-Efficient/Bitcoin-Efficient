@@ -1,3 +1,5 @@
+> **Inherited from Bitcoin Core and not adapted.** The trusted keys and commits are Bitcoin Core's. Commits in this repository are not checked with these tools.
+
 Tooling for verification of PGP signed commits
 ----------------------------------------------
 

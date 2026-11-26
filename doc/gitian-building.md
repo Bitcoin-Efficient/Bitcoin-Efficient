@@ -1,4 +1,11 @@
 Gitian building
 ================
 
-This file was moved to [the Bitcoin Efficient documentation repository](https://github.com/bitcoin-efficient/docs/blob/master/gitian-building.md) at [https://github.com/bitcoin-efficient/docs](https://github.com/bitcoin-efficient/docs).
+Bitcoin Efficient is not built with Gitian. Its releases are built as
+described in [release-process.md](release-process.md) and are not
+reproducible builds.
+
+The Gitian descriptors in `contrib/gitian-descriptors` are inherited from
+Bitcoin Core and have not been adapted or tested. Bitcoin Core's guide to
+Gitian is in
+[its documentation repository](https://github.com/bitcoin-core/docs/blob/master/gitian-building.md).

@@ -2,7 +2,9 @@ Sample init scripts and service configuration for bitcoin-efficientd
 ==========================================================
 
 Sample scripts and configuration files for systemd, Upstart and OpenRC
-can be found in the contrib/init folder.
+can be found in the contrib/init folder. They are inherited from Bitcoin Core,
+with the names and paths changed to Bitcoin Efficient's, and have not been
+tested.
 
     contrib/init/bitcoin-efficientd.service:    systemd service unit configuration
     contrib/init/bitcoin-efficientd.openrc:     OpenRC compatible SysV style init script

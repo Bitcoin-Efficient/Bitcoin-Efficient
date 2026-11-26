@@ -42,13 +42,28 @@ details of their operating practices.
 related to the DNS seed operation.
 
 If these expectations cannot be satisfied the operator should
-discontinue providing services and contact the active Bitcoin
-Efficient development team as well as posting on
-[bitcoin-efficient-dev](https://lists.linuxfoundation.org/mailman/listinfo/bitcoin-efficient-dev).
+discontinue providing services and say so in an issue in the
+[project's repository](https://github.com/Bitcoin-Efficient/Bitcoin-Efficient/issues).
 
 Behavior outside of these expectations may be reasonable in some
 situations but should be discussed in public in advance.
 
+How a node uses a DNS seed
+--------------------------
+
+The names of the DNS seeds are compiled into the node with the other launch
+parameters (`src/btcelaunch.h`). A node that knows no peers resolves each seed
+name with the prefix `x9.`, which asks for nodes that serve the full chain
+with witness data. For a seed `seed.example.org` it looks up
+`x9.seed.example.org`, and it expects every address in the answer to accept
+connections on port 8633.
+
+A seed does not have to run crawler software. An ordinary DNS zone with
+address records for `x9.seed.example.org` (or `*.seed.example.org`) that point
+at nodes which stay online meets the node's needs. The expectations above
+apply either way.
 See also
 ----------
-- [bitcoin-efficient-seeder](https://github.com/sipa/bitcoin-efficient-seeder) is a reference implementation of a DNS seed.
+- [bitcoin-seeder](https://github.com/sipa/bitcoin-seeder) is a reference implementation of a DNS seed
+  for Bitcoin. It would have to be adapted to Bitcoin Efficient's message start
+  and port before it could crawl this network.

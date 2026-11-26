@@ -8,14 +8,14 @@ thread queue, wallet balance.
 Running
 ---------------------
 
-For benchmarks purposes you only need to compile `bitcoin-efficient_bench`. Beware of configuring without `--enable-debug` as this would impact
+For benchmarks purposes you only need to compile `bitcoin_bench`. Beware of configuring without `--enable-debug` as this would impact
 benchmarking by unlatching log printers and lock analysis.
 
-    make -C src bitcoin-efficient_bench
+    make -C src bitcoin_bench
 
-After compiling bitcoin-efficient, the benchmarks can be run with:
+After compiling Bitcoin Efficient, the benchmarks can be run with:
 
-    src/bench/bench_bitcoin-efficient
+    src/bench/bench_bitcoin
 
 The output will look similar to:
 ```
@@ -29,7 +29,7 @@ The output will look similar to:
 Help
 ---------------------
 
-    src/bench/bench_bitcoin-efficient --help
+    src/bench/bench_bitcoin --help
 
 To print options like scaling factor or per-benchmark filter.
 
@@ -45,7 +45,6 @@ More benchmarks are needed for, in no particular order:
 Going Further
 --------------------
 
-To monitor Bitcoin Efficient performance more in depth (like reindex or IBD): https://github.com/chaincodelabs/bitcoin-efficientperf
+To monitor Bitcoin Efficient performance more in depth (like reindex or IBD): https://github.com/chaincodelabs/bitcoinperf
 
-To generate Flame Graphs for Bitcoin Efficient: https://github.com/eklitzke/bitcoin-efficient/blob/flamegraphs/doc/flamegraphs.md
-# THIS NEEDS UPDATING
+To generate Flame Graphs for Bitcoin Efficient: https://github.com/eklitzke/bitcoin/blob/flamegraphs/doc/flamegraphs.md

@@ -1,3 +1,5 @@
+> **Inherited from Bitcoin Core and not adapted.** Bitcoin Efficient is not built with Guix. This is Bitcoin Core's description of its own build.
+
 # Bootstrappable Bitcoin Core Builds
 
 This directory contains the files necessary to perform bootstrappable Bitcoin
@@ -211,7 +213,7 @@ overridden on a call-by-call basis by passing the same `--substitute-urls`
 option to client tools such at `guix environment`.
 
 To use dongcarl's substitute server for Bitcoin Core builds after having
-[authorized his signing key](#authorize-the-signing-keys):
+[authorized his signing key](#step-1-authorize-the-signing-keys):
 
 ```
 export SUBSTITUTE_URLS='https://guix.carldong.io https://ci.guix.gnu.org'

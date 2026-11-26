@@ -1,3 +1,5 @@
+> **Inherited from Bitcoin Core and not adapted.** Bitcoin Efficient's main network has no fixed seeds; it finds peers through the DNS seeds in `src/btcelaunch.h`. The seed data source below is Bitcoin's.
+
 # Seeds
 
 Utility to generate the seeds.txt list that is compiled into the client
@@ -10,7 +12,7 @@ to addrman with).
 
 The seeds compiled into the release are created from sipa's DNS seed data, like this:
 
-    curl -s http://bitcoin-efficient.sipa.be/seeds.txt.gz | gzip -dc > seeds_main.txt
+    curl -s http://bitcoin.sipa.be/seeds.txt.gz | gzip -dc > seeds_main.txt
     python3 makeseeds.py < seeds_main.txt > nodes_main.txt
     python3 generate-seeds.py . > ../../src/chainparamsseeds.h
 

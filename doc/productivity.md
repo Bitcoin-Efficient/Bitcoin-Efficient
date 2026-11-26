@@ -76,7 +76,7 @@ Obviously, it is important to build and run the tests at appropriate times -- bu
 ```sh
 make src/bitcoin-efficientd src/bitcoin-efficient-cli
 make src/qt/bitcoin-efficient-qt
-make -C src bitcoin-efficient_bench
+make -C src bitcoin_bench
 ```
 
 (You can and should combine this with `-j`, as above, for a parallel build.)
@@ -121,7 +121,7 @@ Writing code
 
 ### Format C/C++ diffs with `clang-format-diff.py`
 
-See [contrib/devtools/README.md](/contrib/devtools/README.md#clang-format-diff.py).
+See [contrib/devtools/README.md](/contrib/devtools/README.md#clang-format-diffpy).
 
 ### Format Python diffs with `yapf-diff.py`
 

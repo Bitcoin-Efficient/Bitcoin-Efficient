@@ -252,7 +252,7 @@
 #define LT_OBJDIR ".libs/"
 
 /* Define to the address where bug reports for this package should be sent. */
-#define PACKAGE_BUGREPORT "https://github.com/lonero-team/bitcoin-efficient/issues"
+#define PACKAGE_BUGREPORT "https://github.com/Bitcoin-Efficient/Bitcoin-Efficient/issues"
 
 /* Define to the full name of this package. */
 #define PACKAGE_NAME "Bitcoin Efficient"
@@ -264,7 +264,7 @@
 #define PACKAGE_TARNAME "bitcoin-efficient"
 
 /* Define to the home page for this package. */
-#define PACKAGE_URL "https://bitcoin-efficient.org/"
+#define PACKAGE_URL "https://lonero.org/pocp.html"
 
 /* Define to the version of this package. */
 #define PACKAGE_VERSION "1.0"

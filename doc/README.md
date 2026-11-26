@@ -32,9 +32,9 @@ GitHub.
 
 Building
 --------
-These notes describe how to build on each platform. They are not complete
-guides, but they list the libraries and options that are needed. Most of them
-come from Bitcoin Core and still describe its tooling in places.
+These notes describe how to build on each platform. The build is tested on
+Ubuntu 22.04, and the Windows programs are cross-compiled there. The notes for
+macOS and the BSDs are inherited from Bitcoin Core and have not been tested.
 
 - [Dependencies](dependencies.md)
 - [Unix Build Notes](build-unix.md)
@@ -47,10 +47,9 @@ come from Bitcoin Core and still describe its tooling in places.
 Development
 -----------
 The [README](/README.md) in the repository root describes how to contribute
-and how to run the tests. The documents below are inherited from Bitcoin Core.
-Where they mention IRC channels, mailing lists, websites or continuous
-integration, they are describing Bitcoin Core's infrastructure, not this
-project's.
+and how to run the tests. Most of the documents below are inherited from
+Bitcoin Core and adjusted for Bitcoin Efficient. Links to pull requests and
+issues of `bitcoin/bitcoin` in them refer to the history of the code.
 
 - [Developer Notes](developer-notes.md)
 - [Productivity Notes](productivity.md)
@@ -63,10 +62,14 @@ project's.
 - [BIPs](bips.md)
 - [DNS Seed Policy](dnsseed-policy.md)
 - [Benchmarking](benchmarking.md)
+- [Output Descriptors](descriptors.md)
+- [External Signer Interface](external-signer.md)
+- [Multiprocess Bitcoin Efficient](multiprocess.md)
 
 Miscellaneous
 -------------
 - [Assets Attribution](assets-attribution.md)
+- [bitcoin-efficient.conf Configuration File](bitcoin-conf.md)
 - [Files](files.md)
 - [Fuzz-testing](fuzzing.md)
 - [Reduce Memory](reduce-memory.md)

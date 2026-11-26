@@ -1,3 +1,5 @@
+> **Inherited from Bitcoin Core and not adapted.** A macOS build of Bitcoin Efficient has not been made.
+
 # MacOS Deployment
 
 The `macdeployqtplus` script should not be run manually. Instead, after building as usual:
@@ -25,7 +27,7 @@ approach (tested on Debian Buster) is outlined below:
 ```bash
 # Install/clone tools needed for extracting Xcode.app
 apt install cpio
-git clone https://github.com/bitcoin-efficient-core/apple-sdk-tools.git
+git clone https://github.com/bitcoin-core/apple-sdk-tools.git
 
 # Unpack Xcode_11.3.1.xip and place the resulting Xcode.app in your current
 # working directory
@@ -115,6 +117,6 @@ deterministic. Here's how it works:
   of a tarball, which also contains all of the tools that have been previously (deterministically)
   built in order to create a final DMG.
 - The Apple keyholder uses this unsigned app to create a detached signature, using the
-  script that is also included there. Detached signatures are available from this [repository](https://github.com/bitcoin-efficient-core/bitcoin-efficient-detached-sigs).
+  script that is also included there. Detached signatures are available from this [repository](https://github.com/bitcoin-core/bitcoin-detached-sigs).
 - Builders feed the unsigned app + detached signature back into Gitian. It uses the
   pre-built tools to recombine the pieces into a deterministic DMG.

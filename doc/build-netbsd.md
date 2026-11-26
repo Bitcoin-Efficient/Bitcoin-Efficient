@@ -2,6 +2,9 @@ NetBSD build guide
 ======================
 (updated for NetBSD 8.0)
 
+**Note:** This guide is inherited from Bitcoin Core. A build of Bitcoin Efficient
+on NetBSD has not been made, so the steps below have not been tested for it.
+
 This guide describes how to build bitcoin-efficientd and command-line utilities on NetBSD.
 
 This guide does not contain instructions for building the GUI.
@@ -22,7 +25,7 @@ libtool
 pkg-config
 python37
 
-git clone https://github.com/lonero-team/bitcoin-efficient.git
+git clone https://github.com/Bitcoin-Efficient/Bitcoin-Efficient.git
 ```
 
 See [dependencies.md](dependencies.md) for a complete overview.

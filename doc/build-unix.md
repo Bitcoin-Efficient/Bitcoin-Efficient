@@ -2,6 +2,10 @@ UNIX BUILD NOTES
 ====================
 Some notes on how to build Bitcoin Efficient in Unix.
 
+Bitcoin Efficient is built and tested on Ubuntu 22.04; the [README](/README.md)
+has the commands used there. The notes for other distributions are inherited
+from Bitcoin Core and have not been tested.
+
 (For BSD specific instructions, see `build-*bsd.md` in this directory.)
 
 Note
@@ -55,7 +59,7 @@ Memory Requirements
 --------------------
 
 C++ compilers are memory-hungry. It is recommended to have at least 1.5 GB of
-memory available when compiling Bitcoin Core. On systems with less, gcc can be
+memory available when compiling Bitcoin Efficient. On systems with less, gcc can be
 tuned to conserve memory with additional CXXFLAGS:
 
 
@@ -300,7 +304,7 @@ Setup and Build Example: Arch Linux
 This example lists the steps necessary to setup and build a command line only, non-wallet distribution of the latest changes on Arch Linux:
 
     pacman -S git base-devel boost libevent python
-    git clone https://github.com/bitcoin-efficient/bitcoin-efficient.git
+    git clone https://github.com/Bitcoin-Efficient/Bitcoin-Efficient.git
     cd bitcoin-efficient/
     ./autogen.sh
     ./configure --disable-wallet --without-gui --without-miniupnpc
@@ -309,7 +313,7 @@ This example lists the steps necessary to setup and build a command line only, n
 Note:
 Enabling wallet support requires either compiling against a Berkeley DB newer than 4.8 (package `db`) using `--with-incompatible-bdb`,
 or building and depending on a local version of Berkeley DB 4.8. The readily available Arch Linux packages are currently built using
-`--with-incompatible-bdb` according to the [PKGBUILD](https://projects.archlinux.org/svntogit/community.git/tree/bitcoin-efficient/trunk/PKGBUILD).
+`--with-incompatible-bdb` according to the [PKGBUILD](https://projects.archlinux.org/svntogit/community.git/tree/bitcoin/trunk/PKGBUILD).
 As mentioned above, when maintaining portability of the wallet between the standard Bitcoin Efficient distributions and independently built
 node software is desired, Berkeley DB 4.8 must be used.
 

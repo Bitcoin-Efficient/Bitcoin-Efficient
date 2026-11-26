@@ -3,9 +3,11 @@ Building Bitcoin Efficient w/ Visual Studio
 
 Introduction
 ---------------------
-Solution and project files to build the Bitcoin Efficient applications `msbuild` or Visual Studio can be found in the `build_msvc` directory. The build has been tested with Visual Studio 2017 and 2019.
+**Note:** These files are inherited from Bitcoin Core with the names changed. Bitcoin Efficient has not been built with Visual Studio, so this build has not been tested and may not work. The tested Windows build is the [cross-compiler build](/doc/build-windows.md).
 
-Building with Visual Studio is an alternative to the Linux based [cross-compiler build](https://github.com/lonero-team/bitcoin-efficient/blob/master/doc/build-windows.md).
+Solution and project files to build the Bitcoin Efficient applications `msbuild` or Visual Studio can be found in the `build_msvc` directory. Bitcoin Core tested the build with Visual Studio 2017 and 2019.
+
+Building with Visual Studio is an alternative to the Linux based [cross-compiler build](https://github.com/Bitcoin-Efficient/Bitcoin-Efficient/blob/master/doc/build-windows.md).
 
 Quick Start
 ---------------------
@@ -19,7 +21,7 @@ msbuild /m bitcoin-efficient.sln /p:Platform=x64 /p:Configuration=Release /t:bui
 
 Dependencies
 ---------------------
-A number of [open source libraries](https://github.com/lonero-team/bitcoin-efficient/blob/master/doc/dependencies.md) are required in order to be able to build Bitcoin Core.
+A number of [open source libraries](https://github.com/Bitcoin-Efficient/Bitcoin-Efficient/blob/master/doc/dependencies.md) are required in order to be able to build Bitcoin Efficient.
 
 Options for installing the dependencies in a Visual Studio compatible manner are:
 
@@ -27,7 +29,7 @@ Options for installing the dependencies in a Visual Studio compatible manner are
 - Download the source code, build each dependency, add the required include paths, link libraries and binary tools to the Visual Studio project files.
 - Use [nuget](https://www.nuget.org/) packages with the understanding that any binary files have been compiled by an untrusted third party.
 
-The [external dependencies](https://github.com/lonero-team/bitcoin-efficient/blob/master/doc/dependencies.md) required for building are listed in the `build_msvc/vcpkg.json` file. The `msbuild` project files are configured to automatically install the `vcpkg` dependencies.
+The [external dependencies](https://github.com/Bitcoin-Efficient/Bitcoin-Efficient/blob/master/doc/dependencies.md) required for building are listed in the `build_msvc/vcpkg.json` file. The `msbuild` project files are configured to automatically install the `vcpkg` dependencies.
 
 Qt
 ---------------------
@@ -37,7 +39,7 @@ Some prebuilt x64 versions of Qt can be downloaded from [here](https://github.co
 
 To determine which Qt prebuilt version to download open the `.appveyor.yml` file and note the `QT_DOWNLOAD_URL`. When extracting the zip file the destination path must be set to `C:\`. This is due to the way that Qt includes, libraries and tools use internal paths.
 
-To build Bitcoin Core without Qt unload or disable the `bitcoin-efficient-qt`, `libbitcoin-efficient_qt` and `test_bitcoin-efficient-qt` projects.
+To build Bitcoin Efficient without Qt unload or disable the `bitcoin-efficient-qt`, `libbitcoin-efficient_qt` and `test_bitcoin-efficient-qt` projects.
 
 Building
 ---------------------

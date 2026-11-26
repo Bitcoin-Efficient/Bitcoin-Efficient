@@ -2,6 +2,9 @@ OpenBSD build guide
 ======================
 (updated for OpenBSD 6.7)
 
+**Note:** This guide is inherited from Bitcoin Core. A build of Bitcoin Efficient
+on OpenBSD has not been made, so the steps below have not been tested for it.
+
 This guide describes how to build bitcoin-efficientd, bitcoin-efficient-qt, and command-line utilities on OpenBSD.
 
 Preparation
@@ -17,7 +20,7 @@ pkg_add automake # (select highest version, e.g. 1.16)
 pkg_add python # (select highest version, e.g. 3.8)
 pkg_add bash
 
-git clone https://github.com/lonero-team/bitcoin-efficient.git
+git clone https://github.com/Bitcoin-Efficient/Bitcoin-Efficient.git
 ```
 
 See [dependencies.md](dependencies.md) for a complete overview.
@@ -48,7 +51,7 @@ from the root of the repository. Then set `BDB_PREFIX` for the next section:
 export BDB_PREFIX="$PWD/db4"
 ```
 
-### Building Bitcoin Core
+### Building Bitcoin Efficient
 
 **Important**: Use `gmake` (the non-GNU `make` will exit with an error).
 
@@ -105,7 +108,7 @@ The standard ulimit restrictions in OpenBSD are very strict:
     data(kbytes)         1572864
 
 This is, unfortunately, in some cases not enough to compile some `.cpp` files in the project,
-(see issue [#6658](https://github.com/lonero-team/bitcoin-efficient/issues/6658)).
+(see issue [#6658](https://github.com/bitcoin/bitcoin/issues/6658)).
 If your user is in the `staff` group the limit can be raised with:
 
     ulimit -d 3000000

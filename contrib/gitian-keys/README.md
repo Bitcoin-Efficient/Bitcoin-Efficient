@@ -1,3 +1,5 @@
+> **Inherited from Bitcoin Core and not adapted.** The keys are those of Bitcoin Core's builders. Bitcoin Efficient is not built with Gitian and has no release signing keys.
+
 ## PGP keys of Gitian builders and Developers
 
 The file `keys.txt` contains fingerprints of the public keys of Gitian builders

@@ -3,15 +3,11 @@
 
 Pull requests without a rationale and clear improvement may be closed
 immediately.
-
-GUI-related pull requests should be opened against
-https://github.com/bitcoin-efficient-core/gui
-first. See CONTRIBUTING.md
 -->
 
 <!--
 Please provide clear motivation for your patch and explain how it improves
-Bitcoin Core user experience or Bitcoin Core developer experience
+Bitcoin Efficient user experience or Bitcoin Efficient developer experience
 significantly:
 
 * Any test improvements or new tests that improve coverage are always welcome.
@@ -24,7 +20,10 @@ significantly:
   was fixed.
 * Features are welcome, but might be rejected due to design or scope issues.
   If a feature is based on a lot of dependencies, contributors should first
-  consider building the system outside of Bitcoin Core, if possible.
+  consider building the system outside of Bitcoin Efficient, if possible.
+* A change to the consensus rules must update doc/pocp-specification.md and
+  the independent Python implementations in test/functional/test_framework
+  together with the node.
 * Refactoring changes are only accepted if they are required for a feature or
   bug fix or otherwise improve developer experience significantly. For example,
   most "code style" refactoring changes require a thorough explanation why they
@@ -36,8 +35,6 @@ significantly:
 -->
 
 <!--
-Bitcoin Core has a thorough review process and even the most trivial change
-needs to pass a lot of eyes and requires non-zero or even substantial time
-effort to review. There is a huge lack of active reviewers on the project, so
-patches often sit for a long time.
+Pull requests are not built or tested automatically. Please say what you ran
+(`make check`, `test/functional/test_runner.py`) and on which system.
 -->

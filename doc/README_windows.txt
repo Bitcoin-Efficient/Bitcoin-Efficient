@@ -1,23 +1,30 @@
 Bitcoin Efficient
-=============
+=================
 
 Intro
 -----
-Bitcoin is a free open source peer-to-peer electronic cash system that is
-completely decentralized, without the need for a central server or trusted
-parties.  Users hold the crypto keys to their own money and transact directly
-with each other, with the help of a P2P network to check for double-spending.
+Bitcoin Efficient (BTCE) is a hard fork of Bitcoin's history. It keeps
+Bitcoin's block chain and unspent balances up to a fork block and applies its
+own Proof of Computation rules to every block after it. It is free open source
+software and works without a central server: users hold the keys to their own
+money and transact directly with each other, with the help of a peer-to-peer
+network that checks for double-spending.
 
 
 Setup
 -----
-Unpack the files into a directory and run bitcoin-efficient-qt.exe.
+Run the installer, or unpack the files into a directory, and start
+bitcoin-efficient-qt.exe.
 
-Bitcoin Core is the original Bitcoin client and it builds the backbone of the network.
-However, it downloads and stores the entire history of Bitcoin transactions;
-depending on the speed of your computer and network connection, the synchronization
-process can take anywhere from a few hours to a day or more.
+The first start downloads and verifies Bitcoin's history up to the fork
+block. That takes about a terabyte of disk space and a day or more, depending
+on the speed of your computer and network connection.
 
-See the bitcoin-efficient wiki at:
-  https://en.bitcoin-efficient.it/wiki/Main_Page
-for more help and information.
+One BTCE is 100,000 satoshis. A balance carried over from Bitcoin shows as
+1,000 times its number of bitcoins.
+
+The programs are not code-signed, so Windows may warn about them when they
+are started for the first time.
+
+For more information see README.md and the doc folder of the source code:
+  https://github.com/Bitcoin-Efficient/Bitcoin-Efficient

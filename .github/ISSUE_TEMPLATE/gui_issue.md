@@ -1,11 +1,14 @@
 ---
 name: An issue or feature request related to the GUI
-about: Any report, issue or feature request related to the GUI should be reported at https://github.com/bitcoin-efficient/bitcoin-efficient/gui/issues/
-title: Any report, issue or feature request related to the GUI should be reported at https://github.com/bitcoin-efficient/bitcoin-efficient/issues/
+about: Report a problem with the graphical interface, or suggest a change to it
+title: ''
 labels: GUI
 assignees: ''
 
 ---
 
-Any report, issue or feature request related to the GUI should be reported at
-https://github.com/bitcoin-efficient/bitcoin-efficient/gui/issues/
+<!-- Describe the problem or the change you would like to see. Screenshots help. -->
+
+<!-- What is your operating system and its version? If Linux, what is your desktop environment and graphical shell? -->
+
+<!-- What version of Bitcoin Efficient are you using, and how did you get it (self-compiled, Windows installer, etc)? -->

@@ -115,6 +115,26 @@ Mining
 - `-solomining` lets a node hand out work while it has no peers or an old tip,
   which is the state of every node before the first block.
 
+Inherited from Bitcoin Core
+===========================
+
+The code base is Bitcoin Core's development branch as of March 2021, which
+is later than Bitcoin Core 0.21. For users of Bitcoin Core 0.21, that branch
+brings these changes. Bitcoin Core's notes for them were not complete at that
+point, so the list may not be either.
+
+- The `-natpmp` option maps the listening port with NAT-PMP. If both UPnP and
+  NAT-PMP are enabled, a successful allocation from UPnP takes precedence.
+- `signmessage` and `verifymessage` return `RPC_INVALID_ADDRESS_OR_KEY` (-5)
+  for an invalid address, and `verifymessage` returns `RPC_TYPE_ERROR` (-3)
+  for a malformed signature. The two codes were previously the other way
+  round.
+- `getpeerinfo` returns `bip152_hb_to` and `bip152_hb_from`, which say whether
+  the node selected the peer, or the peer selected the node, for
+  high-bandwidth compact block relay (BIP 152).
+- Addresses for witness version 1 and higher use Bech32m (BIP 350) instead of
+  Bech32, both when RPCs accept addresses and when they return them.
+
 Known limitations
 =================
 

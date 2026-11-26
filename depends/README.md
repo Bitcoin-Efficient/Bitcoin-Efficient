@@ -38,7 +38,7 @@ Common `host-platform-triplets` for cross compilation are:
 - `i686-linux-android` for Android x86 32 bit
 - `x86_64-linux-android` for Android x86 64 bit
 
-The paths are automatically configured and no other options are needed unless targeting [Android](#Android).
+The paths are automatically configured and no other options are needed unless targeting [Android](#android).
 
 ### Install the required dependencies: Ubuntu & Debian
 
@@ -48,7 +48,7 @@ The paths are automatically configured and no other options are needed unless ta
 
 #### For Win64 cross compilation
 
-- see [build-windows.md](../doc/build-windows.md#cross-compilation-for-ubuntu-and-windows-subsystem-for-linux)
+- see [build-windows.md](../doc/build-windows.md#cross-compilation)
 
 #### For linux (including i386, ARM) cross compilation
 
@@ -72,7 +72,7 @@ For linux RISC-V 64-bit cross compilation (there are no packages for 32-bit):
 
     sudo apt-get install g++-riscv64-linux-gnu binutils-riscv64-linux-gnu
 
-RISC-V known issue: gcc-7.3.0 and gcc-7.3.1 result in a broken `test_bitcoin-efficient` executable (see https://github.com/bitcoin-efficient/bitcoin-efficient/pull/13543),
+RISC-V known issue: gcc-7.3.0 and gcc-7.3.1 result in a broken `test_bitcoin-efficient` executable (see https://github.com/bitcoin/bitcoin/pull/13543),
 this is apparently fixed in gcc-8.1.0.
 
 For linux S390X cross compilation:

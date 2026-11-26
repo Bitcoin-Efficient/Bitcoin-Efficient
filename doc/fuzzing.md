@@ -1,16 +1,16 @@
-# Fuzzing Bitcoin Efficient Core using libFuzzer
+# Fuzzing Bitcoin Efficient using libFuzzer
 
 ## Quickstart guide
 
-To quickly get started fuzzing Bitcoin Efficient Core using [libFuzzer](https://llvm.org/docs/LibFuzzer.html):
+To quickly get started fuzzing Bitcoin Efficient using [libFuzzer](https://llvm.org/docs/LibFuzzer.html):
 
 ```sh
-$ git clone https://github.com/bitcoin-efficient/bitcoin-efficient
+$ git clone https://github.com/Bitcoin-Efficient/Bitcoin-Efficient
 $ cd bitcoin-efficient/
 $ ./autogen.sh
 $ CC=clang CXX=clang++ ./configure --enable-fuzz --with-sanitizers=address,fuzzer,undefined
 # macOS users: If you have problem with this step then make sure to read "macOS hints for
-# libFuzzer" on https://github.com/bitcoin-efficient/bitcoin-efficient/blob/master/doc/fuzzing.md#macos-hints-for-libfuzzer
+# libFuzzer" on https://github.com/Bitcoin-Efficient/Bitcoin-Efficient/blob/master/doc/fuzzing.md#macos-hints-for-libfuzzer
 $ make
 $ FUZZ=process_message src/test/fuzz/fuzz
 # abort fuzzing using ctrl-c
@@ -18,7 +18,7 @@ $ FUZZ=process_message src/test/fuzz/fuzz
 
 ## Fuzzing harnesses, fuzzing output and fuzzing corpora
 
-[`process_message`](https://github.com/bitcoin-efficient/bitcoin-efficient/blob/master/src/test/fuzz/process_message.cpp) is a fuzzing harness for the [`ProcessMessage(...)` function (`net_processing`)](https://github.com/bitcoin-efficient/bitcoin-efficient/blob/master/src/net_processing.cpp). The available fuzzing harnesses are found in [`src/test/fuzz/`](https://github.com/bitcoin-efficient/bitcoin-efficient/tree/master/src/test/fuzz).
+[`process_message`](https://github.com/Bitcoin-Efficient/Bitcoin-Efficient/blob/master/src/test/fuzz/process_message.cpp) is a fuzzing harness for the [`ProcessMessage(...)` function (`net_processing`)](https://github.com/Bitcoin-Efficient/Bitcoin-Efficient/blob/master/src/net_processing.cpp). The available fuzzing harnesses are found in [`src/test/fuzz/`](https://github.com/Bitcoin-Efficient/Bitcoin-Efficient/tree/master/src/test/fuzz).
 
 The fuzzer will output `NEW` every time it has created a test input that covers new areas of the code under test. For more information on how to interpret the fuzzer output, see the [libFuzzer documentation](https://llvm.org/docs/LibFuzzer.html).
 
@@ -64,12 +64,12 @@ block^@M-^?M-^?M-^?M-^?M-^?nM-^?M-^?
 
 In this case the fuzzer managed to create a `block` message which when passed to `ProcessMessage(...)` increased coverage.
 
-The project's collection of seed corpora is found in the [`bitcoin-efficient-core/qa-assets`](https://github.com/bitcoin-efficient/bitcoin-efficient/qa-assets) repo.
+The project's collection of seed corpora is found in the [`bitcoin-core/qa-assets`](https://github.com/bitcoin-core/qa-assets) repo.
 
-To fuzz `process_message` using the [`bitcoin-efficient-core/qa-assets`](https://github.com/bitcoin-efficient/bitcoin-efficient/qa-assets) seed corpus:
+To fuzz `process_message` using the [`bitcoin-core/qa-assets`](https://github.com/bitcoin-core/qa-assets) seed corpus:
 
 ```sh
-$ git clone https://github.com/bitcoin-efficient-core/qa-assets
+$ git clone https://github.com/bitcoin-core/qa-assets
 $ FUZZ=process_message src/test/fuzz/fuzz qa-assets/fuzz_seed_corpus/process_message/
 INFO: Seed: 1346407872
 INFO: Loaded 1 modules   (424174 inline 8-bit counters): 424174 [0x55d8a9004ab8, 0x55d8a906c3a6),
@@ -81,9 +81,9 @@ INFO: seed corpus: files: 991 min: 1b max: 1858b total: 288291b rss: 150Mb
 …
 ```
 
-If you find coverage increasing inputs when fuzzing you are highly encouraged to submit them for inclusion in the [`bitcoin-efficient/qa-assets`](https://github.com/bitcoin-efficient/bitcoin-efficient/qa-assets) repo.
+If you find coverage increasing inputs when fuzzing you are highly encouraged to submit them for inclusion in the [`bitcoin-efficient/qa-assets`](https://github.com/bitcoin-core/qa-assets) repo.
 
-Every single pull request submitted against the Bitcoin Core repo is automatically tested against all inputs in the [`bitcoin-efficient/qa-assets`](https://github.com/bitcoin-efficient/bitcoin-efficient/qa-assets) repo. Contributing new coverage increasing inputs is an easy way to help make Bitcoin Core more robust.
+Every single pull request submitted against the Bitcoin Efficient repo is automatically tested against all inputs in the [`bitcoin-efficient/qa-assets`](https://github.com/bitcoin-core/qa-assets) repo. Contributing new coverage increasing inputs is an easy way to help make Bitcoin Efficient more robust.
 
 ## macOS hints for libFuzzer
 
@@ -93,7 +93,7 @@ example using `brew install llvm`.
 
 Should you run into problems with the address sanitizer, it is possible you
 may need to run `./configure` with `--disable-asm` to avoid errors
-with certain assembly code from Bitcoin Efficient Core's code. See [developer notes on sanitizers](https://github.com/bitcoin-efficient/bitcoin-efficient/blob/master/doc/developer-notes.md#sanitizers)
+with certain assembly code from Bitcoin Efficient's code. See [developer notes on sanitizers](https://github.com/Bitcoin-Efficient/Bitcoin-Efficient/blob/master/doc/developer-notes.md#sanitizers)
 for more information.
 
 You may also need to take care of giving the correct path for `clang` and
@@ -108,14 +108,14 @@ Full configure that was tested on macOS Catalina with `brew` installed `llvm`:
 
 Read the [libFuzzer documentation](https://llvm.org/docs/LibFuzzer.html) for more information. This [libFuzzer tutorial](https://github.com/google/fuzzing/blob/master/tutorial/libFuzzerTutorial.md) might also be of interest.
 
-# Fuzzing Bitcoin Core using afl++
+# Fuzzing Bitcoin Efficient using afl++
 
 ## Quickstart guide
 
-To quickly get started fuzzing Bitcoin Core using [afl++](https://github.com/AFLplusplus/AFLplusplus):
+To quickly get started fuzzing Bitcoin Efficient using [afl++](https://github.com/AFLplusplus/AFLplusplus):
 
 ```sh
-$ git clone https://github.com/bitcoin-efficient/bitcoin-efficient
+$ git clone https://github.com/Bitcoin-Efficient/Bitcoin-Efficient
 $ cd bitcoin-efficient/
 $ git clone https://github.com/AFLplusplus/AFLplusplus
 $ make -C AFLplusplus/ source-only
@@ -135,14 +135,14 @@ $ FUZZ=bech32 AFLplusplus/afl-fuzz -i inputs/ -o outputs/ -- src/test/fuzz/fuzz
 
 Read the [afl++ documentation](https://github.com/AFLplusplus/AFLplusplus) for more information.
 
-# Fuzzing Bitcoin Core using Honggfuzz
+# Fuzzing Bitcoin Efficient using Honggfuzz
 
 ## Quickstart guide
 
 To quickly get started fuzzing Bitcoin Efficient using [Honggfuzz](https://github.com/google/honggfuzz):
 
 ```sh
-$ git clone https://github.com/bitcoin-efficient/bitcoin-efficient
+$ git clone https://github.com/Bitcoin-Efficient/Bitcoin-Efficient
 $ cd bitcoin-efficient/
 $ ./autogen.sh
 $ git clone https://github.com/google/honggfuzz
@@ -157,7 +157,7 @@ $ FUZZ=process_message honggfuzz/honggfuzz -i inputs/ -- src/test/fuzz/fuzz
 
 Read the [Honggfuzz documentation](https://github.com/google/honggfuzz/blob/master/docs/USAGE.md) for more information.
 
-## Fuzzing the Bitcoin Efficient Core P2P layer using Honggfuzz NetDriver
+## Fuzzing the Bitcoin Efficient P2P layer using Honggfuzz NetDriver
 
 Honggfuzz NetDriver allows for very easy fuzzing of TCP servers such as Bitcoin
 Efficient Core without having to write any custom fuzzing harness. The `bitcoin-efficientd` server
@@ -171,7 +171,7 @@ To quickly get started fuzzing the P2P layer using Honggfuzz NetDriver:
 ```sh
 $ mkdir bitcoin-efficient-honggfuzz-p2p/
 $ cd bitcoin-efficient-honggfuzz-p2p/
-$ git clone https://github.com/bitcoin-efficient/bitcoin-efficient
+$ git clone https://github.com/Bitcoin-Efficient/Bitcoin-Efficient
 $ cd bitcoin-efficient/
 $ ./autogen.sh
 $ git clone https://github.com/google/honggfuzz

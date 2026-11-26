@@ -1,17 +1,15 @@
 ---
 name: Bug report
-about: Create a report to help us improve (use this for suspected bugs only, if not sure, open a regular issue below)
+about: Create a report to help us improve (use this for suspected bugs only; if you are not sure, open a regular issue)
 title: ''
 labels: Bug
 assignees: ''
 
 ---
 
-<!-- This issue tracker is only for technical issues related to Bitcoin Core.
+<!-- This issue tracker is only for technical issues related to Bitcoin Efficient.
 
-General bitcoin-efficient questions and/or support requests are best directed to the Bitcoin StackExchange at https://bitcoin-efficient.stackexchange.com.
-
-For reporting security issues, please read instructions at https://bitcoin-efficientcore.org/en/contact/.
+For reporting security issues, please read SECURITY.md in this repository.
 
 If the node is "stuck" during sync or giving "block checksum mismatch" errors, please ensure your hardware is stable by running memtest and observe CPU temperature with a load-test tool such as linpack before creating an issue! -->
 
@@ -31,7 +29,7 @@ If the node is "stuck" during sync or giving "block checksum mismatch" errors, p
 
 **System information**
 
-<!-- What version of Bitcoin Core are you using, where did you get it (website, self-compiled, etc)? -->
+<!-- What version of Bitcoin Efficient are you using, and how did you get it (self-compiled, Windows installer, etc)? -->
 
 <!-- What type of machine are you observing the error on (OS/CPU and disk type)? -->
 

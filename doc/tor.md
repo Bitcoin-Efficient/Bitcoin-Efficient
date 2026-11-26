@@ -16,7 +16,7 @@ You may set the `-debug=tor` config logging option to have additional
 information in the debug log about your Tor configuration.
 
 
-## 1. Run Bitcoin Core behind a Tor proxy
+## 1. Run Bitcoin Efficient behind a Tor proxy
 
 The first step is running Bitcoin Efficient behind a Tor proxy. This will already anonymize all
 outgoing connections, but more is possible.
@@ -153,11 +153,11 @@ You can also manually configure your node to be reachable from the Tor network.
 Add these lines to your `/etc/tor/torrc` (or equivalent config file):
 
     HiddenServiceDir /var/lib/tor/bitcoin-efficient-service/
-    HiddenServicePort 8333 127.0.0.1:8334
+    HiddenServicePort 8633 127.0.0.1:8634
 
 The directory can be different of course, but virtual port numbers should be equal to
-your bitcoin-efficientd's P2P listen port (8333 by default), and target addresses and ports
-should be equal to binding address and port for inbound Tor connections (127.0.0.1:8334 by default).
+your bitcoin-efficientd's P2P listen port (8633 by default), and target addresses and ports
+should be equal to binding address and port for inbound Tor connections (127.0.0.1:8634 by default).
 
     -externalip=X   You can tell bitcoin-efficient about its publicly reachable addresses using
                     this option, and this can be an onion address. Given the above
@@ -197,7 +197,7 @@ as well, use `discover` instead:
 
     ./bitcoin-efficientd ... -discover
 
-and open port 8333 on your firewall (or use port mapping, i.e., `-upnp` or `-natpmp`).
+and open port 8633 on your firewall (or use port mapping, i.e., `-upnp` or `-natpmp`).
 
 If you only want to use Tor to reach .onion addresses, but not use it as a proxy
 for normal IPv4/IPv6 communication, use:

@@ -25,20 +25,14 @@ as a new contributor. It also will teach you much more about the code and
 process than opening pull requests. Please refer to the [peer review](#peer-review)
 section below.
 
-Before you start contributing, familiarize yourself with the Bitcoin Core build
-system and tests. Refer to the documentation in the repository on how to build
-Bitcoin Core and how to run the unit tests, functional tests, and fuzz tests.
+Before you start contributing, familiarize yourself with the Bitcoin Efficient
+build system and tests. The [README](README.md) explains how to build Bitcoin
+Efficient and how to run the unit tests and functional tests.
 
-There are many open issues of varying difficulty waiting to be fixed.
-If you're looking for somewhere to start contributing, check out the
-[good first issue](https://github.com/bitcoin-efficient/bitcoin-efficient/issues?q=is%3Aopen+is%3Aissue+label%3A%22good+first+issue%22)
-list or changes that are
-[up for grabs](https://github.com/bitcoin-efficient/bitcoin-efficient/issues?utf8=%E2%9C%93&q=label%3A%22Up+for+grabs%22).
-Some of them might no longer be applicable. So if you are interested, but
-unsure, you might want to leave a comment on the issue first.
-
-You may also participate in the weekly
-[Bitcoin Efficient PR Review Club](https://bitcoin-efficient.reviews/) meeting.
+If you are looking for somewhere to start, look through the
+[open issues](https://github.com/Bitcoin-Efficient/Bitcoin-Efficient/issues).
+Some of them might no longer apply, so if you are interested but unsure,
+leave a comment on the issue first.
 
 ### Good First Issue Label
 
@@ -56,20 +50,13 @@ and is also an effective way to request assistance if and when you need it.
 Communication Channels
 ----------------------
 
-Most communication about Bitcoin Core development happens on IRC, in the
-`#bitcoin-efficient-core-dev` channel on Freenode. The easiest way to participate on IRC is
-with the web client, [webchat.freenode.net](https://webchat.freenode.net/). Chat
-history logs can be found
-on [http://www.erisian.com.au/bitcoin-efficient-core-dev/](http://www.erisian.com.au/bitcoin-efficient-core-dev/)
-and [http://gnusha.org/bitcoin-efficient-core-dev/](http://gnusha.org/bitcoin-efficient-core-dev/).
+Discussion about the code base and about changes to it happens in GitHub
+issues and pull requests in this repository. The project has no IRC channel
+and no mailing list.
 
-Discussion about codebase improvements happens in GitHub issues and pull
-requests.
-
-The developer
-[mailing list](https://lists.linuxfoundation.org/mailman/listinfo/bitcoin-efficient-dev)
-should be used to discuss complicated or controversial consensus or P2P protocol changes before working on
-a patch set.
+Complicated or controversial changes to the consensus rules or to the P2P
+protocol should be discussed in an issue before you start working on a patch
+set.
 
 
 Contributor Workflow
@@ -85,25 +72,8 @@ To contribute a patch, the workflow is as follows:
   1. Create topic branch
   1. Commit patches
 
-For GUI-related issues or pull requests, the https://github.com/bitcoin-efficient-core/gui repository should be used.
-For all other issues and pull requests, the https://github.com/bitcoin-efficient/bitcoin-efficient node repository should be used.
-
-The master branch for all monotree repositories is identical.
-
-As a rule of thumb, everything that only modifies `src/qt` is a GUI-only pull
-request. However:
-
-* For global refactoring or other transversal changes the node repository
-  should be used.
-* For GUI-related build system changes, the node repository should be used
-  because the change needs review by the build systems reviewers.
-* Changes in `src/interfaces` need to go to the node repository because they
-  might affect other components like the wallet.
-
-For large GUI changes that include build system and interface changes, it is
-recommended to first open a pull request against the GUI repository. When there
-is agreement to proceed with the changes, a pull request with the build system
-and interfaces changes can be submitted to the node repository.
+All issues and pull requests, including those about the GUI, belong in the
+https://github.com/Bitcoin-Efficient/Bitcoin-Efficient repository.
 
 The project coding conventions in the [developer notes](doc/developer-notes.md)
 must be followed.
@@ -164,19 +134,18 @@ Examples:
 
 The body of the pull request should contain sufficient description of *what* the
 patch does, and even more importantly, *why*, with justification and reasoning.
-You should include references to any discussions (for example, other issues or
-mailing list discussions).
+You should include references to any discussions (for example, other issues).
 
 The description for a new pull request should not contain any `@` mentions. The
 PR description will be included in the commit message when the PR is merged and
 any users mentioned in the description will be annoyingly notified each time a
-fork of Bitcoin Core copies the merge. Instead, make any username mentions in a
+fork of the repository copies the merge. Instead, make any username mentions in a
 subsequent comment to the PR.
 
 ### Translation changes
 
 Note that translations should not be submitted as pull requests. Please see
-[Translation Process](https://github.com/bitcoin-efficient/bitcoin-efficient/blob/master/doc/translation_process.md)
+[Translation Process](https://github.com/Bitcoin-Efficient/Bitcoin-Efficient/blob/master/doc/translation_process.md)
 for more information on helping with translations.
 
 ### Work in Progress Changes and Requests for Comments
@@ -282,12 +251,12 @@ workload on reviewing.
 "Decision Making" Process
 -------------------------
 
-The following applies to code changes to the Bitcoin Core project (and related
-projects such as libsecp256k1), and is not to be confused with overall Bitcoin
-Network Protocol consensus changes.
+The following applies to code changes to the Bitcoin Efficient project, and is
+not to be confused with changes to the consensus rules of the Bitcoin
+Efficient network.
 
-Whether a pull request is merged into Bitcoin Core rests with the project merge
-maintainers and ultimately the project lead.
+Whether a pull request is merged into Bitcoin Efficient rests with the project
+merge maintainers and ultimately the project lead.
 
 Maintainers will take into consideration if a patch is in line with the general
 principles of the project; meets the minimum standards for inclusion; and will
@@ -305,12 +274,13 @@ In general, all pull requests must:
     demonstrating the bug and also proving the fix. This helps prevent regression.
   - Change relevant comments and documentation when behaviour of code changes.
 
-Patches that change Bitcoin consensus rules are considerably more involved than
-normal because they affect the entire ecosystem and so must be preceded by
-extensive mailing list discussions and have a numbered BIP. While each case will
-be different, one should be prepared to expend more time and effort than for
-other kinds of patches because of increased peer review and consensus building
-requirements.
+Patches that change the consensus rules are considerably more involved than
+normal because they affect every node and every user. They must be preceded
+by extensive discussion in an issue and must update the
+[specification](doc/pocp-specification.md) together with the code. While each
+case will be different, be prepared to spend more time and effort than for
+other kinds of patches, because such changes need more peer review and
+broader agreement.
 
 
 ### Peer Review
@@ -320,7 +290,7 @@ request. Typically reviewers will review the code for obvious errors, as well as
 test out the patch set and opine on the technical merits of the patch. Project
 maintainers take into account the peer review when determining if there is
 consensus to merge a pull request (remember that discussions may have been
-spread out over GitHub, mailing list and IRC discussions).
+spread out over several issues and pull requests).
 
 #### Conceptual Review
 
@@ -358,10 +328,10 @@ higher in terms of discussion and peer review requirements, keeping in mind that
 mistakes could be very costly to the wider community. This includes refactoring
 of consensus-critical code.
 
-Where a patch set proposes to change the Bitcoin consensus, it must have been
-discussed extensively on the mailing list and IRC, be accompanied by a widely
-discussed BIP and have a generally widely perceived technical consensus of being
-a worthwhile change based on the judgement of the maintainers.
+Where a patch set proposes to change the consensus rules, it must have been
+discussed extensively in an issue, must come with the matching change to the
+specification, and must be widely seen as a worthwhile change, in the
+judgement of the maintainers.
 
 ### Finding Reviewers
 
@@ -381,15 +351,15 @@ about:
     that personally, though! Instead, take another critical look at what you are suggesting
     and see if it: changes too much, is too broad, doesn't adhere to the
     [developer notes](doc/developer-notes.md), is dangerous or insecure, is messily written, etc.
-    Identify and address any of the issues you find. Then ask e.g. on IRC if someone could give
-    their opinion on the concept itself.
+    Identify and address any of the issues you find. Then ask in the pull request or in an issue
+    if someone could give their opinion on the concept itself.
   - It may be because your code is too complex for all but a few people, and those people
     may not have realized your pull request even exists. A great way to find people who
     are qualified and care about the code you are touching is the
     [Git Blame feature](https://help.github.com/articles/tracing-changes-in-a-file/). Simply
     look up who last modified the code you are changing and see if you can find
     them and give them a nudge. Don't be incessant about the nudging, though.
-  - Finally, if all else fails, ask on IRC or elsewhere for someone to give your pull request
+  - Finally, if all else fails, ask in an issue for someone to give your pull request
     a look. If you think you've been waiting for an unreasonably long time (say,
     more than a month) for no particular reason (a few lines changed, etc.),
     this is totally fine. Try to return the favor when someone else is asking
@@ -416,16 +386,14 @@ Github-Pull: #<PR number>
 Rebased-From: <commit hash of the original commit>
 ```
 
-Have a look at [an example backport PR](
-https://github.com/bitcoin-efficient/bitcoin-efficient/pull/16189).
-
-Also see the [backport.py script](
-https://github.com/bitcoin-efficient-core/bitcoin-efficient-maintainer-tools#backport).
+Bitcoin Core's [backport.py script](
+https://github.com/bitcoin-core/bitcoin-maintainer-tools#backport) can help
+with this. Bitcoin Efficient has no release branches yet.
 
 Release Policy
 --------------
 
-The project leader is the release manager for each Bitcoin Core release.
+The project leader is the release manager for each Bitcoin Efficient release.
 
 Copyright
 ---------

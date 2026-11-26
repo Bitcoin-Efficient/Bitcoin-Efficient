@@ -192,9 +192,8 @@ people money.
   plan in the pull request description.
 - [CONTRIBUTING.md](CONTRIBUTING.md) and
   [doc/developer-notes.md](doc/developer-notes.md) contain the commit, review
-  and coding conventions inherited from Bitcoin Core, which also apply here.
-  Where they mention IRC channels, mailing lists or continuous integration,
-  they are describing Bitcoin Core's infrastructure.
+  and coding conventions. They are inherited from Bitcoin Core and also apply
+  here.
 
 Translations
 ------------
@@ -215,9 +214,10 @@ covers Bitcoin Core's text, not this project's.
 - Leave the names Bitcoin Efficient and BTCE, program names and option names
   untranslated.
 - [doc/translation_strings_policy.md](doc/translation_strings_policy.md)
-  explains how to write text in the code so that it can be translated.
-  `doc/translation_process.md` still describes Bitcoin Core's Transifex
-  workflow and does not apply here.
+  explains how to write text in the code so that it can be translated, and
+  [doc/translation_process.md](doc/translation_process.md) describes the
+  process.
+
 License
 -------
 Copyright © 2021 - Current The Bitcoin Efficient Developers \
