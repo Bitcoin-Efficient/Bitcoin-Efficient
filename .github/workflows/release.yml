@@ -327,6 +327,23 @@ jobs:
           fi
           echo "No packaged program loads a library from Homebrew."
 
+      - name: Diagnose (temporary)
+        run: |
+          app=dist/BitcoinEfficient-Qt.app
+          echo "== signature"; codesign --verify --deep --strict --verbose=2 "$app" 2>&1 | tail -n 15 || true
+          echo "== layout"; find "$app/Contents" -maxdepth 3 | sed "s|$app/Contents/||" | sort | head -n 120
+          echo "== qt.conf"; cat "$app/Contents/Resources/qt.conf" || true
+          echo "== what the bundled libraries load, apart from macOS's own"
+          find "$app" -type f | while IFS= read -r file; do
+            if file -b "$file" | grep -q Mach-O; then
+              otool -L "$file" | tail -n +2 | awk '{ print $1 }' | grep -vE '^(/System/|/usr/lib/)' | sed "s|^|${file#"$app"/Contents/}: |"
+            fi
+          done | sort | uniq | head -n 250
+          echo "== rpaths of the cocoa plugin and the program"
+          for file in "$app/Contents/PlugIns/platforms/libqcocoa.dylib" "$app/Contents/MacOS/BitcoinEfficient-Qt"; do otool -l "$file" | grep -A2 LC_RPATH | grep path || true; done
+          echo "== plugin loading"
+          QT_DEBUG_PLUGINS=1 "$app/Contents/MacOS/BitcoinEfficient-Qt" -version 2>&1 | grep -iE 'cocoa|cannot|error|not loaded|dlopen|reason|tried' | head -n 40 || true
+
       - name: Try the programs
         run: |
           name="bitcoin-efficient-$VERSION"
