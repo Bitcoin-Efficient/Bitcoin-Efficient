@@ -434,6 +434,8 @@ void SetupServerArgs(NodeContext& node)
     argsman.AddArg("-asmap=<file>", strprintf("Specify asn mapping used for bucketing of the peers (default: %s). Relative paths will be prefixed by the net-specific datadir location.", DEFAULT_ASMAP_FILENAME), ArgsManager::ALLOW_ANY, OptionsCategory::CONNECTION);
     argsman.AddArg("-bantime=<n>", strprintf("Default duration (in seconds) of manually configured bans (default: %u)", DEFAULT_MISBEHAVING_BANTIME), ArgsManager::ALLOW_ANY, OptionsCategory::CONNECTION);
     argsman.AddArg("-bind=<addr>[:<port>][=onion]", strprintf("Bind to given address and always listen on it (default: 0.0.0.0). Use [host]:port notation for IPv6. Append =onion to tag any incoming connections to that address and port as incoming Tor connections (default: 127.0.0.1:%u=onion, testnet: 127.0.0.1:%u=onion, signet: 127.0.0.1:%u=onion, regtest: 127.0.0.1:%u=onion)", defaultBaseParams->OnionServiceTargetPort(), testnetBaseParams->OnionServiceTargetPort(), signetBaseParams->OnionServiceTargetPort(), regtestBaseParams->OnionServiceTargetPort()), ArgsManager::ALLOW_ANY | ArgsManager::NETWORK_ONLY, OptionsCategory::CONNECTION);
+    argsman.AddArg("-bitcoinhistory", strprintf("While the block chain is below the fork block, download blocks from nodes of the Bitcoin network, which hold the chain up to that block. They are found through Bitcoin's DNS seeds, asked for nothing else, and disconnected when the fork block is reached (default: %u unless -connect used)", DEFAULT_BITCOIN_HISTORY), ArgsManager::ALLOW_BOOL, OptionsCategory::CONNECTION);
+    argsman.AddArg("-bitcoinhistorypeer=<ip>", "Use this node of the Bitcoin network for -bitcoinhistory, instead of nodes found through Bitcoin's DNS seeds. This option can be specified multiple times.", ArgsManager::ALLOW_ANY | ArgsManager::NETWORK_ONLY, OptionsCategory::CONNECTION);
     argsman.AddArg("-connect=<ip>", "Connect only to the specified node; -noconnect disables automatic connections (the rules for this peer are the same as for -addnode). This option can be specified multiple times to connect to multiple nodes.", ArgsManager::ALLOW_ANY | ArgsManager::NETWORK_ONLY, OptionsCategory::CONNECTION);
     argsman.AddArg("-discover", "Discover own IP addresses (default: 1 when listening and no -externalip or -proxy)", ArgsManager::ALLOW_ANY, OptionsCategory::CONNECTION);
     argsman.AddArg("-dns", strprintf("Allow DNS lookups for -addnode, -seednode and -connect (default: %u)", DEFAULT_NAME_LOOKUP), ArgsManager::ALLOW_ANY, OptionsCategory::CONNECTION);
@@ -812,7 +814,7 @@ void InitParameterInteraction(ArgsManager& args)
 {
     if (args.GetBoolArg("-prelaunch", false)) {
         // Offline: no network activity of any kind.
-        for (const char* option : {"-networkactive", "-listen", "-dnsseed", "-fixedseeds", "-discover", "-listenonion", "-upnp", "-natpmp"}) {
+        for (const char* option : {"-networkactive", "-listen", "-dnsseed", "-fixedseeds", "-discover", "-listenonion", "-upnp", "-natpmp", "-bitcoinhistory"}) {
             args.ForceSetArg(option, "0");
         }
         LogPrintf("%s: parameter interaction: -prelaunch=1 -> networking disabled\n", __func__);
@@ -835,6 +837,9 @@ void InitParameterInteraction(ArgsManager& args)
             LogPrintf("%s: parameter interaction: -connect set -> setting -dnsseed=0\n", __func__);
         if (args.SoftSetBoolArg("-listen", false))
             LogPrintf("%s: parameter interaction: -connect set -> setting -listen=0\n", __func__);
+        // nor download history from nodes of the Bitcoin network, unless some are named
+        if (!args.IsArgSet("-bitcoinhistorypeer") && args.SoftSetBoolArg("-bitcoinhistory", false))
+            LogPrintf("%s: parameter interaction: -connect set -> setting -bitcoinhistory=0\n", __func__);
     }
 
     if (args.IsArgSet("-proxy")) {
@@ -2031,6 +2036,22 @@ bool AppInitMain(const util::Ref& context, NodeContext& node, interfaces::BlockA
     }
 
     connOptions.m_i2p_accept_incoming = args.GetBoolArg("-i2pacceptincoming", true);
+
+    // The block chain up to the fork block is Bitcoin's, and can be had from
+    // the nodes of the Bitcoin network while ours is below that block.
+    const int fork_height{chainparams.GetConsensus().BTCEForkHeight};
+    const std::vector<std::string> history_peers{args.GetArgs("-bitcoinhistorypeer")};
+    if (args.GetBoolArg("-bitcoinhistory", DEFAULT_BITCOIN_HISTORY) && fork_height != std::numeric_limits<int>::max() &&
+        (!history_peers.empty() || !chainparams.BitcoinHistorySeeds().empty())) {
+        connOptions.m_bitcoin_history = true;
+        connOptions.m_bitcoin_history_peers = history_peers;
+        connOptions.m_bitcoin_history_needed = [&chainman, fork_height] {
+            if (fImporting || fReindex) return false;
+            LOCK(cs_main);
+            const CBlockIndex* tip{chainman.ActiveChain().Tip()};
+            return tip == nullptr || tip->nHeight < fork_height;
+        };
+    }
 
     if (!node.connman->Start(*node.scheduler, connOptions)) {
         return false;

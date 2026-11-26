@@ -17,11 +17,40 @@ except offline with `-prelaunch`.
 
 ## 1. Get Bitcoin's history
 
-A node needs every Bitcoin block up to the fork block. A node that joins an
-existing network downloads them from its peers. The first node of a network
-has no peers to ask, and takes them from a Bitcoin Core node that has
-synchronised past the fork block. Stop that node, copy or move its `blocks`
-directory into the Bitcoin Efficient data directory, and start with:
+A node needs every Bitcoin block up to the fork block: about 900 GB to
+download and check, and about a terabyte of disk. It gets them by itself.
+
+While its chain is below the fork block, the node connects to nodes of the
+Bitcoin network, which hold exactly these blocks, in addition to its peers on
+the Bitcoin Efficient network. It asks them for the headers and blocks up to
+the fork block and for nothing else, tells them nothing about Bitcoin
+Efficient's own chain, and disconnects from them when it has reached the fork
+block (specification, 9.4). In `getpeerinfo` and in the window's list of peers
+these connections have the type `bitcoin-history`. Nothing has to be set up
+for this; it needs outbound connections to TCP port 8333.
+
+While it is connected to Bitcoin nodes, the node asks them, and not its
+Bitcoin Efficient peers, for all but the last 100 blocks below the fork
+block. A node that keeps the whole history therefore does not have to send
+it to every new node.
+
+| Option | Effect |
+| --- | --- |
+| `-bitcoinhistory=0` | Do not connect to Bitcoin nodes. The history then comes from Bitcoin Efficient peers that have it. |
+| `-bitcoinhistorypeer=<address>` | Use this Bitcoin node, for instance your own, instead of nodes found through Bitcoin's DNS seeds. May be repeated. |
+| `-connect=...` | As always, connect only to the nodes named; Bitcoin nodes are then used only if `-bitcoinhistorypeer` names some. |
+| `-addnode=<address>` | A Bitcoin Efficient peer named this way is asked for any block, also while Bitcoin nodes are connected. |
+
+On a server with 4 processor cores the first 288,000 blocks, which are small
+and make up 18 GB, took 30 minutes this way. The whole history, imported from
+files on a server with 16 cores, took 21 hours; expect a day or more.
+
+### From a Bitcoin Core node's block files
+
+The history can also be taken from the files of a Bitcoin Core node that has
+synchronised past the fork block, without any network. Stop that node, copy
+or move its `blocks` directory into the Bitcoin Efficient data directory, and
+start with:
 
 ```text
 src/bitcoin-efficientd -connect=0 -reindex
@@ -37,13 +66,9 @@ they cannot be imported this way. `contrib/linearize` writes a file in chain
 order from a running Bitcoin Core node. Blocks imported with `-loadblock` are
 stored a second time.
 
-Before you start:
-
-- Recent Bitcoin Core versions obfuscate their block files unless started with
-  `-blocksxor=0` before their first synchronisation. Bitcoin Efficient cannot
-  read obfuscated files.
-- The import reads and checks the whole history. Expect several days and about
-  a terabyte of disk.
+Recent Bitcoin Core versions obfuscate their block files unless started with
+`-blocksxor=0` before their first synchronisation. Bitcoin Efficient cannot
+read obfuscated files.
 
 ## 2. Run the node
 

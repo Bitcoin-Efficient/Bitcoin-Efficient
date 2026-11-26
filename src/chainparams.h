@@ -86,6 +86,15 @@ public:
     const CMessageHeader::MessageStartChars& MessageStart() const { return pchMessageStart; }
     /** Magic bytes that precede blocks and undo data in files on disk. */
     const CMessageHeader::MessageStartChars& DiskMagic() const { return m_has_disk_magic ? pchDiskMagic : pchMessageStart; }
+    /**
+     * The Bitcoin network, whose nodes hold the block chain up to the fork
+     * block: its message start, default port and DNS seeds. Used only for
+     * outbound connections that download that history (ConnectionType::
+     * BITCOIN_HISTORY).
+     */
+    const CMessageHeader::MessageStartChars& BitcoinHistoryMessageStart() const { return pchBitcoinHistoryMessageStart; }
+    uint16_t BitcoinHistoryPort() const { return nBitcoinHistoryPort; }
+    const std::vector<std::string>& BitcoinHistorySeeds() const { return vBitcoinHistorySeeds; }
     uint16_t GetDefaultPort() const { return nDefaultPort; }
 
     const CBlock& GenesisBlock() const { return genesis; }
@@ -125,6 +134,9 @@ protected:
     CMessageHeader::MessageStartChars pchMessageStart;
     CMessageHeader::MessageStartChars pchDiskMagic;
     bool m_has_disk_magic{false};
+    CMessageHeader::MessageStartChars pchBitcoinHistoryMessageStart{0xf9, 0xbe, 0xb4, 0xd9};
+    uint16_t nBitcoinHistoryPort{8333};
+    std::vector<std::string> vBitcoinHistorySeeds;
     uint16_t nDefaultPort;
     uint64_t nPruneAfterHeight;
     uint64_t m_assumed_blockchain_size;

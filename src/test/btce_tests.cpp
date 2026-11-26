@@ -3,13 +3,17 @@
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 #include <amount.h>
+#include <chainparams.h>
 #include <chainparamsbase.h>
 #include <clientversion.h>
 #include <consensus/params.h>
 #include <interfaces/node.h>
 #include <key.h>
+#include <net.h>
+#include <netmessagemaker.h>
 #include <policy/policy.h>
 #include <primitives/transaction.h>
+#include <protocol.h>
 #include <script/interpreter.h>
 #include <script/sign.h>
 #include <script/signingprovider.h>
@@ -168,6 +172,75 @@ BOOST_AUTO_TEST_CASE(creator_share)
     for (CAmount reward = 1; reward < MAX_MONEY; reward = reward * 7 + 3) {
         BOOST_CHECK_EQUAL(GetBTCECreatorShare(reward, 101, params), reward * 5 / 100);
     }
+}
+
+BOOST_AUTO_TEST_CASE(bitcoin_history_connections)
+{
+    // Where the nodes of the Bitcoin network are found and how they are spoken to.
+    const CChainParams& params = Params();
+    const unsigned char bitcoin_start[4] = {0xf9, 0xbe, 0xb4, 0xd9};
+    BOOST_CHECK(memcmp(params.BitcoinHistoryMessageStart(), bitcoin_start, 4) == 0);
+    BOOST_CHECK(memcmp(params.MessageStart(), bitcoin_start, 4) != 0);
+    BOOST_CHECK_EQUAL(params.BitcoinHistoryPort(), 8333);
+    BOOST_CHECK_EQUAL(params.BitcoinHistorySeeds().size(), 10U);
+    BOOST_CHECK(CreateChainParams(gArgs, CBaseChainParams::REGTEST)->BitcoinHistorySeeds().empty());
+    BOOST_CHECK_EQUAL(ConnectionTypeAsString(ConnectionType::BITCOIN_HISTORY), "bitcoin-history");
+
+    // Of all message types, only these are sent to such a node.
+    std::set<std::string> requests;
+    for (const std::string& type : getAllNetMessageTypes()) {
+        if (IsBitcoinHistoryRequest(type)) requests.insert(type);
+    }
+    BOOST_CHECK(requests == std::set<std::string>({NetMsgType::VERSION, NetMsgType::VERACK, NetMsgType::PING, NetMsgType::PONG, NetMsgType::GETHEADERS, NetMsgType::GETDATA}));
+
+    const CAddress addr{CService{}, NODE_NONE};
+    CNode history{0, ServiceFlags(NODE_NETWORK | NODE_WITNESS), INVALID_SOCKET, addr, 0, 0, CAddress(), "", ConnectionType::BITCOIN_HISTORY, false};
+    CNode ordinary{1, ServiceFlags(NODE_NETWORK | NODE_WITNESS), INVALID_SOCKET, addr, 0, 0, CAddress(), "", ConnectionType::OUTBOUND_FULL_RELAY, false};
+
+    // No transactions and no addresses are relayed with it, it is not one
+    // of our own network's outbound peers, and it must serve blocks.
+    BOOST_CHECK(history.IsBitcoinHistoryConn());
+    BOOST_CHECK(history.m_tx_relay == nullptr);
+    BOOST_CHECK(!history.RelayAddrsWithConn());
+    BOOST_CHECK(!history.IsOutboundOrBlockRelayConn());
+    BOOST_CHECK(!history.IsBlockOnlyConn());
+    BOOST_CHECK(!history.IsFullOutboundConn());
+    BOOST_CHECK(history.ExpectServicesFromConn());
+    BOOST_CHECK(!ordinary.IsBitcoinHistoryConn());
+    BOOST_CHECK(ordinary.m_tx_relay != nullptr);
+
+    // Whatever is pushed, only requests reach it, framed with Bitcoin's
+    // message start; our own peers get ours.
+    CConnman connman{0x1337, 0x1337};
+    const CNetMsgMaker maker{PROTOCOL_VERSION};
+    const auto first_header = [](CNode& node) {
+        LOCK(node.cs_vSend);
+        return node.vSendMsg.empty() ? std::vector<unsigned char>{} : node.vSendMsg.front();
+    };
+    connman.PushMessage(&history, maker.Make(NetMsgType::SENDHEADERS));
+    connman.PushMessage(&history, maker.Make(NetMsgType::INV, std::vector<CInv>{CInv{MSG_BLOCK, uint256S("01")}}));
+    connman.PushMessage(&history, maker.Make(NetMsgType::HEADERS, std::vector<CBlock>{}));
+    connman.PushMessage(&history, maker.Make(NetMsgType::GETADDR));
+    BOOST_CHECK(first_header(history).empty());
+    connman.PushMessage(&history, maker.Make(NetMsgType::GETHEADERS, CBlockLocator(), uint256()));
+    const std::vector<unsigned char> to_bitcoin{first_header(history)};
+    BOOST_REQUIRE_EQUAL(to_bitcoin.size(), size_t{CMessageHeader::HEADER_SIZE});
+    BOOST_CHECK(memcmp(to_bitcoin.data(), bitcoin_start, 4) == 0);
+    connman.PushMessage(&ordinary, maker.Make(NetMsgType::SENDHEADERS));
+    const std::vector<unsigned char> to_ours{first_header(ordinary)};
+    BOOST_REQUIRE_EQUAL(to_ours.size(), size_t{CMessageHeader::HEADER_SIZE});
+    BOOST_CHECK(memcmp(to_ours.data(), params.MessageStart(), 4) == 0);
+
+    // A connection of one kind does not take messages framed for the other.
+    const auto accepts = [](const CMessageHeader::MessageStartChars& start, const std::vector<unsigned char>& header) {
+        V1TransportDeserializer deserializer{start, NodeId{0}, SER_NETWORK, INIT_PROTO_VERSION};
+        Span<const uint8_t> bytes{header};
+        return deserializer.Read(bytes) >= 0;
+    };
+    BOOST_CHECK(accepts(params.BitcoinHistoryMessageStart(), to_bitcoin));
+    BOOST_CHECK(!accepts(params.BitcoinHistoryMessageStart(), to_ours));
+    BOOST_CHECK(accepts(params.MessageStart(), to_ours));
+    BOOST_CHECK(!accepts(params.MessageStart(), to_bitcoin));
 }
 
 BOOST_AUTO_TEST_SUITE_END()

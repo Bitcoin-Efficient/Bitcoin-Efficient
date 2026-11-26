@@ -36,7 +36,8 @@ const std::vector<std::string> CONNECTION_TYPE_DOC{
         "inbound (initiated by the peer)",
         "manual (added via addnode RPC or -addnode/-connect configuration options)",
         "addr-fetch (short-lived automatic connection for soliciting addresses)",
-        "feeler (short-lived automatic connection for testing addresses)"
+        "feeler (short-lived automatic connection for testing addresses)",
+        "bitcoin-history (node of the Bitcoin network, used only to download blocks up to the fork block)"
 };
 
 static RPCHelpMan getconnectioncount()

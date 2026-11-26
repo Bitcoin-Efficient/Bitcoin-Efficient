@@ -60,6 +60,7 @@ constexpr ConnectionType ALL_CONNECTION_TYPES[]{
     ConnectionType::FEELER,
     ConnectionType::BLOCK_RELAY,
     ConnectionType::ADDR_FETCH,
+    ConnectionType::BITCOIN_HISTORY,
 };
 
 #endif // BITCOINEFFICIENT_TEST_UTIL_NET_H

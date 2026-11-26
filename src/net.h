@@ -68,6 +68,10 @@ static const int MAX_ADDNODE_CONNECTIONS = 8;
 static const int MAX_BLOCK_RELAY_ONLY_CONNECTIONS = 2;
 /** Maximum number of feeler connections */
 static const int MAX_FEELER_CONNECTIONS = 1;
+/** Maximum number of connections to nodes of the Bitcoin network for downloading history */
+static const int MAX_BITCOIN_HISTORY_CONNECTIONS = 8;
+/** Whether history up to the fork block is downloaded from the Bitcoin network by default */
+static const bool DEFAULT_BITCOIN_HISTORY = true;
 /** -listen default */
 static const bool DEFAULT_LISTEN = true;
 /** The maximum number of peer connections to maintain. */
@@ -180,10 +184,25 @@ enum class ConnectionType {
      * AddrMan is empty.
      */
     ADDR_FETCH,
+
+    /**
+     * Connections to nodes of the Bitcoin network, made only to download
+     * Bitcoin's block chain up to the fork block, which is also the start of
+     * our own. They speak with Bitcoin's message start instead of ours. We
+     * announce no services, relay nothing and announce nothing to such a
+     * peer, send it only version, verack, ping, pong, getheaders and getdata,
+     * and take only headers and blocks up to the fork height from it. They are
+     * opened while our chain is below the fork block, from Bitcoin's DNS seeds
+     * or -bitcoinhistorypeer, and closed once it has reached the fork block.
+     * Their addresses never enter our AddrMan.
+     */
+    BITCOIN_HISTORY,
 };
 
 /** Convert ConnectionType enum to a string value */
 std::string ConnectionTypeAsString(ConnectionType conn_type);
+/** Whether we send messages of this type to a node of the Bitcoin network (ConnectionType::BITCOIN_HISTORY). */
+bool IsBitcoinHistoryRequest(const std::string& msg_type);
 void Discover();
 uint16_t GetListenPort();
 
@@ -318,7 +337,7 @@ public:
 class V1TransportDeserializer final : public TransportDeserializer
 {
 private:
-    const CChainParams& m_chain_params;
+    CMessageHeader::MessageStartChars m_message_start;
     const NodeId m_node_id; // Only for logging
     mutable CHash256 hasher;
     mutable uint256 data_hash;
@@ -345,12 +364,12 @@ private:
     }
 
 public:
-    V1TransportDeserializer(const CChainParams& chain_params, const NodeId node_id, int nTypeIn, int nVersionIn)
-        : m_chain_params(chain_params),
-          m_node_id(node_id),
+    V1TransportDeserializer(const CMessageHeader::MessageStartChars& message_start, const NodeId node_id, int nTypeIn, int nVersionIn)
+        : m_node_id(node_id),
           hdrbuf(nTypeIn, nVersionIn),
           vRecv(nTypeIn, nVersionIn)
     {
+        memcpy(m_message_start, message_start, CMessageHeader::MESSAGE_START_SIZE);
         Reset();
     }
 
@@ -388,7 +407,14 @@ public:
 };
 
 class V1TransportSerializer  : public TransportSerializer {
+private:
+    CMessageHeader::MessageStartChars m_message_start;
+
 public:
+    explicit V1TransportSerializer(const CMessageHeader::MessageStartChars& message_start)
+    {
+        memcpy(m_message_start, message_start, CMessageHeader::MESSAGE_START_SIZE);
+    }
     void prepareForTransport(CSerializedNetMsg& msg, std::vector<unsigned char>& header) override;
 };
 
@@ -473,6 +499,7 @@ public:
             case ConnectionType::MANUAL:
             case ConnectionType::ADDR_FETCH:
             case ConnectionType::FEELER:
+            case ConnectionType::BITCOIN_HISTORY:
                 return false;
         } // no default case, so the compiler can warn about missing cases
 
@@ -499,6 +526,11 @@ public:
         return m_conn_type == ConnectionType::ADDR_FETCH;
     }
 
+    /** Whether the peer is a node of the Bitcoin network that we download history from. */
+    bool IsBitcoinHistoryConn() const {
+        return m_conn_type == ConnectionType::BITCOIN_HISTORY;
+    }
+
     bool IsInboundConn() const {
         return m_conn_type == ConnectionType::INBOUND;
     }
@@ -508,8 +540,8 @@ public:
     {
         // Don't relay addr messages to peers that we connect to as block-relay-only
         // peers (to prevent adversaries from inferring these links from addr
-        // traffic).
-        return m_conn_type != ConnectionType::BLOCK_RELAY;
+        // traffic), or to nodes of the Bitcoin network.
+        return m_conn_type != ConnectionType::BLOCK_RELAY && m_conn_type != ConnectionType::BITCOIN_HISTORY;
     }
 
     bool ExpectServicesFromConn() const {
@@ -521,6 +553,7 @@ public:
             case ConnectionType::OUTBOUND_FULL_RELAY:
             case ConnectionType::BLOCK_RELAY:
             case ConnectionType::ADDR_FETCH:
+            case ConnectionType::BITCOIN_HISTORY:
                 return true;
         } // no default case, so the compiler can warn about missing cases
 
@@ -827,6 +860,12 @@ public:
         std::vector<std::string> m_added_nodes;
         std::vector<bool> m_asmap;
         bool m_i2p_accept_incoming;
+        //! Whether to open connections of ConnectionType::BITCOIN_HISTORY.
+        bool m_bitcoin_history = false;
+        //! Bitcoin nodes to use for them instead of those found through Bitcoin's DNS seeds.
+        std::vector<std::string> m_bitcoin_history_peers;
+        //! Tells whether our chain is still below the fork block. Called without locks held.
+        std::function<bool()> m_bitcoin_history_needed;
     };
 
     void Init(const Options& connOptions) {
@@ -854,6 +893,9 @@ public:
             vAddedNodes = connOptions.m_added_nodes;
         }
         m_onion_binds = connOptions.onion_binds;
+        m_bitcoin_history = connOptions.m_bitcoin_history && connOptions.m_bitcoin_history_needed;
+        m_bitcoin_history_peers = connOptions.m_bitcoin_history_peers;
+        m_bitcoin_history_needed = connOptions.m_bitcoin_history_needed;
     }
 
     CConnman(uint64_t seed0, uint64_t seed1, bool network_active = true);
@@ -1141,6 +1183,12 @@ private:
     std::atomic<NodeId> nLastNodeId{0};
     unsigned int nPrevNodeCount{0};
 
+    //! Connections of ConnectionType::BITCOIN_HISTORY; see Options.
+    bool m_bitcoin_history{false};
+    std::vector<std::string> m_bitcoin_history_peers;
+    std::function<bool()> m_bitcoin_history_needed;
+    void ThreadOpenBitcoinHistoryConnections();
+
     /**
      * Cache responses to addr requests to minimize privacy leak.
      * Attack example: scraping addrs in real-time may allow an attacker
@@ -1236,6 +1284,7 @@ private:
     std::thread threadSocketHandler;
     std::thread threadOpenAddedConnections;
     std::thread threadOpenConnections;
+    std::thread threadOpenBitcoinHistoryConnections;
     std::thread threadMessageHandler;
     std::thread threadI2PAcceptIncoming;
 

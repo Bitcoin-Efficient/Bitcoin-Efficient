@@ -93,6 +93,12 @@ static const unsigned int MAX_GETDATA_SZ = 1000;
 static const int MAX_BLOCKS_IN_TRANSIT_PER_PEER = 16;
 /** Time during which a peer must stall block download progress before being disconnected. */
 static constexpr auto BLOCK_STALLING_TIMEOUT = 2s;
+/** While nodes of the Bitcoin network are connected, blocks more than this
+ *  many below the fork block are asked of them only, so that the nodes of
+ *  our own network need not serve the shared history to every new node. The
+ *  blocks nearer the fork block are asked of all peers: should Bitcoin have
+ *  replaced its blocks there, only our own network has them. */
+static const int BITCOIN_HISTORY_OWN_NETWORK_BLOCKS = 100;
 /** Number of headers sent in one getheaders result. We rely on the assumption that if a peer sends
  *  less than this number, we reached its tip. Changing this value is a protocol upgrade. */
 static const unsigned int MAX_HEADERS_RESULTS = 2000;
@@ -353,6 +359,9 @@ private:
 
     /** Number of nodes with fSyncStarted. */
     int nSyncStarted GUARDED_BY(cs_main) = 0;
+
+    /** Number of connected nodes of the Bitcoin network (ConnectionType::BITCOIN_HISTORY). */
+    int m_bitcoin_history_peers GUARDED_BY(cs_main) = 0;
 
     /**
      * Sources of received blocks, saved to be able punish them when processing
@@ -870,8 +879,8 @@ void PeerManagerImpl::PushNodeVersion(CNode& pnode, int64_t nTime)
 {
     // Note that pnode->GetLocalServices() is a reflection of the local
     // services we were offering when the CNode object was created for this
-    // peer.
-    ServiceFlags nLocalNodeServices = pnode.GetLocalServices();
+    // peer. A node of the Bitcoin network is offered nothing.
+    ServiceFlags nLocalNodeServices = pnode.IsBitcoinHistoryConn() ? NODE_NONE : pnode.GetLocalServices();
     uint64_t nonce = pnode.GetLocalNonce();
     const int nNodeStartingHeight{m_best_height};
     NodeId nodeid = pnode.GetId();
@@ -990,8 +999,12 @@ void PeerManagerImpl::FinalizeNode(const CNode& node, bool& fUpdateConnectionTim
     if (state->fSyncStarted)
         nSyncStarted--;
 
+    if (node.IsBitcoinHistoryConn() && node.fSuccessfullyConnected) {
+        --m_bitcoin_history_peers;
+    }
+
     if (node.fSuccessfullyConnected && misbehavior == 0 &&
-        !node.IsBlockOnlyConn() && !node.IsInboundConn()) {
+        !node.IsBlockOnlyConn() && !node.IsBitcoinHistoryConn() && !node.IsInboundConn()) {
         // Only change visible addrman state for outbound, full-relay peers
         fUpdateConnectionTime = true;
     }
@@ -1015,6 +1028,7 @@ void PeerManagerImpl::FinalizeNode(const CNode& node, bool& fUpdateConnectionTim
         // Do a consistency check after the last peer is removed.
         assert(mapBlocksInFlight.empty());
         assert(nPreferredDownload == 0);
+        assert(m_bitcoin_history_peers == 0);
         assert(nPeersWithValidatedDownloads == 0);
         assert(m_outbound_peers_with_protect_from_disconnect == 0);
         assert(m_wtxid_relay_peers == 0);
@@ -2306,6 +2320,19 @@ void PeerManagerImpl::ProcessMessage(CNode& pfrom, const std::string& msg_type, 
     PeerRef peer = GetPeerRef(pfrom.GetId());
     if (peer == nullptr) return;
 
+    // A node of the Bitcoin network is only listened to for the handshake,
+    // pings, and the headers and blocks we asked it for. Everything else it
+    // sends, such as announcements of Bitcoin's new blocks, addresses and
+    // requests, concerns a network we are not part of.
+    if (pfrom.IsBitcoinHistoryConn() &&
+        msg_type != NetMsgType::VERSION && msg_type != NetMsgType::VERACK &&
+        msg_type != NetMsgType::PING && msg_type != NetMsgType::PONG &&
+        msg_type != NetMsgType::HEADERS && msg_type != NetMsgType::BLOCK &&
+        msg_type != NetMsgType::NOTFOUND) {
+        LogPrint(BCLog::NET, "ignoring %s from Bitcoin history peer=%d\n", SanitizeString(msg_type), pfrom.GetId());
+        return;
+    }
+
     if (msg_type == NetMsgType::VERSION) {
         if (pfrom.nVersion != 0) {
             LogPrint(BCLog::NET, "redundant version message from peer=%d\n", pfrom.GetId());
@@ -2328,7 +2355,7 @@ void PeerManagerImpl::ProcessMessage(CNode& pfrom, const std::string& msg_type, 
             nTime = 0;
         }
         nServices = ServiceFlags(nServiceInt);
-        if (!pfrom.IsInboundConn())
+        if (!pfrom.IsInboundConn() && !pfrom.IsBitcoinHistoryConn())
         {
             m_connman.SetServices(pfrom.addr, nServices);
         }
@@ -2358,6 +2385,15 @@ void PeerManagerImpl::ProcessMessage(CNode& pfrom, const std::string& msg_type, 
         }
         if (!vRecv.empty())
             vRecv >> fRelay;
+
+        // A Bitcoin node is of use only if it serves the whole block chain,
+        // with witnesses, and has itself reached the fork height.
+        if (pfrom.IsBitcoinHistoryConn() &&
+            (!(nServices & NODE_NETWORK) || !(nServices & NODE_WITNESS) || starting_height < m_chainparams.GetConsensus().BTCEForkHeight)) {
+            LogPrint(BCLog::NET, "Bitcoin history peer=%d cannot serve the chain up to the fork block (services %08x, height %d); disconnecting\n", pfrom.GetId(), nServices, starting_height);
+            pfrom.fDisconnect = true;
+            return;
+        }
         // Disconnect if we connected to ourself
         if (pfrom.IsInboundConn() && !m_connman.CheckIncomingNonce(nNonce))
         {
@@ -2428,7 +2464,7 @@ void PeerManagerImpl::ProcessMessage(CNode& pfrom, const std::string& msg_type, 
         UpdatePreferredDownload(pfrom, State(pfrom.GetId()));
         }
 
-        if (!pfrom.IsInboundConn() && !pfrom.IsBlockOnlyConn()) {
+        if (!pfrom.IsInboundConn() && !pfrom.IsBlockOnlyConn() && !pfrom.IsBitcoinHistoryConn()) {
             // For outbound peers, we try to relay our address (so that other
             // nodes can try to find us more quickly, as we have no guarantee
             // that an outbound peer is even aware of how to reach us) and do a
@@ -2459,7 +2495,7 @@ void PeerManagerImpl::ProcessMessage(CNode& pfrom, const std::string& msg_type, 
             pfrom.fGetAddr = true;
         }
 
-        if (!pfrom.IsInboundConn()) {
+        if (!pfrom.IsInboundConn() && !pfrom.IsBitcoinHistoryConn()) {
             // For non-inbound connections, we update the addrman to record
             // connection success so that addrman will have an up-to-date
             // notion of which peers are online and available.
@@ -2524,6 +2560,13 @@ void PeerManagerImpl::ProcessMessage(CNode& pfrom, const std::string& msg_type, 
                       pfrom.nVersion.load(), peer->m_starting_height,
                       pfrom.GetId(), (fLogIPs ? strprintf(", peeraddr=%s", pfrom.addr.ToString()) : ""),
                       pfrom.ConnectionTypeAsString());
+        }
+
+        if (pfrom.IsBitcoinHistoryConn()) {
+            // Nothing is negotiated with a node of the Bitcoin network.
+            pfrom.fSuccessfullyConnected = true;
+            WITH_LOCK(cs_main, ++m_bitcoin_history_peers);
+            return;
         }
 
         if (pfrom.GetCommonVersion() >= SENDHEADERS_VERSION) {
@@ -3511,6 +3554,22 @@ void PeerManagerImpl::ProcessMessage(CNode& pfrom, const std::string& msg_type, 
             ReadCompactSize(vRecv); // ignore tx count; assume it is 0.
         }
 
+        if (pfrom.IsBitcoinHistoryConn()) {
+            // Bitcoin's chain is ours only up to the fork block. Headers that
+            // follow it, which a Bitcoin node sends in answer to getheaders
+            // and to announce new blocks, are not looked at.
+            LOCK(cs_main);
+            const int fork_height{m_chainparams.GetConsensus().BTCEForkHeight};
+            const CBlockIndex* prev{headers.empty() ? nullptr : m_chainman.m_blockman.LookupBlockIndex(headers[0].hashPrevBlock)};
+            if (prev == nullptr || prev->nHeight >= fork_height) {
+                LogPrint(BCLog::NET, "ignoring %u headers from Bitcoin history peer=%d (%s)\n", nCount, pfrom.GetId(),
+                         prev ? "above the fork height" : "not connected to a known block");
+                return;
+            }
+            const size_t wanted{size_t(fork_height - prev->nHeight)};
+            if (headers.size() > wanted) headers.resize(wanted);
+        }
+
         return ProcessHeadersMessage(pfrom, *peer, headers, /*via_compact_block=*/false);
     }
 
@@ -3531,6 +3590,12 @@ void PeerManagerImpl::ProcessMessage(CNode& pfrom, const std::string& msg_type, 
         const uint256 hash(pblock->GetHash());
         {
             LOCK(cs_main);
+            // From a node of the Bitcoin network only blocks that we asked
+            // for are taken: what it sends unasked are Bitcoin's new blocks.
+            if (pfrom.IsBitcoinHistoryConn() && mapBlocksInFlight.count(hash) == 0) {
+                LogPrint(BCLog::NET, "ignoring unrequested block %s from Bitcoin history peer=%d\n", hash.ToString(), pfrom.GetId());
+                return;
+            }
             // Also always process if we requested the block explicitly, as we may
             // need it even though it is not a candidate for a new best tip.
             forceProcessing |= MarkBlockAsReceived(hash);
@@ -4254,8 +4319,39 @@ bool PeerManagerImpl::SendMessages(CNode* pto)
         // Start block sync
         if (pindexBestHeader == nullptr)
             pindexBestHeader = m_chainman.ActiveChain().Tip();
+
+        // A node of the Bitcoin network serves us up to the fork block only.
+        const bool history_peer{pto->IsBitcoinHistoryConn()};
+        const int fork_height{consensusParams.BTCEForkHeight};
+        if (history_peer) {
+            if (m_chainman.ActiveChain().Height() >= fork_height) {
+                LogPrint(BCLog::NET, "the chain has reached the fork block; disconnecting Bitcoin history peer=%d\n", pto->GetId());
+                pto->fDisconnect = true;
+                return true;
+            }
+            // Once the headers up to the fork block are known, it has no more
+            // of them for us: let another peer continue with ours.
+            if (state.fSyncStarted && pindexBestHeader->nHeight >= fork_height) {
+                state.fSyncStarted = false;
+                nSyncStarted--;
+                state.m_headers_sync_timeout = std::chrono::microseconds::max();
+            }
+            // It announced a height at or above the fork height, so it is
+            // taken to have every block of our best header chain up to the
+            // fork block, whoever gave us the headers. If it does not, the
+            // requests time out and it is disconnected.
+            const CBlockIndex* has{pindexBestHeader->nHeight > fork_height ? pindexBestHeader->GetAncestor(fork_height) : pindexBestHeader};
+            if (has != nullptr && (state.pindexBestKnownBlock == nullptr || state.pindexBestKnownBlock->nChainWork < has->nChainWork)) {
+                state.pindexBestKnownBlock = has;
+            }
+            // Nothing of ours is announced to it.
+            LOCK(peer->m_block_inv_mutex);
+            peer->m_blocks_for_headers_relay.clear();
+            peer->m_blocks_for_inv_relay.clear();
+        }
+
         bool fFetch = state.fPreferredDownload || (nPreferredDownload == 0 && !pto->fClient && !pto->IsAddrFetchConn()); // Download if this is a nice peer, or we have no nice peers and this one might do.
-        if (!state.fSyncStarted && !pto->fClient && !fImporting && !fReindex) {
+        if (!state.fSyncStarted && !pto->fClient && !fImporting && !fReindex && (!history_peer || pindexBestHeader->nHeight < fork_height)) {
             // Only actively request headers from a single peer, unless we're close to today.
             if ((nSyncStarted == 0 && fFetch) || pindexBestHeader->GetBlockTime() > GetAdjustedTime() - 24 * 60 * 60) {
                 state.fSyncStarted = true;
@@ -4642,6 +4738,12 @@ bool PeerManagerImpl::SendMessages(CNode* pto)
             NodeId staller = -1;
             FindNextBlocksToDownload(pto->GetId(), MAX_BLOCKS_IN_TRANSIT_PER_PEER - state.nBlocksInFlight, vToDownload, staller);
             for (const CBlockIndex *pindex : vToDownload) {
+                // The shared history is asked of the Bitcoin network while
+                // nodes of it are connected, except of peers the user named.
+                if (m_bitcoin_history_peers > 0 && !history_peer && !pto->IsManualConn() &&
+                    pindex->nHeight <= fork_height - BITCOIN_HISTORY_OWN_NETWORK_BLOCKS) {
+                    continue;
+                }
                 uint32_t nFetchFlags = GetFetchFlags(*pto);
                 vGetData.push_back(CInv(MSG_BLOCK | nFetchFlags, pindex->GetBlockHash()));
                 MarkBlockAsInFlight(pto->GetId(), pindex->GetBlockHash(), pindex);

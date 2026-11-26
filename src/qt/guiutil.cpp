@@ -671,6 +671,7 @@ QString ConnectionTypeToQString(ConnectionType conn_type, bool prepend_direction
     case ConnectionType::MANUAL: return prefix + QObject::tr("Manual");
     case ConnectionType::FEELER: return prefix + QObject::tr("Feeler");
     case ConnectionType::ADDR_FETCH: return prefix + QObject::tr("Address Fetch");
+    case ConnectionType::BITCOIN_HISTORY: return prefix + QObject::tr("Bitcoin History");
     } // no default case, so the compiler can warn about missing cases
     assert(false);
 }

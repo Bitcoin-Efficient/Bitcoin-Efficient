@@ -38,7 +38,8 @@ Not covered, because the whitepaper defers them or gives no construction:
 
 Three rules here do not come from the whitepaper: the launch share (9.1), the
 signature hash that separates Bitcoin Efficient transactions from Bitcoin's
-(9.2) and the network identity (9.3).
+(9.2) and the network identity (9.3). Nor does the way a node obtains the
+history it shares with Bitcoin (9.4).
 
 ## 3. Fork point
 
@@ -334,6 +335,42 @@ marker `f9 be b4 d9`, so that the shared history can be imported from a Bitcoin
 node's block files. DNS seeds are set at launch; there are no fixed seeds, and
 there is no BTCE test network or signet.
 
+### 9.4 Download of the shared history
+
+This is not a consensus rule either. The chain up to the fork block is
+Bitcoin's, and the nodes of the Bitcoin network hold it. While its own chain
+is below the fork block, a node keeps up to eight outbound connections to
+Bitcoin nodes, which it finds through Bitcoin's DNS seeds, and uses Bitcoin's
+message start on them. On such a connection the node
+
+- announces no services and no transaction relay, under its own user agent;
+- requires the peer to announce `NODE_NETWORK`, `NODE_WITNESS` and a height of
+  at least `F`;
+- sends `version`, `verack`, `ping`, `pong`, `getheaders` and `getdata`, and
+  nothing else: no addresses, no inventory, nothing about its own chain;
+- reads `version`, `verack`, `ping`, `pong`, `headers` and `block`, and
+  ignores every other message;
+- uses headers only up to height `F`, and blocks only if it asked for them.
+
+Headers and blocks obtained this way are validated like any others. Because
+the block at height `F` must be the fork block (section 3), a Bitcoin node can
+supply nothing but Bitcoin's chain up to it. The addresses of Bitcoin nodes
+are not stored among those of Bitcoin Efficient nodes. When the chain reaches
+the fork block the connections are closed, and none are opened after that.
+Connections made to a node with Bitcoin's message start are refused as
+before.
+
+While a Bitcoin node is connected, blocks more than 100 below the fork block
+are requested from Bitcoin nodes only, so that the nodes of Bitcoin
+Efficient's own network need not serve the shared history to every new node.
+Blocks nearer the fork block are requested from all peers. Peers that the
+user named with `-addnode` or `-connect` are asked for any block.
+
+`-bitcoinhistory=0` turns this off, and `-bitcoinhistorypeer` names the
+Bitcoin nodes to use. Without it a node takes the history from peers of its
+own network, or from a Bitcoin node's block files
+([btce-node.md](btce-node.md)).
+
 ## 10. Parameters
 
 | Parameter | Main network | Regtest |
@@ -489,12 +526,21 @@ those keys with this software exposes them to this software's wallet code.
 targets one block per `S`, so the chain produces blocks, and subsidy, at half
 the intended rate.
 
-**History has not been replayed.** Validation of Bitcoin's chain up to the fork
-block by this code base, which derives from Bitcoin Core as of March 2021, has
-not been run. The minimum chain work and assumed-valid block are taken from
-Bitcoin Core and were not recomputed. A new network has no peers to download
-that history from; the first nodes must import it from a Bitcoin node's block
-files, which is also untested.
+**History.** This code base derives from Bitcoin Core as of March 2021. Its
+validation of Bitcoin's chain was run once in full, in November 2026, up to
+Bitcoin block 977552, from a Bitcoin Core 32.1 node's block files: the
+resulting set of unspent outputs was identical to that node's. Signatures
+below the assumed-valid block 966143 were not checked, as is Bitcoin Core's
+default. The minimum chain work and the assumed-valid block are taken from
+Bitcoin Core and were not recomputed.
+
+**The history download leans on the Bitcoin network.** A new node takes about
+900 GB of blocks from Bitcoin nodes (9.4) and gives that network nothing
+back. Should Bitcoin nodes stop serving such clients, new nodes depend on
+peers of their own network that kept the history, or on importing block
+files. The download was tested against a simulated Bitcoin node and, on the
+Bitcoin network, for the first 288,000 blocks and for the last blocks below a
+fork block; a complete download of the history this way has not been run.
 
 **The fork block can be orphaned.** If the fork block is Bitcoin's tip at
 launch and Bitcoin then replaces it, Bitcoin Efficient keeps a block that
@@ -510,6 +556,7 @@ Bitcoin does not have. The chains still share everything below it.
 | Parameters | `src/chainparams.cpp`, `src/consensus/params.h`, `src/btcelaunch.h` |
 | Launch share | `src/validation.cpp`, `src/miner.cpp` |
 | Signature hash | `src/script/interpreter.cpp`, `src/script/sign.cpp` |
+| Download of the shared history (9.4) | `src/net.cpp`, `src/net_processing.cpp`, tested by `test/functional/feature_btce_bitcoin_history.py` |
 | GPU miner for both lanes | `contrib/btce/btce-miner.py`, tested by `test/functional/feature_btce_miner.py` |
 | Reference miner (`generatetoaddress ... "post"`, `-postsize`) | `src/rpc/mining.cpp` |
 | Independent implementation of this document | `test/functional/test_framework/pocp.py` |

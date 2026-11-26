@@ -184,6 +184,22 @@ public:
             }
         }
 
+        // Bitcoin's DNS seeds, as in Bitcoin Core. Nodes found through them
+        // are asked for nothing but Bitcoin's block chain up to the fork
+        // block, which they hold; see BITCOIN_HISTORY in net.h.
+        vBitcoinHistorySeeds = {
+            "seed.bitcoin.sipa.be",
+            "dnsseed.bluematt.me",
+            "dnsseed.bitcoin.dashjr-list-of-p2p-nodes.us",
+            "seed.bitcoinstats.com",
+            "seed.bitcoin.jonasschnelli.ch",
+            "seed.btc.petertodd.net",
+            "seed.bitcoin.sprovoost.nl",
+            "dnsseed.emzy.de",
+            "seed.bitcoin.wiz.biz",
+            "seed.mainnet.achownodes.xyz",
+        };
+
         // Addresses differ from Bitcoin's (they start with E, e or btce1), so
         // that coins are not sent to the same destination on the wrong chain
         // by mistake. Private and extended keys keep Bitcoin's encoding: keys

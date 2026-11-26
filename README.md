@@ -39,6 +39,9 @@ PoCP consensus rules.
 - The main network uses message start `b1 84 df fc`, peer-to-peer port 8633 and
   RPC port 8632. Addresses start with `E`, `e` or `btce1`. Private keys keep
   Bitcoin's encoding.
+- A new node downloads Bitcoin's blocks up to the fork block from the nodes of
+  the Bitcoin network by itself. It asks them for nothing else and leaves them
+  when it has reached the fork block.
 - Above the fork block, signatures commit to a BTCE-specific hash, so a
   transaction signed for Bitcoin is invalid on Bitcoin Efficient and the
   reverse.
@@ -101,8 +104,10 @@ are not run, and `feature_btce_live_networks.py` checks which startups are
 refused. `feature_btce_pocp.py` and `feature_btce_pocp_difficulty.py` exercise
 the PoCP rules, checking the node against an independent Python implementation
 of the specification. `feature_btce_replay_protection.py` covers the signature
-hash, and `feature_btce_miner.py` runs the GPU miner; its OpenCL part needs
-`pyopencl` and a working OpenCL device and is skipped without them.
+hash, `feature_btce_bitcoin_history.py` the download of Bitcoin's blocks from a
+simulated Bitcoin node, and `feature_btce_miner.py` runs the GPU miner; its
+OpenCL part needs `pyopencl` and a working OpenCL device and is skipped
+without them.
 
 Windows programs and an installer are cross-compiled on Linux as
 [doc/build-windows.md](doc/build-windows.md) describes. Built that way, the

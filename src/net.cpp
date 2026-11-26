@@ -394,7 +394,7 @@ CNode* CConnman::ConnectNode(CAddress addrConnect, const char *pszDest, bool fCo
         pszDest ? 0.0 : (double)(GetAdjustedTime() - addrConnect.nTime)/3600.0);
 
     // Resolve
-    const uint16_t default_port{Params().GetDefaultPort()};
+    const uint16_t default_port{conn_type == ConnectionType::BITCOIN_HISTORY ? Params().BitcoinHistoryPort() : Params().GetDefaultPort()};
     if (pszDest) {
         std::vector<CService> resolved;
         if (Lookup(pszDest, resolved,  default_port, fNameLookup && !HaveNameProxy(), 256) && !resolved.empty()) {
@@ -451,7 +451,7 @@ CNode* CConnman::ConnectNode(CAddress addrConnect, const char *pszDest, bool fCo
             connected = ConnectSocketDirectly(addrConnect, sock->Get(), nConnectTimeout,
                                               conn_type == ConnectionType::MANUAL);
         }
-        if (!proxyConnectionFailed) {
+        if (!proxyConnectionFailed && conn_type != ConnectionType::BITCOIN_HISTORY) {
             // If a connection to the node was attempted, and failure (if any) is not caused by a problem connecting to
             // the proxy, mark this as an attempt.
             addrman.Attempt(addrConnect, fCountFailure);
@@ -519,9 +519,18 @@ std::string ConnectionTypeAsString(ConnectionType conn_type)
         return "block-relay-only";
     case ConnectionType::ADDR_FETCH:
         return "addr-fetch";
+    case ConnectionType::BITCOIN_HISTORY:
+        return "bitcoin-history";
     } // no default case, so the compiler can warn about missing cases
 
     assert(false);
+}
+
+bool IsBitcoinHistoryRequest(const std::string& msg_type)
+{
+    return msg_type == NetMsgType::VERSION || msg_type == NetMsgType::VERACK ||
+           msg_type == NetMsgType::PING || msg_type == NetMsgType::PONG ||
+           msg_type == NetMsgType::GETHEADERS || msg_type == NetMsgType::GETDATA;
 }
 
 std::string CNode::GetAddrName() const {
@@ -681,7 +690,7 @@ int V1TransportDeserializer::readHeader(Span<const uint8_t> msg_bytes)
     }
 
     // Check start string, network magic
-    if (memcmp(hdr.pchMessageStart, m_chain_params.MessageStart(), CMessageHeader::MESSAGE_START_SIZE) != 0) {
+    if (memcmp(hdr.pchMessageStart, m_message_start, CMessageHeader::MESSAGE_START_SIZE) != 0) {
         LogPrint(BCLog::NET, "HEADER ERROR - MESSAGESTART (%s, %u bytes), received %s, peer=%d\n", hdr.GetCommand(), hdr.nMessageSize, HexStr(hdr.pchMessageStart), m_node_id);
         return -1;
     }
@@ -765,7 +774,7 @@ void V1TransportSerializer::prepareForTransport(CSerializedNetMsg& msg, std::vec
     uint256 hash = Hash(msg.data);
 
     // create header
-    CMessageHeader hdr(Params().MessageStart(), msg.m_type.c_str(), msg.data.size());
+    CMessageHeader hdr(m_message_start, msg.m_type.c_str(), msg.data.size());
     memcpy(hdr.pchChecksum, hash.begin(), CMessageHeader::CHECKSUM_SIZE);
 
     // serialize header
@@ -1837,6 +1846,7 @@ void CConnman::ThreadOpenConnections(const std::vector<std::string> connect)
                 switch (pnode->m_conn_type) {
                     case ConnectionType::INBOUND:
                     case ConnectionType::MANUAL:
+                    case ConnectionType::BITCOIN_HISTORY:
                         break;
                     case ConnectionType::OUTBOUND_FULL_RELAY:
                     case ConnectionType::BLOCK_RELAY:
@@ -2099,6 +2109,101 @@ void CConnman::ThreadOpenAddedConnections()
         // Retry every 60 seconds if a connection was attempted, otherwise two seconds
         if (!interruptNet.sleep_for(std::chrono::seconds(tried ? 60 : 2)))
             return;
+    }
+}
+
+void CConnman::ThreadOpenBitcoinHistoryConnections()
+{
+    // The nodes of the Bitcoin network hold the block chain up to the fork
+    // block. While ours is below it, keep connections to a few of them open;
+    // net_processing uses them for headers and blocks up to the fork height.
+    // Their addresses stay in this function: the address manager is for
+    // nodes of our own network.
+    const ServiceFlags services{ServiceFlags(NODE_NETWORK | NODE_WITNESS)};
+    const uint16_t port{Params().BitcoinHistoryPort()};
+    const bool use_seeds{m_bitcoin_history_peers.empty() && gArgs.GetBoolArg("-dnsseed", DEFAULT_DNSSEED)};
+    FastRandomContext rng;
+    std::deque<CAddress> pool;
+    bool announced{false};
+    std::chrono::milliseconds wait{0};
+
+    while (true) {
+        if (!interruptNet.sleep_for(wait)) return;
+        wait = std::chrono::seconds{2};
+
+        if (!m_bitcoin_history_needed()) {
+            // Importing, or the chain has reached the fork block.
+            bool disconnected{false};
+            {
+                LOCK(cs_vNodes);
+                for (CNode* pnode : vNodes) {
+                    if (pnode->IsBitcoinHistoryConn() && !pnode->fDisconnect) {
+                        pnode->fDisconnect = true;
+                        disconnected = true;
+                    }
+                }
+            }
+            if (disconnected) LogPrintf("The block chain up to the fork block is no longer needed from the Bitcoin network; disconnecting from its nodes\n");
+            announced = false;
+            continue;
+        }
+        if (!fNetworkActive) continue;
+
+        int connected{0};
+        {
+            LOCK(cs_vNodes);
+            for (const CNode* pnode : vNodes) {
+                if (pnode->IsBitcoinHistoryConn() && !pnode->fDisconnect) ++connected;
+            }
+        }
+        if (connected >= MAX_BITCOIN_HISTORY_CONNECTIONS) continue;
+
+        if (!announced) {
+            LogPrintf("Downloading the block chain up to the fork block from nodes of the Bitcoin network\n");
+            announced = true;
+        }
+
+        // Nodes named by the user, or, behind a name proxy, the seeds
+        // themselves: the proxy connects to one of the nodes a seed names.
+        std::vector<std::string> named{m_bitcoin_history_peers};
+        if (use_seeds && HaveNameProxy()) {
+            for (const std::string& seed : Params().BitcoinHistorySeeds()) {
+                named.push_back(strprintf("x%x.%s:%u", services, seed, port));
+            }
+        }
+        if (!named.empty()) {
+            for (const std::string& name : named) {
+                OpenNetworkConnection(CAddress(CService(), NODE_NONE), false, nullptr, name.c_str(), ConnectionType::BITCOIN_HISTORY);
+                if (!interruptNet.sleep_for(std::chrono::milliseconds(500))) return;
+            }
+            wait = std::chrono::seconds{5};
+            continue;
+        }
+        if (!use_seeds) {
+            wait = std::chrono::seconds{60};
+            continue;
+        }
+
+        if (pool.empty()) {
+            for (const std::string& seed : Params().BitcoinHistorySeeds()) {
+                if (interruptNet) return;
+                std::vector<CNetAddr> ips;
+                if (!LookupHost(strprintf("x%x.%s", services, seed), ips, 256, true)) continue;
+                for (const CNetAddr& ip : ips) {
+                    if (IsReachable(ip)) pool.emplace_back(CService(ip, port), services);
+                }
+            }
+            Shuffle(pool.begin(), pool.end(), rng);
+            LogPrintf("%d addresses of Bitcoin nodes found from Bitcoin's DNS seeds\n", pool.size());
+            if (pool.empty()) {
+                wait = std::chrono::seconds{60};
+                continue;
+            }
+        }
+        const CAddress addr{pool.front()};
+        pool.pop_front();
+        OpenNetworkConnection(addr, false, nullptr, nullptr, ConnectionType::BITCOIN_HISTORY);
+        wait = std::chrono::milliseconds{500};
     }
 }
 
@@ -2508,6 +2613,10 @@ bool CConnman::Start(CScheduler& scheduler, const Options& connOptions)
     if (connOptions.m_use_addrman_outgoing || !connOptions.m_specified_outgoing.empty())
         threadOpenConnections = std::thread(&TraceThread<std::function<void()> >, "opencon", std::function<void()>(std::bind(&CConnman::ThreadOpenConnections, this, connOptions.m_specified_outgoing)));
 
+    // Download history from the Bitcoin network
+    if (m_bitcoin_history)
+        threadOpenBitcoinHistoryConnections = std::thread(&TraceThread<std::function<void()> >, "btchistory", std::function<void()>(std::bind(&CConnman::ThreadOpenBitcoinHistoryConnections, this)));
+
     // Process messages
     threadMessageHandler = std::thread(&TraceThread<std::function<void()> >, "msghand", std::function<void()>(std::bind(&CConnman::ThreadMessageHandler, this)));
 
@@ -2571,6 +2680,8 @@ void CConnman::StopThreads()
         threadMessageHandler.join();
     if (threadOpenConnections.joinable())
         threadOpenConnections.join();
+    if (threadOpenBitcoinHistoryConnections.joinable())
+        threadOpenBitcoinHistoryConnections.join();
     if (threadOpenAddedConnections.joinable())
         threadOpenAddedConnections.join();
     if (threadDNSAddressSeed.joinable())
@@ -2905,7 +3016,7 @@ CNode::CNode(NodeId idIn, ServiceFlags nLocalServicesIn, SOCKET hSocketIn, const
     if (inbound_onion) assert(conn_type_in == ConnectionType::INBOUND);
     hSocket = hSocketIn;
     addrName = addrNameIn == "" ? addr.ToStringIPPort() : addrNameIn;
-    if (conn_type_in != ConnectionType::BLOCK_RELAY) {
+    if (conn_type_in != ConnectionType::BLOCK_RELAY && conn_type_in != ConnectionType::BITCOIN_HISTORY) {
         m_tx_relay = std::make_unique<TxRelay>();
     }
 
@@ -2923,8 +3034,10 @@ CNode::CNode(NodeId idIn, ServiceFlags nLocalServicesIn, SOCKET hSocketIn, const
         LogPrint(BCLog::NET, "Added connection peer=%d\n", id);
     }
 
-    m_deserializer = std::make_unique<V1TransportDeserializer>(V1TransportDeserializer(Params(), GetId(), SER_NETWORK, INIT_PROTO_VERSION));
-    m_serializer = std::make_unique<V1TransportSerializer>(V1TransportSerializer());
+    // A node of the Bitcoin network is spoken to with Bitcoin's message start.
+    const CMessageHeader::MessageStartChars& message_start = IsBitcoinHistoryConn() ? Params().BitcoinHistoryMessageStart() : Params().MessageStart();
+    m_deserializer = std::make_unique<V1TransportDeserializer>(V1TransportDeserializer(message_start, GetId(), SER_NETWORK, INIT_PROTO_VERSION));
+    m_serializer = std::make_unique<V1TransportSerializer>(V1TransportSerializer(message_start));
 }
 
 CNode::~CNode()
@@ -2940,6 +3053,12 @@ bool CConnman::NodeFullyConnected(const CNode* pnode)
 void CConnman::PushMessage(CNode* pnode, CSerializedNetMsg&& msg)
 {
     size_t nMessageSize = msg.data.size();
+    // Whatever the layers above intend, a node of the Bitcoin network is only
+    // sent the handshake, pings and requests for headers and blocks.
+    if (pnode->IsBitcoinHistoryConn() && !IsBitcoinHistoryRequest(msg.m_type)) {
+        LogPrint(BCLog::NET, "not sending %s to Bitcoin history peer=%d\n", SanitizeString(msg.m_type), pnode->GetId());
+        return;
+    }
     LogPrint(BCLog::NET, "sending %s (%d bytes) peer=%d\n",  SanitizeString(msg.m_type), nMessageSize, pnode->GetId());
     if (gArgs.GetBoolArg("-capturemessages", false)) {
         CaptureMessage(pnode->addr, msg.m_type, msg.data, /* incoming */ false);
