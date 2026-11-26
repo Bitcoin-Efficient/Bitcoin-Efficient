@@ -272,26 +272,6 @@ jobs:
             --without-miniupnpc --without-natpmp --disable-zmq --enable-openssl-tests=no
           make -j"$(sysctl -n hw.ncpu)"
 
-      - name: Diagnose the GUI shutdown (temporary)
-        run: |
-          try() { # <label> <extra options...>
-            label=$1; shift
-            datadir=$(mktemp -d)
-            lldb -b -o run -k "bt" -k "thread backtrace all" -k quit -- src/qt/bitcoin-efficient-qt -regtest -datadir="$datadir" -server -listen=0 -splash=0 "$@" > "lldb-$label.log" 2>&1 &
-            for _ in $(seq 60); do
-              if src/bitcoin-efficient-cli -regtest -datadir="$datadir" getblockcount > /dev/null 2>&1; then break; fi
-              sleep 1
-            done
-            sleep 3
-            src/bitcoin-efficient-cli -regtest -datadir="$datadir" stop || true
-            sleep 25
-            echo "===== $label: debugger"; grep -vE '^\s*$' "lldb-$label.log" | head -n 170
-            echo "===== $label: end of debug.log"; tail -n 25 "$datadir/regtest/debug.log" || true
-          }
-          try min -min
-          try plain
-          exit 1
-
       - name: Run the unit tests
         run: make check -j"$(sysctl -n hw.ncpu)"
 
