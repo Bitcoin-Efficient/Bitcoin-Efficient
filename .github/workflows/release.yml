@@ -232,6 +232,9 @@ jobs:
     timeout-minutes: 180
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
+      # The oldest macOS the programs run on. Homebrew's libraries for this
+      # runner need the same version.
+      MACOSX_DEPLOYMENT_TARGET: "15.0"
       HOMEBREW_NO_AUTO_UPDATE: 1
       HOMEBREW_NO_INSTALL_CLEANUP: 1
     steps:
@@ -245,7 +248,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: libs
-          key: macos-15-arm64-libs-${{ hashFiles('.github/scripts/macos-libs.sh', 'depends/patches/bdb/**', 'depends/config.guess', 'depends/config.sub') }}
+          key: macos-15.0-arm64-libs-${{ hashFiles('.github/scripts/macos-libs.sh', 'depends/patches/bdb/**', 'depends/config.guess', 'depends/config.sub') }}
 
       - name: Build Boost and Berkeley DB
         if: steps.libs.outputs.cache-hit != 'true'
@@ -318,6 +321,7 @@ jobs:
             done
           done
           minimum="$(xcrun vtool -show-build "$app/Contents/MacOS/BitcoinEfficient-Qt" | awk '$1 == "minos" { print $2 }')"
+          echo "The application needs macOS $minimum or later."
           plutil -replace LSMinimumSystemVersion -string "$minimum" "$app/Contents/Info.plist"
           # Not a developer signature: an ad-hoc one, which Apple silicon
           # requires before it runs a program at all.
