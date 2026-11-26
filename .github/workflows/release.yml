@@ -311,8 +311,17 @@ jobs:
       - name: Check that the programs do not depend on Homebrew
         run: |
           name="bitcoin-efficient-$VERSION"
-          if find dist/BitcoinEfficient-Qt.app "out/$name/bin" -type f -exec sh -c 'file -b "$1" | grep -q Mach-O' sh {} \; -print0 \
-            | xargs -0 otool -L | grep -E '/opt/homebrew|/usr/local/'; then
+          found=no
+          while IFS= read -r -d '' file; do
+            if ! file -b "$file" | grep -q Mach-O; then continue; fi
+            # A library's own name is listed too; only what it loads matters.
+            own="$(otool -D "$file" | sed -n 2p)"
+            if otool -L "$file" | tail -n +2 | awk '{ print $1 }' | grep -vxF -- "$own" | grep -E '^(/opt/homebrew|/usr/local)/'; then
+              echo "  loaded by $file"
+              found=yes
+            fi
+          done < <(find dist/BitcoinEfficient-Qt.app "out/$name/bin" -type f -print0)
+          if [ "$found" = yes ]; then
             echo "::error::A packaged program still loads a library from Homebrew."
             exit 1
           fi
