@@ -260,14 +260,16 @@ jobs:
           export PKG_CONFIG_PATH
           ./autogen.sh
           # Everything except Qt is linked statically or comes with macOS, so
-          # that the programs do not depend on Homebrew being installed.
+          # that the programs do not depend on Homebrew being installed. The
+          # last option keeps libsecp256k1's tests from comparing against
+          # Homebrew's OpenSSL, whose current version they were not written for.
           ./configure --prefix=/ --with-gui=qt5 --with-boost="$libs" \
             BDB_CFLAGS="-I$libs/include" BDB_LIBS="$libs/lib/libdb_cxx-4.8.a" \
             EVENT_CFLAGS="-I$event/include" EVENT_LIBS="$event/lib/libevent.a" \
             EVENT_PTHREADS_CFLAGS="-I$event/include" EVENT_PTHREADS_LIBS="$event/lib/libevent_pthreads.a" \
             SQLITE_CFLAGS="-I$sdk/usr/include" SQLITE_LIBS="-lsqlite3" \
             CPPFLAGS="-I$event/include" \
-            --without-miniupnpc --without-natpmp --disable-zmq
+            --without-miniupnpc --without-natpmp --disable-zmq --enable-openssl-tests=no
           make -j"$(sysctl -n hw.ncpu)"
 
       - name: Run the unit tests
