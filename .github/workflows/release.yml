@@ -1,0 +1,361 @@
+# Builds Bitcoin Efficient for Linux, Windows and macOS when a release is
+# published, and attaches the programs and their checksums to the release.
+# It can also be started by hand from the Actions tab; the results are then
+# kept as workflow artifacts only, and the checksums are written only when
+# everything was built. See doc/release-process.md.
+name: Release builds
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: What to build
+        type: choice
+        default: all
+        options:
+          - all
+          - linux-windows
+          - macos
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-builds-${{ github.event.release.tag_name || github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  prepare:
+    name: Check the release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.info.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check the version and the launch parameters
+        id: info
+        env:
+          EVENT: ${{ github.event_name }}
+          TAG: ${{ github.event.release.tag_name }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          part() { sed -n "s/^define(_CLIENT_VERSION_$1, \([0-9]*\))$/\1/p" configure.ac; }
+          version="$(part MAJOR).$(part MINOR)"
+          if [ "$(part BUILD)" != 0 ]; then version="$version.$(part BUILD)"; fi
+          if [ "$(part RC)" != 0 ]; then version="${version}rc$(part RC)"; fi
+          echo "Version in configure.ac: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+          if grep -q 'static constexpr bool FINAL{true};' src/btcelaunch.h; then final=yes; else final=no; fi
+          echo "Launch parameters final: $final"
+
+          if [ "$EVENT" = release ] && [ "$TAG" != "v$version" ]; then
+            echo "::error::The release tag is $TAG, but configure.ac says version $version. The tag has to be v$version."
+            exit 1
+          fi
+          if [ "$final" = no ]; then
+            if [ "$EVENT" = release ] && [ "$PRERELEASE" != true ]; then
+              echo "::error::The launch parameters in src/btcelaunch.h are not final, so programs built from this commit cannot join the main network. Set the launch parameters first, or publish this as a pre-release."
+              exit 1
+            fi
+            echo "::warning::The launch parameters in src/btcelaunch.h are not final. These programs only start the main network offline, with -prelaunch."
+          fi
+
+  build:
+    name: ${{ matrix.name }}
+    needs: prepare
+    if: github.event_name != 'workflow_dispatch' || inputs.platforms != 'macos'
+    runs-on: ubuntu-latest
+    container: ubuntu:22.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            host: x86_64-pc-linux-gnu
+            # The libraries of the desktop that the GUI uses; its tests need them.
+            packages: libfontconfig1 libfreetype6 libxcb1 libxkbcommon0 libxkbcommon-x11-0
+          - name: Windows
+            host: x86_64-w64-mingw32
+            packages: g++-mingw-w64-x86-64 mingw-w64 nsis
+    env:
+      HOST: ${{ matrix.host }}
+      PACKAGES: ${{ matrix.packages }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Install the build tools
+        run: |
+          apt-get update
+          # shellcheck disable=SC2086
+          apt-get install -y --no-install-recommends ca-certificates git curl build-essential libtool \
+            autotools-dev automake pkg-config bsdmainutils python3 cmake bison patch zip unzip xz-utils $PACKAGES
+          if [ "$HOST" = x86_64-w64-mingw32 ]; then
+            # Bitcoin Efficient needs the POSIX threads variant of the compiler.
+            update-alternatives --set x86_64-w64-mingw32-g++ /usr/bin/x86_64-w64-mingw32-g++-posix
+            update-alternatives --set x86_64-w64-mingw32-gcc /usr/bin/x86_64-w64-mingw32-gcc-posix
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Restore the dependencies built by an earlier run
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            depends/built
+            depends/sources
+          key: depends-${{ matrix.host }}-${{ hashFiles('depends/Makefile', 'depends/*.mk', 'depends/*.in', 'depends/packages/**', 'depends/patches/**', 'depends/hosts/**', 'depends/builders/**') }}
+
+      - name: Build the dependencies
+        run: make -C depends HOST="$HOST" -j"$(nproc)"
+
+      - name: Build
+        run: |
+          git config --global --add safe.directory "$PWD"
+          ./autogen.sh
+          if [ "$HOST" = x86_64-pc-linux-gnu ]; then
+            # Link the C++ runtime statically, so that the programs need
+            # nothing but the C library of the system they run on.
+            export LDFLAGS=-static-libstdc++
+          fi
+          CONFIG_SITE="$PWD/depends/$HOST/share/config.site" ./configure --prefix=/
+          make -j"$(nproc)"
+
+      - name: Run the unit tests
+        if: matrix.host == 'x86_64-pc-linux-gnu'
+        run: make check -j"$(nproc)"
+
+      - name: Package for Linux
+        if: matrix.host == 'x86_64-pc-linux-gnu'
+        run: |
+          name="bitcoin-efficient-$VERSION"
+          make install DESTDIR="$PWD/stage"
+          mkdir -p "out/$name/share" "out/$name/miner" upload
+          cp -r stage/bin "out/$name/bin"
+          rm -f "out/$name/bin/test_bitcoin" "out/$name/bin/test_bitcoin-qt" "out/$name/bin/bench_bitcoin"
+          strip "out/$name"/bin/*
+          cp -r stage/share/man "out/$name/share/man"
+          cp COPYING README.md doc/btce-node.md doc/release-notes.md "out/$name/"
+          cp contrib/btce/btce-miner.py contrib/btce/README.md "out/$name/miner/"
+          tar -C out --owner=0 --group=0 -czf "upload/$name-x86_64-linux-gnu.tar.gz" "$name"
+          echo "Shared libraries the programs need:"
+          for program in "out/$name"/bin/*; do
+            echo "$(basename "$program"): $(objdump -p "$program" | sed -n 's/^ *NEEDED *//p' | tr '\n' ' ')"
+          done
+
+      - name: Try the Linux programs
+        if: matrix.host == 'x86_64-pc-linux-gnu'
+        run: .github/scripts/smoke-test.sh "out/bitcoin-efficient-$VERSION/bin"
+
+      - name: Package for Windows
+        if: matrix.host == 'x86_64-w64-mingw32'
+        run: |
+          name="bitcoin-efficient-$VERSION"
+          make deploy
+          mkdir -p "out/$name/miner" upload tests
+          cp release/*.exe "out/$name/"
+          cp COPYING "out/$name/COPYING.txt"
+          cp doc/README_windows.txt "out/$name/readme.txt"
+          cp contrib/btce/btce-miner.py contrib/btce/README.md "out/$name/miner/"
+          (cd out && zip -q -r "../upload/$name-win64.zip" "$name")
+          cp "$name-win64-setup.exe" upload/
+          x86_64-w64-mingw32-strip -o tests/test_bitcoin.exe src/test/test_bitcoin.exe
+
+      - name: Keep the programs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ matrix.name }}
+          path: upload/
+          if-no-files-found: error
+
+      - name: Keep the Windows unit tests
+        if: matrix.host == 'x86_64-w64-mingw32'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tests-Windows
+          path: tests/
+          if-no-files-found: error
+          retention-days: 3
+
+  windows-test:
+    name: Windows programs on Windows
+    needs: [prepare, build]
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-Windows
+          path: upload
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tests-Windows
+          path: tests
+
+      - name: Run the unit tests
+        run: tests/test_bitcoin.exe
+
+      - name: Try the programs from the zip file
+        run: |
+          unzip -q "upload/bitcoin-efficient-$VERSION-win64.zip" -d unpacked
+          .github/scripts/smoke-test.sh "unpacked/bitcoin-efficient-$VERSION" "unpacked/bitcoin-efficient-$VERSION/bitcoin-efficient-qt.exe"
+
+      - name: Install with the installer and try the installed programs
+        run: |
+          target="$(cygpath -w "$RUNNER_TEMP")\\BitcoinEfficient"
+          # /D has to be the last argument and must not be quoted.
+          MSYS2_ARG_CONV_EXCL='*' "upload/bitcoin-efficient-$VERSION-win64-setup.exe" /S "/D=$target"
+          installed=$(cygpath -u "$target")
+          ls "$installed" "$installed/daemon"
+          .github/scripts/smoke-test.sh "$installed/daemon" "$installed/bitcoin-efficient-qt.exe"
+
+  macos:
+    name: macOS (Apple silicon)
+    needs: prepare
+    if: github.event_name != 'workflow_dispatch' || inputs.platforms != 'linux-windows'
+    runs-on: macos-15
+    timeout-minutes: 180
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install the build tools
+        run: brew install automake libtool pkgconf libevent qt@5 qrencode
+
+      - name: Restore the libraries built by an earlier run
+        id: libs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: libs
+          key: macos-15-arm64-libs-${{ hashFiles('.github/scripts/macos-libs.sh', 'depends/patches/bdb/**', 'depends/config.guess', 'depends/config.sub') }}
+
+      - name: Build Boost and Berkeley DB
+        if: steps.libs.outputs.cache-hit != 'true'
+        run: .github/scripts/macos-libs.sh "$PWD/libs"
+
+      - name: Build
+        run: |
+          libs="$PWD/libs"
+          event="$(brew --prefix libevent)"
+          sdk="$(xcrun --show-sdk-path)"
+          PKG_CONFIG_PATH="$(brew --prefix qt@5)/lib/pkgconfig"
+          export PKG_CONFIG_PATH
+          ./autogen.sh
+          # Everything except Qt is linked statically or comes with macOS, so
+          # that the programs do not depend on Homebrew being installed.
+          ./configure --prefix=/ --with-gui=qt5 --with-boost="$libs" \
+            BDB_CFLAGS="-I$libs/include" BDB_LIBS="$libs/lib/libdb_cxx-4.8.a" \
+            EVENT_CFLAGS="-I$event/include" EVENT_LIBS="$event/lib/libevent.a" \
+            EVENT_PTHREADS_CFLAGS="-I$event/include" EVENT_PTHREADS_LIBS="$event/lib/libevent_pthreads.a" \
+            SQLITE_CFLAGS="-I$sdk/usr/include" SQLITE_LIBS="-lsqlite3" \
+            --without-miniupnpc --without-natpmp --disable-zmq
+          make -j"$(sysctl -n hw.ncpu)"
+
+      - name: Run the unit tests
+        run: make check -j"$(sysctl -n hw.ncpu)"
+
+      - name: Package
+        run: |
+          name="bitcoin-efficient-$VERSION"
+          qt="$(brew --prefix qt@5)"
+          mkdir -p "out/$name/bin" "out/$name/miner" dist upload
+
+          # The command-line programs.
+          for program in bitcoin-efficientd bitcoin-efficient-cli bitcoin-efficient-tx bitcoin-efficient-wallet bitcoin-efficient-util; do
+            cp "src/$program" "out/$name/bin/"
+            strip "out/$name/bin/$program"
+          done
+          cp COPYING README.md doc/btce-node.md doc/release-notes.md "out/$name/"
+          cp contrib/btce/btce-miner.py contrib/btce/README.md "out/$name/miner/"
+          tar -C out -czf "upload/$name-arm64-apple-darwin.tar.gz" "$name"
+
+          # The application, with Qt copied into it.
+          make appbundle
+          cp -R BitcoinEfficient-Qt.app dist/
+          app=dist/BitcoinEfficient-Qt.app
+          "$qt/bin/macdeployqt" "$app" -always-overwrite
+          minimum="$(xcrun vtool -show-build "$app/Contents/MacOS/BitcoinEfficient-Qt" | awk '$1 == "minos" { print $2 }')"
+          plutil -replace LSMinimumSystemVersion -string "$minimum" "$app/Contents/Info.plist"
+          # Not a developer signature: an ad-hoc one, which Apple silicon
+          # requires before it runs a program at all.
+          codesign --force --deep --sign - "$app"
+          ln -s /Applications dist/Applications
+          # hdiutil sometimes reports "Resource busy" on the first attempt.
+          for attempt in 1 2 3; do
+            if hdiutil create -volname "Bitcoin Efficient" -srcfolder dist -ov -format UDZO "upload/$name-arm64-apple-darwin.dmg"; then break; fi
+            if [ "$attempt" = 3 ]; then exit 1; fi
+            sleep 10
+          done
+
+      - name: Check that the programs do not depend on Homebrew
+        run: |
+          name="bitcoin-efficient-$VERSION"
+          if find dist/BitcoinEfficient-Qt.app "out/$name/bin" -type f -exec sh -c 'file -b "$1" | grep -q Mach-O' sh {} \; -print0 \
+            | xargs -0 otool -L | grep -E '/opt/homebrew|/usr/local/'; then
+            echo "::error::A packaged program still loads a library from Homebrew."
+            exit 1
+          fi
+          echo "No packaged program loads a library from Homebrew."
+
+      - name: Try the programs
+        run: |
+          name="bitcoin-efficient-$VERSION"
+          .github/scripts/smoke-test.sh "out/$name/bin" dist/BitcoinEfficient-Qt.app/Contents/MacOS/BitcoinEfficient-Qt
+
+      - name: Keep the programs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-macOS
+          path: upload/
+          if-no-files-found: error
+
+  publish:
+    name: Checksums and release files
+    needs: [prepare, build, windows-test, macos]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          path: upload
+          merge-multiple: true
+
+      - name: Write the checksums
+        run: |
+          cd upload
+          sha256sum -- * > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Keep the checksums
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: SHA256SUMS
+          path: upload/SHA256SUMS
+          if-no-files-found: error
+
+      - name: Attach the files to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" upload/* --clobber --repo "$GITHUB_REPOSITORY"
