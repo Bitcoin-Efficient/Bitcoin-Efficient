@@ -295,6 +295,28 @@ jobs:
           cp -R BitcoinEfficient-Qt.app dist/
           app=dist/BitcoinEfficient-Qt.app
           "$qt/bin/macdeployqt" "$app" -always-overwrite
+          # macdeployqt does not follow the references that Homebrew's
+          # libraries make to each other by "@rpath". Copy those in as well.
+          frameworks="$app/Contents/Frameworks"
+          again=yes
+          while [ "$again" = yes ]; do
+            again=no
+            for library in "$frameworks"/*.dylib; do
+              for wanted in $(otool -L "$library" | tail -n +2 | awk '$1 ~ /^@rpath\// || $1 ~ /^\/opt\/homebrew\// { print $1 }'); do
+                file="$(basename "$wanted")"
+                if [ ! -f "$frameworks/$file" ]; then
+                  case "$wanted" in
+                    /*) cp -L "$wanted" "$frameworks/$file" ;;
+                    *) cp -L "$(brew --prefix)/lib/$file" "$frameworks/$file" ;;
+                  esac
+                  chmod u+w "$frameworks/$file"
+                  install_name_tool -id "@executable_path/../Frameworks/$file" "$frameworks/$file"
+                  again=yes
+                fi
+                install_name_tool -change "$wanted" "@executable_path/../Frameworks/$file" "$library"
+              done
+            done
+          done
           minimum="$(xcrun vtool -show-build "$app/Contents/MacOS/BitcoinEfficient-Qt" | awk '$1 == "minos" { print $2 }')"
           plutil -replace LSMinimumSystemVersion -string "$minimum" "$app/Contents/Info.plist"
           # Not a developer signature: an ad-hoc one, which Apple silicon
@@ -308,41 +330,37 @@ jobs:
             sleep 10
           done
 
-      - name: Check that the programs do not depend on Homebrew
+      - name: Check that the programs need nothing but macOS
         run: |
           name="bitcoin-efficient-$VERSION"
-          found=no
+          app=dist/BitcoinEfficient-Qt.app
+          bad=no
           while IFS= read -r -d '' file; do
             if ! file -b "$file" | grep -q Mach-O; then continue; fi
             # A library's own name is listed too; only what it loads matters.
             own="$(otool -D "$file" | sed -n 2p)"
-            if otool -L "$file" | tail -n +2 | awk '{ print $1 }' | grep -vxF -- "$own" | grep -E '^(/opt/homebrew|/usr/local)/'; then
-              echo "  loaded by $file"
-              found=yes
-            fi
-          done < <(find dist/BitcoinEfficient-Qt.app "out/$name/bin" -type f -print0)
-          if [ "$found" = yes ]; then
-            echo "::error::A packaged program still loads a library from Homebrew."
+            for wanted in $(otool -L "$file" | tail -n +2 | awk '{ print $1 }'); do
+              case "$wanted" in
+                "$own" | /System/* | /usr/lib/*) ;;
+                @executable_path/../Frameworks/*)
+                  if [ ! -e "$app/Contents/Frameworks/${wanted#@executable_path/../Frameworks/}" ]; then
+                    echo "$file loads $wanted, which is not in the application."
+                    bad=yes
+                  fi
+                  ;;
+                *)
+                  echo "$file loads $wanted."
+                  bad=yes
+                  ;;
+              esac
+            done
+          done < <(find "$app" "out/$name/bin" -type f -print0)
+          if [ "$bad" = yes ]; then
+            echo "::error::A packaged program loads a library that is neither part of macOS nor packaged with it."
             exit 1
           fi
-          echo "No packaged program loads a library from Homebrew."
-
-      - name: Diagnose (temporary)
-        run: |
-          app=dist/BitcoinEfficient-Qt.app
-          echo "== signature"; codesign --verify --deep --strict --verbose=2 "$app" 2>&1 | tail -n 15 || true
-          echo "== layout"; find "$app/Contents" -maxdepth 3 | sed "s|$app/Contents/||" | sort | head -n 120
-          echo "== qt.conf"; cat "$app/Contents/Resources/qt.conf" || true
-          echo "== what the bundled libraries load, apart from macOS's own"
-          find "$app" -type f | while IFS= read -r file; do
-            if file -b "$file" | grep -q Mach-O; then
-              otool -L "$file" | tail -n +2 | awk '{ print $1 }' | grep -vE '^(/System/|/usr/lib/)' | sed "s|^|${file#"$app"/Contents/}: |"
-            fi
-          done | sort | uniq | head -n 250
-          echo "== rpaths of the cocoa plugin and the program"
-          for file in "$app/Contents/PlugIns/platforms/libqcocoa.dylib" "$app/Contents/MacOS/BitcoinEfficient-Qt"; do otool -l "$file" | grep -A2 LC_RPATH | grep path || true; done
-          echo "== plugin loading"
-          QT_DEBUG_PLUGINS=1 "$app/Contents/MacOS/BitcoinEfficient-Qt" -version 2>&1 | grep -iE 'cocoa|cannot|error|not loaded|dlopen|reason|tried' | head -n 40 || true
+          codesign --verify --deep --strict "$app"
+          echo "Every packaged program loads only libraries of macOS or of the application."
 
       - name: Try the programs
         run: |
