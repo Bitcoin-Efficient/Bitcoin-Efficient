@@ -52,25 +52,76 @@ block in each lane and make a payment
 
 ## Build the release
 
-* **Linux:** the build above is the release build. There are no pre-built
-  Linux packages.
-* **Windows:** cross-compile on Linux as described in
-  [build-windows.md](build-windows.md), then run `make deploy` to make the
-  installer. Run the Windows unit tests (`src/test/test_bitcoin.exe`) on a
-  Windows machine.
-* Write the SHA-256 checksums of all files to be published to a file named
-  `SHA256SUMS`.
+The programs are built by GitHub Actions, with the workflow in
+`.github/workflows/release.yml`. It runs when a release is published, and it
+can be started by hand to try it beforehand: on the repository's Actions page,
+choose "Release builds", then "Run workflow". A run started by hand keeps its
+results as artifacts of the run and does not touch any release.
+
+The workflow:
+
+1. Checks the release. The tag has to be `v` followed by the version in
+   `configure.ac` (`v1.0` for version 1.0), and the launch parameters in
+   `src/btcelaunch.h` have to be final. A pre-release may be built with launch
+   parameters that are not final; its programs only start the main network
+   offline, with `-prelaunch`.
+2. Builds the Linux and the Windows programs from the `depends` directory in
+   an Ubuntu 22.04 container, and the macOS programs on an Apple silicon
+   machine.
+3. Runs the unit tests on Linux, on macOS and, with the cross-compiled test
+   program, on Windows.
+4. Starts the packaged programs on each system: a regtest node that creates a
+   wallet and mines a block and, on Windows and macOS, the GUI. On Windows it
+   also runs the installer and tries the installed programs.
+5. Writes `SHA256SUMS` and attaches all files to the release.
+
+If a job fails, nothing is attached. A job that failed for a passing reason,
+such as a download, can be run again from the run's page. A release always
+builds the commit of its tag, so a fix in the source needs a new tag and a
+new release.
+
+The workflow does not run the functional tests. Run them as described under
+"Test" before publishing the release.
+
+| File | Contents | Needs |
+|------|----------|-------|
+| `bitcoin-efficient-<version>-x86_64-linux-gnu.tar.gz` | all programs | 64-bit Linux with glibc 2.34 or later, such as Ubuntu 22.04, Debian 12 or RHEL 9. The GUI also needs the fontconfig, FreeType, xcb and xkbcommon libraries that desktop systems have. |
+| `bitcoin-efficient-<version>-win64-setup.exe` | installer | 64-bit Windows |
+| `bitcoin-efficient-<version>-win64.zip` | all programs, without installer | 64-bit Windows |
+| `bitcoin-efficient-<version>-arm64-apple-darwin.dmg` | the GUI application | a Mac with Apple silicon and macOS 15 or later |
+| `bitcoin-efficient-<version>-arm64-apple-darwin.tar.gz` | the command-line programs | the same |
+| `SHA256SUMS` | checksums of the files above | |
+
+The archives and the zip file also contain the GPU miner,
+`miner/btce-miner.py`.
+
+All three builds use Berkeley DB 4.8 for wallets, so a wallet file can be
+moved between them. A build made from source on Ubuntu with
+`--with-incompatible-bdb` uses a newer Berkeley DB; the release programs
+cannot open a wallet that such a build has written.
+
+Things to know about the macOS build:
+
+* It is for Apple silicon only. There is no build for Macs with Intel
+  processors.
+* Qt comes from Homebrew's `qt@5`, which Homebrew plans to stop providing in
+  May 2027. Boost 1.84 and Berkeley DB 4.8 are built by
+  `.github/scripts/macos-libs.sh`.
+* It has no UPnP, NAT-PMP or ZeroMQ support.
+* The application is not signed by a registered developer, so macOS refuses
+  to open it at first. The user has to allow it under System Settings,
+  Privacy & Security.
 
 ## Tag and publish
 
-* Tag the commit the release was built from, for example `git tag v1.0`, and
-  push the tag.
-* Create a release on GitHub from the tag. Attach the Windows installer, the
-  Windows programs and `SHA256SUMS`, and paste in the release notes.
+* Tag the commit to release, for example `git tag v1.0`, and push the tag.
+* Create a release on GitHub from the tag, paste in the release notes and
+  publish it. The workflow starts by itself and attaches the files when it
+  has finished.
 * Say in the release that the programs are not code-signed and that the
   builds are not reproducible, so that users know what the checksums do and
-  do not prove.
-
+  do not prove: they show that a download is the file the workflow built,
+  not that the file was built from the published source.
 ## After the release
 
 * Set `_CLIENT_VERSION_IS_RELEASE` back to `false` on `master` and raise the
@@ -84,7 +135,7 @@ does not have them yet, and a release should not claim them:
 
 * Reproducible builds with Gitian or Guix, verified by several independent
   builders who sign the results.
-* Code signing for Windows and macOS, and macOS builds in general.
+* Code signing for Windows and macOS, and a macOS build for Intel processors.
 * Release candidates, release branches and backports.
 * Signed tags and a signed `SHA256SUMS.asc`.
 * Announcement channels such as a mailing list or a website with downloads.

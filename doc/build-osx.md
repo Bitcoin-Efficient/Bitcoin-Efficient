@@ -2,8 +2,11 @@
 
 **Updated for MacOS [11.2](https://www.apple.com/macos/big-sur/)**
 
-**Note:** This guide is inherited from Bitcoin Core. A build of Bitcoin Efficient
-on macOS has not been made, so the steps below have not been tested for it.
+**Note:** This guide is inherited from Bitcoin Core and its steps have not been
+tested for Bitcoin Efficient. The macOS programs of a release are built in a
+different way, on Apple silicon; the `macos` job in
+`.github/workflows/release.yml` shows the commands that work. Homebrew's Boost
+is too new for this code, so that job builds Boost 1.84 itself.
 
 This guide describes how to build bitcoin-efficientd, command-line utilities, and GUI on macOS
 

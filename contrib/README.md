@@ -65,8 +65,10 @@ with Gitian or Guix.
 
 ### [MacDeploy](/contrib/macdeploy) and [WinDeploy](/contrib/windeploy) ###
 Scripts and notes for packaging. The Windows installer is built with
-`make deploy` ([doc/build-windows.md](/doc/build-windows.md)). A macOS build
-of Bitcoin Efficient has not been made.
+`make deploy` ([doc/build-windows.md](/doc/build-windows.md)). The macOS
+application of a release is packaged by the release workflow instead
+([doc/release-process.md](/doc/release-process.md)); the scripts in MacDeploy
+are not used and do not work as they are.
 
 ### Packaging ###
 The [Debian](/contrib/debian) subfolder contains the copyright file.

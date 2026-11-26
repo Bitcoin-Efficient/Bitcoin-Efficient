@@ -17,9 +17,9 @@ GitHub.
 Requirements
 ============
 
-- Bitcoin Efficient is built from source. The supported build is the autotools
-  build on Ubuntu 22.04, including under WSL. Windows programs and an
-  installer are cross-compiled on Linux.
+- The release has programs for 64-bit Linux (glibc 2.34 or later), 64-bit
+  Windows, and Macs with Apple silicon and macOS 15 or later. To build from
+  source, use the autotools build on Ubuntu 22.04, including under WSL.
 - A node needs Bitcoin's whole history up to the fork block: about 900 GB to
   download and verify, and about a terabyte of disk space.
 - Keep Bitcoin Efficient separate from Bitcoin. Do not point it at a Bitcoin
@@ -144,8 +144,11 @@ Known limitations
 - A complete download of Bitcoin's history over the network has not been run
   from start to finish; the first 288,000 blocks and the last blocks below a
   fork block were tested.
-- The Windows installer has not been tested and the programs are not
-  code-signed. A macOS build has not been made.
+- The programs are not code-signed, so Windows and macOS warn about them, and
+  the builds are not reproducible.
+- The macOS programs are built and tested automatically, but nobody has used
+  the application by hand yet. They have no UPnP, NAT-PMP or ZeroMQ support,
+  and there is no build for Macs with Intel processors.
 - Descriptor wallets and multi-signature scripts have no post-quantum
   addresses.
 

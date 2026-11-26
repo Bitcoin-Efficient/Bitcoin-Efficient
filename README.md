@@ -113,10 +113,13 @@ on Bitcoin at the fork block.
 
 Building and testing
 --------------------
-Bitcoin Efficient is built from source. The autotools build is the supported
-one and is tested on Ubuntu 22.04, including under WSL. Dependencies are
-listed in [doc/build-unix.md](doc/build-unix.md). For a build with wallet and
-GUI:
+Releases come with programs for Linux, Windows and macOS, which a workflow
+builds when a release is published
+([doc/release-process.md](doc/release-process.md)). There is no release yet.
+
+To build from source, use the autotools build. It is tested on Ubuntu 22.04,
+including under WSL. Dependencies are listed in
+[doc/build-unix.md](doc/build-unix.md). For a build with wallet and GUI:
 
 ```text
 sudo apt-get install build-essential libtool autotools-dev automake pkg-config bsdmainutils python3 \
@@ -150,10 +153,13 @@ not run.
 Windows programs and an installer are cross-compiled on Linux, as described in
 [doc/build-windows.md](doc/build-windows.md). When built that way, the unit
 tests pass on Windows, a node mines both lanes, and the GUI and the GPU miner
-work. The installer has not been tested, and the programs are not code-signed.
-A macOS build needs Apple's SDK
-([contrib/macdeploy/README.md](contrib/macdeploy/README.md)) and is untested.
-The Visual Studio solution in `build_msvc` is not maintained.
+work. The release workflow runs the installer and starts the installed
+programs. The programs are not code-signed.
+
+The release workflow builds the macOS programs on an Apple silicon machine,
+runs the unit tests there, and starts the node and the GUI. Nobody has used
+the macOS application by hand yet. The Visual Studio solution in `build_msvc`
+is not maintained.
 
 For local development, use regtest. To try both lanes:
 

@@ -14,8 +14,8 @@ Start here
 
 Running
 -------
-Bitcoin Efficient is built from source; there are no downloads yet. After
-building, run one of:
+Releases come with programs for Linux, Windows and macOS; there is no release
+yet. After building from source, run one of:
 
 - `src/qt/bitcoin-efficient-qt` for the node with a graphical interface, or
 - `src/bitcoin-efficientd` for the node without one.
@@ -53,7 +53,8 @@ issues of `bitcoin/bitcoin` in them refer to the history of the code.
 
 - [Developer Notes](developer-notes.md)
 - [Productivity Notes](productivity.md)
-- [Release Process](release-process.md)
+- [Release Process](release-process.md), including the workflow that builds
+  the Linux, Windows and macOS programs
 - [Translation Process](translation_process.md)
 - [Translation Strings Policy](translation_strings_policy.md)
 - [JSON-RPC Interface](JSON-RPC-interface.md)

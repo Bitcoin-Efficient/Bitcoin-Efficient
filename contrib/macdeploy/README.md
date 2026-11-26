@@ -1,4 +1,4 @@
-> **Inherited from Bitcoin Core and not adapted.** A macOS build of Bitcoin Efficient has not been made.
+> **Inherited from Bitcoin Core and not adapted.** The macOS programs of a release are not packaged with these scripts but by the `macos` job in `.github/workflows/release.yml`, which uses Qt's `macdeployqt`. `macdeployqtplus` still looks for an application named `Bitcoin-Qt` and does not work as it is.
 
 # MacOS Deployment
 
