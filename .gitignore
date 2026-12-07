@@ -193,13 +193,26 @@ creator*
 /chainstate/
 btce-testlaunch/
 btce-prelaunch-*/
+# Blocks the stratum server kept because it could not reach its node
+btce-stratum-block-*.hex
 
-# The launch runbook, the launch tools and tests that stay local
+# Private, never published: the launch runbook, the pre-launch checker, the
+# tool that sets the launch parameters, and the tests that stay local.
 doc/btce-launch.md
 contrib/btce/set-launch-params.py
 contrib/btce/prelaunch-check.py
 test/functional/local_*.py
 /private/
+# The same files under any other name or in any other folder: copies,
+# backups, renamed or older versions, and what they write out.
+*prelaunch-check*
+*prelaunch_check*
+*set-launch-params*
+*set_launch_params*
+*btce-launch*
+# Public, and not to be ignored: the miner and the stratum server
+# (contrib/btce/btce-miner.py, btce-stratum.py, README.md) and the launch
+# parameters every build needs (src/btcelaunch.h).
 
 # Temporary files and editor leftovers
 *.tmp
