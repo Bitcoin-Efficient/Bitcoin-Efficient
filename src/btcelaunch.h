@@ -8,8 +8,8 @@
 /**
  * Bitcoin Efficient main network launch parameters.
  *
- * The fork block and the seeds are set once, when the network is launched; the
- * creator script may be recorded before that. Until FINAL is true the fork
+ * The fork block is set once, when the network is launched; the creator script
+ * and the seeds may be recorded before that. Until FINAL is true the fork
  * block is a placeholder, and the node only starts on the main network with
  * -prelaunch, which keeps it offline.
  */
@@ -24,7 +24,7 @@ static constexpr const char* FORK_HEADER_HEX{"00000020c9f2fb180168cdea1f02f16df6
 //! outputs of every block above the fork height. Empty means no creator share.
 static constexpr const char* CREATOR_SCRIPT_HEX{"522061dec7a93fc8de13bac028644374ce206feea9b2a0e03398673871dfffa5bf19"};
 //! Host names that resolve to Bitcoin Efficient nodes, separated by commas.
-static constexpr const char* DNS_SEEDS{""};
+static constexpr const char* DNS_SEEDS{"seed.bitcoinefficient.com"};
 } // namespace btce_launch
 
 #endif // BITCOINEFFICIENT_BTCELAUNCH_H

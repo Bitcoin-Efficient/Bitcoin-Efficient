@@ -21,6 +21,7 @@
 
 #include <boost/test/unit_test.hpp>
 
+#include <algorithm>
 #include <memory>
 #include <vector>
 
@@ -573,8 +574,11 @@ BOOST_AUTO_TEST_CASE(mainnet_parameters)
     BOOST_CHECK(chain->Base58Prefix(CChainParams::SCRIPT_ADDRESS) == std::vector<unsigned char>{92});
     BOOST_CHECK(chain->Base58Prefix(CChainParams::SECRET_KEY) == std::vector<unsigned char>{128});
     BOOST_CHECK(chain->FixedSeeds().empty());
+    // Bitcoin's seeds are used to find the shared history, never as seeds of
+    // this network.
+    BOOST_CHECK(!chain->BitcoinHistorySeeds().empty());
     for (const std::string& seed : chain->DNSSeeds()) {
-        BOOST_CHECK(seed.find("bitcoin") == std::string::npos);
+        BOOST_CHECK(std::count(chain->BitcoinHistorySeeds().begin(), chain->BitcoinHistorySeeds().end(), seed) == 0);
     }
 
     // Other chains keep one magic for the network and for files, and
