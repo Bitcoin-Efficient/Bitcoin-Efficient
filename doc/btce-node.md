@@ -88,6 +88,114 @@ without a block (specification, section 7). With one current ASIC, expect the
 first block after about two weeks; with a laptop GPU or a CPU, after about
 five weeks. Nothing confirms until the first block is mined.
 
+Every block pays 95 percent of its reward to its miner and 5 percent to the
+launch script (specification, 9.1). The node's miner, the GPU miner and the
+stratum server all build the coinbase that way.
+
+### With SHA-256 hardware
+
+`contrib/btce/btce-stratum.py` is a stratum server for the hashcash lane. It
+takes work from a node, hands it to any number of miners, and passes the
+blocks they find back to the node. It needs Python 3.7 or later and no other
+packages, and normally runs on the same machine as the node:
+
+```text
+src/bitcoin-efficientd -daemon -solomining
+contrib/btce/btce-stratum.py --rpccookiefile ~/.bitcoin-efficient/.cookie
+```
+
+`-solomining` is explained under "With a GPU" below. Start the server once
+the node has all blocks: a node with `-solomining` hands out work while it is
+still catching up, and that work is wasted. The server listens on TCP
+port 3333. Open that port to the miners, and keep the RPC port closed.
+
+A miner, or the service a miner is rented from, is given:
+
+| Setting | Value |
+| --- | --- |
+| Algorithm | SHA-256. AsicBoost (version rolling) is supported. |
+| Pool address | `stratum+tcp://<host name or address of the server>:3333` |
+| User name, or worker | the miner's own Bitcoin Efficient address. A dot and a name may follow it, to tell machines apart: `btce1q...xyz.rig1` |
+| Password | anything, such as `x`. `d=<number>` in it fixes the share difficulty, for example `d=500000`. |
+
+It is a solo server. A block pays the address in the user name of the miner
+that found it, and the launch share; the server keeps nothing and holds no
+funds. Any ordinary or post-quantum address of the network is accepted, and
+the node checks it. All workers on one connection must use the same address.
+
+Shares do not earn anything. They show the server that a miner is working
+and how fast. The share difficulty starts at 65,536 and then follows each
+miner's hash rate, so that a share arrives about every ten seconds. It is
+never higher than the difficulty of a block. A large amount of hash rate on
+one connection sends shares far too fast for the first seconds, until the
+difficulty has caught up. To avoid that, give the difficulty in the password:
+about 230,000 for every 100 TH/s, so `d=2300000` for 1 PH/s.
+
+What the server does, and its options:
+
+- It asks the node for its tip twice a second (`--poll`) and sends new work
+  as soon as the tip changes. It also sends new work every 15 seconds
+  (`--refresh`), because the target depends on the block's time while the
+  chain waits for a block.
+- Miners may move the block time forward by up to 7,000 seconds and may
+  change the version bits that BIP 320 leaves to them. The bits that name the
+  lane are not among them.
+- If the node cannot be reached when a block is found, the server tries three
+  times and then writes the block to `btce-stratum-block-<hash>.hex` in
+  `--block-dir`. Give the contents of that file to a node with `submitblock`.
+- `--max-connections` (1,000) limits the number of miners, and
+  `--idle-timeout` (600 seconds) disconnects a miner that sends nothing.
+- `--start-difficulty`, `--min-difficulty`, `--max-difficulty` and
+  `--share-interval` control the share difficulty.
+- `--listen` and `--port` set the address and port, `--tag` the text the
+  server puts into the coinbase of its blocks, and `--verbose` logs every
+  refused share. The server logs a summary once a minute.
+
+To keep it running, use a service. For example, as
+`/etc/systemd/system/btce-stratum.service`, with the node's user and paths:
+
+```text
+[Unit]
+Description=Bitcoin Efficient stratum server
+After=network-online.target bitcoin-efficientd.service
+
+[Service]
+User=bitcoin-efficient
+ExecStart=/usr/bin/python3 /usr/local/bin/btce-stratum.py --rpccookiefile /var/lib/bitcoin-efficientd/.cookie --block-dir /var/lib/btce-stratum
+StateDirectory=btce-stratum
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+```
+
+The server stops if it cannot reach the node when it starts, and the service
+then starts it again. Once it is running it outlasts a node that is
+restarted.
+
+Renting hash rate: the table shows when the first block is found, as likely
+sooner as later, if a constant hash rate mines from the fork block's time on
+and Bitcoin's difficulty at the fork block is 1.45 × 10^14.
+
+| Hash rate | First block after about |
+| --- | --- |
+| 200 TH/s (one machine) | 14 days |
+| 1 PH/s | 12 days |
+| 10 PH/s | 8 days |
+| 100 PH/s | 5 days |
+| 1 EH/s | 2 days |
+
+Ten times the hash rate brings the first block forward by little more than
+three days, and hash rate applied in the first days achieves almost nothing.
+It is cheaper to start late. Once blocks arrive, the difficulty follows the
+hash rate, and a miner with more than half of it could rewrite recent
+blocks (specification, section 12).
+
+The server has been tested with a client written for the purpose and with
+cpuminer. It has not yet been run with mining hardware or through a rental
+service.
+
 ### With a GPU
 
 `contrib/btce/btce-miner.py` mines either lane on an OpenCL device. It needs

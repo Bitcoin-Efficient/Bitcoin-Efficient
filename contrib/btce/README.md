@@ -42,3 +42,43 @@ miner on a new network must start its node with `-solomining`.
 `test/functional/feature_btce_miner.py` runs the miner against a node. Its
 OpenCL part uses any OpenCL device that works on the machine, including
 software ones, and is skipped if there is none.
+
+## btce-stratum.py
+
+A stratum server for the hashcash lane, for SHA-256 mining hardware. It takes
+work from a node with `getblocktemplate`, hands it to the miners that connect
+to it, and submits the blocks they find with `submitblock`.
+
+Requirements: Python 3.7 or later. It uses no other packages.
+
+```text
+btce-stratum.py --rpccookiefile ~/.bitcoin-efficient/.cookie
+btce-stratum.py --rpcurl http://node:8632 --rpcuser <user> --rpcpassword <password> --port 3333
+btce-stratum.py --help
+```
+
+A miner connects to `stratum+tcp://<host>:3333` with its own Bitcoin
+Efficient address as the user name, optionally followed by a dot and a worker
+name, and any password.
+
+- It is a solo server. A block pays the address of the miner that found it
+  and the output the node's template requires. Nothing is pooled, and the
+  server holds no funds.
+- The node checks each address. All workers on one connection must use the
+  same address.
+- The share difficulty follows each miner's hash rate, towards one share in
+  ten seconds (`--share-interval`). `d=<number>` in the password fixes it.
+  Shares only measure hash rate.
+- Version rolling (BIP 310) is offered for the bits BIP 320 leaves to miners.
+  The bits that name the lane cannot be rolled.
+- New work is sent when the chain tip changes and every 15 seconds
+  (`--refresh`).
+- A block that cannot be given to the node is written to
+  `btce-stratum-block-<hash>.hex` in `--block-dir`, for `submitblock`.
+- The node must run with `-solomining` while the network waits for its first
+  block.
+
+`doc/btce-node.md` has the other options, a sample service file and what to
+enter at a rental service. `test/functional/feature_btce_stratum.py` runs the
+server against a node and plays the miners. The server has not yet been run
+with mining hardware.

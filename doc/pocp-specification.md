@@ -765,6 +765,7 @@ Bitcoin does not have. The chains still share everything below it.
 | Post-quantum outputs (9.6) | `src/crypto/slhdsa.cpp` (SLH-DSA-SHA2-256s), `src/script/newfield.cpp` (New Field sequences and hashing), `src/script/interpreter.cpp`, `src/script/sign.cpp`, `src/quantumkey.cpp`; wallet in `src/wallet/scriptpubkeyman.cpp`; tested by `src/test/slhdsa_tests.cpp`, `src/test/quantum_tests.cpp` and `test/functional/feature_btce_quantum.py`, with a second implementation in `test/functional/test_framework/quantum.py` |
 | Download of the shared history (9.4) | `src/net.cpp`, `src/net_processing.cpp`, tested by `test/functional/feature_btce_bitcoin_history.py` |
 | GPU miner for both lanes | `contrib/btce/btce-miner.py`, tested by `test/functional/feature_btce_miner.py` |
+| Stratum server for the hashcash lane | `contrib/btce/btce-stratum.py`, tested by `test/functional/feature_btce_stratum.py` |
 | Reference miner (`generatetoaddress ... "post"`, `-postsize`) | `src/rpc/mining.cpp` |
 | Independent implementation of this document | `test/functional/test_framework/pocp.py` |
 | Unit tests and vectors | `src/test/pocp_tests.cpp`, `src/test/btce_tests.cpp` |

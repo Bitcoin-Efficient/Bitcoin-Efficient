@@ -80,7 +80,9 @@ the PoCP consensus rules.
   each day that passes without a block. With little mining hardware, the first
   block will take weeks.
 - `contrib/btce/btce-miner.py` mines both lanes on a GPU through OpenCL, using
-  the node's `getblocktemplate`.
+  the node's `getblocktemplate`. `contrib/btce/btce-stratum.py` is a stratum
+  server for SHA-256 mining hardware, on which every miner is paid at its own
+  address. See [How to mine](#how-to-mine).
 - The GUI has its own look in the logo's colours, with the wordmark above the
   navigation on the left side of the window. The Overview page shows the state
   of the fork and of the two lanes.
@@ -146,6 +148,7 @@ drives regtest nodes. Its Bitcoin Efficient tests are:
 | `feature_btce_unit.py` | Amounts in BTCE |
 | `feature_btce_quantum.py` | Post-quantum addresses, checked against a second Python implementation |
 | `feature_btce_miner.py` | The GPU miner; its OpenCL part needs `pyopencl` and a working OpenCL device and is skipped without them |
+| `feature_btce_stratum.py` | The stratum server, with miners played by the test |
 
 `feature_signet.py` and `p2p_dos_header_tree.py` need a live network and are
 not run.
@@ -175,6 +178,78 @@ src/bitcoin-efficient-cli -regtest stop
 
 [doc/btce-node.md](doc/btce-node.md) explains how to run a public node and
 mine. Never expose the RPC port to the internet.
+
+How to mine
+-----------
+A block is mined in one of the two lanes, and anyone can mine in either. A
+block pays 95 percent of its reward to the miner's own address and 5 percent
+to the launch script, as the consensus rules require
+([specification](doc/pocp-specification.md), 9.1). The mining tools add that
+second payment themselves. A block's reward can be spent after 100 further
+blocks.
+
+| You have | Lane | Use |
+| --- | --- | --- |
+| SHA-256 mining hardware (ASICs), your own or rented | hashcash | the stratum server, `contrib/btce/btce-stratum.py` |
+| A GPU | hashcash or PoST | the miner, `contrib/btce/btce-miner.py` |
+| Only a CPU | either | the node's `generatetoaddress`, for trying things out |
+
+All three need a Bitcoin Efficient address to be paid at. Get one from a
+wallet: the Receive page of `bitcoin-efficient-qt`, or
+`bitcoin-efficient-cli getnewaddress`.
+
+### With SHA-256 hardware
+
+Mining hardware speaks the stratum protocol, and the stratum server
+translates between it and a node. To use a stratum server that somebody else
+runs, you install nothing. Point the miner, or the rental service, at it:
+
+| Setting | Value |
+| --- | --- |
+| Algorithm | SHA-256 (with or without AsicBoost) |
+| Pool address | `stratum+tcp://<the server's host name>:3333` |
+| User name, or worker | your own Bitcoin Efficient address, optionally followed by a dot and a name for the machine: `btce1q...xyz.rig1` |
+| Password | anything, for example `x` |
+
+The address in the user name is where your blocks pay. The server is a solo
+server: it does not pool rewards, holds no funds, and whoever runs it gets
+nothing from your blocks. Shares only measure your hash rate.
+
+To run a stratum server yourself, you need a node and Python 3.7 or later:
+
+```text
+src/bitcoin-efficientd -daemon -solomining
+contrib/btce/btce-stratum.py --rpccookiefile ~/.bitcoin-efficient/.cookie
+```
+
+It listens on TCP port 3333 for any number of miners, each with its own
+address. `-solomining` is needed on the node while the network waits for its
+first block, and only on nodes that mine.
+
+### With a GPU
+
+```text
+pip install pyopencl numpy
+contrib/btce/btce-miner.py --selftest
+contrib/btce/btce-miner.py --rpccookiefile ~/.bitcoin-efficient/.cookie --address <your address> --lane hashcash
+contrib/btce/btce-miner.py --rpccookiefile ~/.bitcoin-efficient/.cookie --address <your address> --lane post --post-size 24
+```
+
+The miner takes its work from your own node. One instance mines one lane on
+one device.
+
+### What to expect
+
+Both lanes start at Bitcoin's difficulty and get twice as easy for every day
+that passes without a block. Until the first block, nobody is paid anything,
+and hash rate applied in the first days achieves very little: the same hash
+rate applied a week later counts over a hundred times as much. After the
+first block the difficulty rises until blocks arrive every twenty minutes in
+each lane.
+
+[doc/btce-node.md](doc/btce-node.md) has the details: how long the first block
+takes at different hash rates, the options of both tools, and what a stratum
+server needs from the machine it runs on.
 
 Contributing
 ------------

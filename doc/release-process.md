@@ -92,8 +92,8 @@ The workflow does not run the functional tests. Run them as described under
 | `bitcoin-efficient-<version>-arm64-apple-darwin.tar.gz` | the command-line programs | the same |
 | `SHA256SUMS` | checksums of the files above | |
 
-The archives and the zip file also contain the GPU miner,
-`miner/btce-miner.py`.
+The archives and the zip file also contain the GPU miner and the stratum
+server, `miner/btce-miner.py` and `miner/btce-stratum.py`.
 
 All three builds use Berkeley DB 4.8 for wallets, so a wallet file can be
 moved between them. A build made from source on Ubuntu with

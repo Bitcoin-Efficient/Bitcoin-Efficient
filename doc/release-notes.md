@@ -108,6 +108,9 @@ Mining
 
 - `contrib/btce/btce-miner.py` mines both lanes on a GPU through OpenCL, using
   the node's `getblocktemplate`.
+- `contrib/btce/btce-stratum.py` is a solo stratum server for SHA-256 mining
+  hardware in the hashcash lane. Each miner uses its own address as the user
+  name and is paid there for the blocks it finds.
 - `generatetoaddress <n> <address> <maxtries> post` mines PoST blocks with the
   node's built-in CPU miner.
 - `getblocktemplate` returns a `pocp` object with the PoST lane's parameters

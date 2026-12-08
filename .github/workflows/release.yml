@@ -146,7 +146,7 @@ jobs:
           strip "out/$name"/bin/*
           cp -r stage/share/man "out/$name/share/man"
           cp COPYING README.md doc/btce-node.md doc/release-notes.md "out/$name/"
-          cp contrib/btce/btce-miner.py contrib/btce/README.md "out/$name/miner/"
+          cp contrib/btce/btce-miner.py contrib/btce/btce-stratum.py contrib/btce/README.md "out/$name/miner/"
           tar -C out --owner=0 --group=0 -czf "upload/$name-x86_64-linux-gnu.tar.gz" "$name"
           echo "Shared libraries the programs need:"
           for program in "out/$name"/bin/*; do
@@ -166,7 +166,7 @@ jobs:
           cp release/*.exe "out/$name/"
           cp COPYING "out/$name/COPYING.txt"
           cp doc/README_windows.txt "out/$name/readme.txt"
-          cp contrib/btce/btce-miner.py contrib/btce/README.md "out/$name/miner/"
+          cp contrib/btce/btce-miner.py contrib/btce/btce-stratum.py contrib/btce/README.md "out/$name/miner/"
           (cd out && zip -q -r "../upload/$name-win64.zip" "$name")
           cp "$name-win64-setup.exe" upload/
           x86_64-w64-mingw32-strip -o tests/test_bitcoin.exe src/test/test_bitcoin.exe
@@ -290,7 +290,7 @@ jobs:
             strip "out/$name/bin/$program"
           done
           cp COPYING README.md doc/btce-node.md doc/release-notes.md "out/$name/"
-          cp contrib/btce/btce-miner.py contrib/btce/README.md "out/$name/miner/"
+          cp contrib/btce/btce-miner.py contrib/btce/btce-stratum.py contrib/btce/README.md "out/$name/miner/"
           tar -C out -czf "upload/$name-arm64-apple-darwin.tar.gz" "$name"
 
           # The application, with Qt copied into it.

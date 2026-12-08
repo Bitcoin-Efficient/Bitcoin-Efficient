@@ -291,6 +291,7 @@ BASE_SCRIPTS = [
     'feature_btce_unit.py',
     'feature_btce_quantum.py',
     'feature_btce_miner.py',
+    'feature_btce_stratum.py',
     'feature_settings.py',
     'rpc_getdescriptorinfo.py',
     'rpc_help.py',
