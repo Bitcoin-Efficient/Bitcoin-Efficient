@@ -214,6 +214,13 @@ test/functional/local_*.py
 # (contrib/btce/btce-miner.py, btce-stratum.py, README.md) and the launch
 # parameters every build needs (src/btcelaunch.h).
 
+# The whitepaper: only the finished PDF is published. The tools that build
+# it (whitepaper/tools: the source text, the figure script and the build
+# scripts) and anything else in that folder stay local.
+/whitepaper/*
+!/whitepaper/whitepaper.pdf
+whitepaper/tools/
+
 # Temporary files and editor leftovers
 *.tmp
 *.temp
