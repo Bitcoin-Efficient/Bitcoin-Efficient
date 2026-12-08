@@ -115,7 +115,7 @@ A miner, or the service a miner is rented from, is given:
 | Setting | Value |
 | --- | --- |
 | Algorithm | SHA-256. AsicBoost (version rolling) is supported. |
-| Pool address | `stratum+tcp://<host name or address of the server>:3333` |
+| Pool address | `stratum+tcp://<host name or address of the server>:3333`. The project's first node runs a server at `stratum+tcp://seed.bitcoinefficient.com:3333`. |
 | User name, or worker | the miner's own Bitcoin Efficient address. A dot and a name may follow it, to tell machines apart: `btce1q...xyz.rig1` |
 | Password | anything, such as `x`. `d=<number>` in it fixes the share difficulty, for example `d=500000`. |
 
@@ -194,8 +194,8 @@ hash rate, and a miner with more than half of it could rewrite recent
 blocks (specification, section 12).
 
 The server has been tested with a client written for the purpose and with
-cpuminer. It has not yet been run with mining hardware or through a rental
-service.
+cpuminer, and on the main network it hands out work. It has not yet been run
+with mining hardware or through a rental service.
 
 ### With a GPU
 

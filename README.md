@@ -208,12 +208,13 @@ wallet: the Receive page of `bitcoin-efficient-qt`, or
 
 Mining hardware speaks the stratum protocol, and the stratum server
 translates between it and a node. To use a stratum server that somebody else
-runs, you install nothing. Point the miner, or the rental service, at it:
+runs, you install nothing. Point the miner, or the rental service, at it. The
+project's first node runs one, open to everyone:
 
 | Setting | Value |
 | --- | --- |
 | Algorithm | SHA-256 (with or without AsicBoost) |
-| Pool address | `stratum+tcp://<the server's host name>:3333` |
+| Pool address | `stratum+tcp://seed.bitcoinefficient.com:3333`, or any other server's host name and port |
 | User name, or worker | your own Bitcoin Efficient address, optionally followed by a dot and a name for the machine: `btce1q...xyz.rig1` |
 | Password | anything, for example `x` |
 
