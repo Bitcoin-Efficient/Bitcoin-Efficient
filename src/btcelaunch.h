@@ -15,11 +15,11 @@
  */
 namespace btce_launch {
 //! Whether the values below are the ones the network launched with.
-static constexpr bool FINAL{false};
+static constexpr bool FINAL{true};
 //! Height of the last block shared with Bitcoin.
-static constexpr int FORK_HEIGHT{976071};
+static constexpr int FORK_HEIGHT{979220};
 //! The 80-byte header of that block.
-static constexpr const char* FORK_HEADER_HEX{"00000020c9f2fb180168cdea1f02f16df654c4198d6a236a3d5c01000000000000000000a3e566d09a11fe648313e7b5cf7111e0ed0ab5db30b3a5718fcd60e6dfa060877e86fa6a731602172f530347"};
+static constexpr const char* FORK_HEADER_HEX{"0060ce26a3cb865008edbc1288c657d73f8597d8a83307595d0f00000000000000000000b3382385977305ec7a130417d00139ec4bf78632a76cc482ced04f841fbf7f058450176ba3f001174a14b8e2"};
 //! scriptPubKey that receives the creator share, five percent of the coinbase
 //! outputs of every block above the fork height. Empty means no creator share.
 static constexpr const char* CREATOR_SCRIPT_HEX{"522061dec7a93fc8de13bac028644374ce206feea9b2a0e03398673871dfffa5bf19"};

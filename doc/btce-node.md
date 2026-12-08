@@ -4,9 +4,10 @@ Read [pocp-specification.md](pocp-specification.md) first, especially
 section 12. It lists the known weaknesses of the consensus design, which has
 not been independently reviewed.
 
-The main network can only be started once its launch parameters in
-`src/btcelaunch.h` are final. Until then, a build refuses to start the main
-network, except offline with `-prelaunch`.
+The main network was launched on 8 December 2026. Its fork block is Bitcoin
+block 979,220, `00000000000000000000513b3ff7e464acb89257caa2afad72bd929b95803831`,
+and the launch parameters in `src/btcelaunch.h` are final. `-prelaunch` starts
+a node without any network activity, for example to create a wallet offline.
 
 | | |
 | --- | --- |

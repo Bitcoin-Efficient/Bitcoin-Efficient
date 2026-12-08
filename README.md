@@ -7,9 +7,10 @@ Welcome to Bitcoin Efficient!
 
 **Bitcoin Efficient (BTCE)** is a hard fork of Bitcoin's history, based on
 [this proposal](https://github.com/Mentors4EDU/bip-amkn-posthyb/blob/main/bip-draft.mediawiki).
-It keeps Bitcoin's history and unspent balances up to a fork block, which is
-chosen when the network launches, and applies Proof of Computation rules to
-every block after it.
+It keeps Bitcoin's history and unspent balances up to a fork block and applies
+Proof of Computation rules to every block after it. The main network was
+launched on 8 December 2026 with Bitcoin block 979,220 as its fork block
+(`00000000000000000000513b3ff7e464acb89257caa2afad72bd929b95803831`).
 
 What is Bitcoin Efficient?
 ----------------------------
@@ -102,8 +103,8 @@ the PoCP consensus rules.
   `bitcoin-efficient.conf`; `bitcoin.conf` is ignored.
 - The fork block and the other launch parameters are recorded in
   `src/btcelaunch.h`, and every node on the network must be built with the
-  same values. Until those parameters are final, a build will only start the
-  main network offline, with `-prelaunch`.
+  same values. They are final: the fork block is Bitcoin block 979,220, and
+  `-prelaunch` starts the node without any network activity.
   [doc/btce-node.md](doc/btce-node.md) explains how to run a node and mine.
 - There is no BTCE test network or signet, so `-testnet` and `-signet` are
   refused. Development uses regtest.
@@ -121,7 +122,8 @@ Building and testing
 --------------------
 Releases come with programs for Linux, Windows and macOS, which a workflow
 builds when a release is published
-([doc/release-process.md](doc/release-process.md)). There is no release yet.
+([doc/release-process.md](doc/release-process.md)). They are attached to the
+releases on the repository's Releases page, with their checksums.
 
 To build from source, use the autotools build. It is tested on Ubuntu 22.04,
 including under WSL. Dependencies are listed in

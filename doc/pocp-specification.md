@@ -11,8 +11,9 @@ one concrete interpretation of the PoCP outline in the
 [proposal](https://github.com/Mentors4EDU/bip-amkn-posthyb/blob/main/bip-draft.mediawiki),
 which names the ingredients but leaves the formats, parameters and arithmetic
 open. Each of those choices was made for this implementation and has not been
-reviewed by anyone else. Section 12 lists the known weaknesses. None of this
-has run on a public network yet.
+reviewed by anyone else. Section 12 lists the known weaknesses. The main
+network was launched with these rules on 8 December 2026 and has no track
+record yet.
 
 The [whitepaper](../whitepaper/whitepaper.pdf) gives an overview of the
 design. Where the two differ, this document is the one that holds.
@@ -59,14 +60,14 @@ specified in 9.6.
 ## 3. Fork point
 
 Bitcoin Efficient shares Bitcoin's block chain up to and including one block,
-the *fork block*. It is chosen when the network is launched and is either
-Bitcoin's tip at that moment or a block a few below it. Its height and 80-byte
-header are recorded in `src/btcelaunch.h`, and every node on the network is
-built with the same values.
+the *fork block*. It was chosen when the network was launched, six blocks
+below Bitcoin's tip at that moment. Its height and 80-byte header are recorded
+in `src/btcelaunch.h`, and every node on the network is built with the same
+values.
 
-Until then, that file holds a placeholder, Bitcoin block 976071
-(`00000000000000000001c1bd8c04a9fa521849adc934e30c11a32f059c9dc7fa`), and the
-node does not join a network.
+The fork block of the main network is Bitcoin block 979220,
+`00000000000000000000513b3ff7e464acb89257caa2afad72bd929b95803831`, with the
+timestamp 1796690052 (8 December 2026, 00:34:12 UTC) and `nBits` `0x1701f0a3`.
 
 Let `F` be the fork block's height. A block at height `F` is valid only if it
 is the fork block. Blocks at heights up to `F` follow Bitcoin's rules. Taproot
@@ -290,7 +291,10 @@ is the active chain, as in Bitcoin.
 ### 9.1 Launch share
 
 The network has one *launch script*, a `scriptPubKey` set at launch together
-with the fork block and recorded in `src/btcelaunch.h`. In every block above
+with the fork block and recorded in `src/btcelaunch.h`. On the main network
+it is the post-quantum output (9.6)
+`522061dec7a93fc8de13bac028644374ce206feea9b2a0e03398673871dfffa5bf19`, the
+address `btce1zv80v02fler0p8wkq9pjyxaxwyph7a2dj5rsr8xr88pcalla9huvsz04rda`. In every block above
 `F`, the coinbase outputs whose `scriptPubKey` equals the launch script must
 together hold at least
 
@@ -350,8 +354,8 @@ SHA-256("Bitcoin Efficient main network") with the top bit of each byte set.
 Private keys keep Bitcoin's encoding because a key that controls coins at the
 fork block controls them on both chains. Block files on disk keep Bitcoin's
 marker `f9 be b4 d9`, so that the shared history can be imported from a
-Bitcoin node's block files. DNS seeds are set at launch. There are no fixed
-seeds, and there is no BTCE test network or signet.
+Bitcoin node's block files. The DNS seed is `seed.bitcoinefficient.com`.
+There are no fixed seeds, and there is no BTCE test network or signet.
 
 ### 9.4 Download of the shared history
 
@@ -534,10 +538,10 @@ until they are sent to a new address.
 
 | Parameter | Main network | Regtest |
 | --- | --- | --- |
-| Fork height `F` | set at launch | none unless `-btceforkheight=<n>` |
+| Fork height `F` | 979220 | none unless `-btceforkheight=<n>` |
 | Hashcash limit | `2^224 - 1` | `2^255 - 1` |
 | PoST limit | `2^232 - 1` | `2^255 - 1` |
-| Initial hashcash `nBits` | the fork block's `nBits` | `0x207fffff` |
+| Initial hashcash `nBits` | the fork block's `nBits`, `0x1701f0a3` | `0x207fffff` |
 | Initial PoST `nBits` | the fork block's `nBits` | `0x207fffff` |
 | Lane spacing `S` | 1200 s | 1200 s |
 | Half-life `Hl` | 86400 s | 86400 s |
@@ -546,7 +550,7 @@ until they are sent to a new address.
 | Epoch length `E` | 2016 | 20 |
 | Seed lag `L` | 144 | 2 |
 | Consecutive PoST limit `C` | 3 | 3 |
-| Launch script | set at launch | none unless given at startup |
+| Launch script | the script in 9.1 | none unless given at startup |
 | Launch share | 5 percent | 5 percent |
 | Post-quantum outputs (9.6) | above `F` | above the fork height, if there is one |
 
@@ -607,7 +611,9 @@ seconds after the fork block's (`time(P)`, `time(B)`, `n`, resulting `nBits`):
     hashcash   1209600  1220400    1   0x19008837    one hour past it
     PoST       1209600  1210200    0   0x1900859c    the other lane is unaffected
 
-Seed heights with `F` = 976071 and the main network's `E` and `L`: blocks
+Seed heights with the main network's `E` and `L`. On the main network,
+`F` = 979220: blocks 979221 to 981236 use block 979220, and blocks 981237 to
+983252 use block 981092. With `F` = 976071, as in the unit tests: blocks
 976072 to 978087 use block 976071, blocks 978088 to 980103 use block 977943.
 
 More vectors are in `src/test/pocp_tests.cpp`.
@@ -659,12 +665,13 @@ coinbase transaction and the proof, 32 to 57 kB per PoST block on the main
 network, to check a PoST block.
 
 **Launch difficulty.** Both lanes start at Bitcoin's difficulty at the fork
-block, about 5.8e23 expected hashes per hashcash block for block 976071. No
-share of Bitcoin's hash rate can be assumed to follow, so the network starts
-by waiting: section 7 doubles both targets for every day without a block. A
-simulation of the hashcash lane with the model in
-`test/functional/test_framework/pocp.py`, for a miner that starts an hour
-after the fork block, gave these medians over 15 runs:
+block, about 6.2e23 expected hashes per hashcash block. No share of Bitcoin's
+hash rate can be assumed to follow, so the network starts by waiting:
+section 7 doubles both targets for every day without a block. A simulation of
+the hashcash lane with the model in `test/functional/test_framework/pocp.py`,
+for a miner that starts an hour after the fork block, gave these medians over
+15 runs. It was run before launch with the difficulty of Bitcoin block 976071,
+which was 7 percent lower; that shifts the times by about two hours:
 
 | Hash rate | First block after | About 72 blocks a day from |
 | --- | --- | --- |

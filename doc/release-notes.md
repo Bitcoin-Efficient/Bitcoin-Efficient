@@ -1,10 +1,11 @@
 Bitcoin Efficient 1.0 release notes
 ===================================
 
-Bitcoin Efficient 1.0 is the first version. It has not been released yet: the
-main network starts once its launch parameters (the fork block and the DNS
-seeds) are final. Until then, a build only runs the main network offline, with
-`-prelaunch`, and regtest for development.
+Bitcoin Efficient 1.0 is the first version, and the one the main network was
+launched with on 8 December 2026. The fork block is Bitcoin block 979,220
+(`00000000000000000000513b3ff7e464acb89257caa2afad72bd929b95803831`), the
+DNS seed is `seed.bitcoinefficient.com`, and the launch share is paid to
+`btce1zv80v02fler0p8wkq9pjyxaxwyph7a2dj5rsr8xr88pcalla9huvsz04rda`.
 
 Version 1.0 is built on Bitcoin Core at upstream commit `fa2a5b8f3aeb`
 (March 2021). Read [pocp-specification.md](pocp-specification.md), especially
