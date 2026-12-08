@@ -8,19 +8,22 @@ repository implements.
 
 This is version 1.0: the rules that Bitcoin Efficient 1.0 implements. They are
 one concrete interpretation of the PoCP outline in the
-[whitepaper](https://github.com/Mentors4EDU/bip-amkn-posthyb/blob/main/bip-draft.mediawiki),
+[proposal](https://github.com/Mentors4EDU/bip-amkn-posthyb/blob/main/bip-draft.mediawiki),
 which names the ingredients but leaves the formats, parameters and arithmetic
 open. Each of those choices was made for this implementation and has not been
 reviewed by anyone else. Section 12 lists the known weaknesses. None of this
 has run on a public network yet.
 
-## 2. Relationship to the whitepaper
+The [whitepaper](../whitepaper/whitepaper.pdf) gives an overview of the
+design. Where the two differ, this document is the one that holds.
 
-The whitepaper asks for a PoW/PoST hybrid selected by an `algoType`, which keeps
+## 2. Relationship to the proposal
+
+The proposal asks for a PoW/PoST hybrid selected by an `algoType`, which keeps
 SHA-256 hashcash mining usable and adds a storage-based proof that is checked as
 a form of verifiable computing. Its `PoCP` function lists six inputs:
 
-| Whitepaper input | In this specification |
+| Proposal input | In this specification |
 | --- | --- |
 | `transaction` | The block's transactions, committed by the header as in Bitcoin |
 | `epoch_time` | The PoST epoch and its seed block (6.1) |
@@ -29,28 +32,28 @@ a form of verifiable computing. Its `PoCP` function lists six inputs:
 | `key` | The 32-byte datastore key chosen by the miner (6.2) |
 | `hashType` | One byte naming the datastore hash construction (6.2) |
 
-Not covered, because the whitepaper defers them or gives no construction:
+Not covered, because the proposal defers them or gives no construction:
 
-- A signature scheme proven to rest on an NP-complete problem. The whitepaper
+- A signature scheme proven to rest on an NP-complete problem. The proposal
   does not specify a signature scheme. Classic McEliece, which it mentions, is
   a key encapsulation mechanism and cannot produce signatures, and "quantum
   diceware" and "quantum recursive hashing" are not defined. The new address
   type (9.6) therefore uses SLH-DSA, the stateless hash-based signature scheme
   of FIPS 205, at its highest security category. It also incorporates the
   mathematics of the author's New Field proposal, which is what the
-  whitepaper's "variation of hashing" refers to, as layered hashing of the
-  message being signed. No signature scheme in use, including this one, is
-  known to be NP-complete in the sense the whitepaper hopes for.
+  "variation of hashing" in the hard fork proposal refers to, as layered
+  hashing of the message being signed. No signature scheme in use, including
+  this one, is known to be NP-complete in the sense the proposal hopes for.
 - A change to the amounts on the chain. Outputs and the subsidy schedule are
   the same as Bitcoin's and are counted in satoshis, and the limit remains
   2,100,000,000,000,000 satoshis. Amounts are displayed in a smaller unit than
   Bitcoin's, in which that limit is 21 billion BTCE (9.5).
 
-Three rules here do not come from the whitepaper: the launch share (9.1), the
+Three rules here do not come from the proposal: the launch share (9.1), the
 signature hash that separates Bitcoin Efficient transactions from Bitcoin's
 (9.2) and the network identity (9.3). Neither does the way a node obtains the
 history it shares with Bitcoin (9.4), nor the unit in which amounts are
-written (9.5). The post-quantum address type the whitepaper asks for is
+written (9.5). The post-quantum address type the proposal asks for is
 specified in 9.6.
 
 ## 3. Fork point

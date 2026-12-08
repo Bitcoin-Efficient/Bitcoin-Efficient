@@ -19,6 +19,10 @@ of two lanes selected by an `algoType` in the block version: SHA-256 hashcash,
 which existing mining hardware can keep using, or a storage-based proof (PoST)
 over a datastore the miner builds for each epoch.
 
+The [whitepaper](whitepaper/whitepaper.pdf), *Bitcoin Efficient: A
+Post-Quantum, Verifiable Compute Hardfork of Bitcoin*, describes the design,
+its parameters and its known limitations.
+
 The rules are specified in [doc/pocp-specification.md](doc/pocp-specification.md)
 and implemented in this repository. They turn the proposal's outline into a
 concrete design. That design has not been independently reviewed, and
