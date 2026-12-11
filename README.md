@@ -26,9 +26,10 @@ its parameters and its known limitations.
 
 The rules are specified in [doc/pocp-specification.md](doc/pocp-specification.md)
 and implemented in this repository. They turn the proposal's outline into a
-concrete design. That design has not been independently reviewed, and
-section 12 of the specification lists its known weaknesses. Its energy use has
-not been measured against hashcash.
+concrete design. The network launched on 8 December 2026 at Bitcoin block
+979220. That design has not been independently reviewed, and section 12 of the
+specification lists its known weaknesses. Its energy use has not been measured
+against hashcash.
 
 Version 1.0 also adds the post-quantum address type the proposal calls for.
 Coins sent to such an address can only be spent with an SLH-DSA-SHA2-256s
@@ -166,8 +167,8 @@ work. The release workflow runs the installer and starts the installed
 programs. The programs are not code-signed.
 
 The release workflow builds the macOS programs on an Apple silicon machine,
-runs the unit tests there, and starts the node and the GUI. Nobody has used
-the macOS application by hand yet. The Visual Studio solution in `build_msvc`
+runs the unit tests there, and starts the node and the GUI. The macOS GUI
+has not been used on a Mac by hand yet. The Visual Studio solution in `build_msvc`
 is not maintained.
 
 For local development, use regtest. To try both lanes:

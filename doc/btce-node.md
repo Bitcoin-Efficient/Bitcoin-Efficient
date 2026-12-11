@@ -193,9 +193,9 @@ It is cheaper to start late. Once blocks arrive, the difficulty follows the
 hash rate, and a miner with more than half of it could rewrite recent
 blocks (specification, section 12).
 
-The server has been tested with a client written for the purpose and with
-cpuminer, and on the main network it hands out work. It has not yet been run
-with mining hardware or through a rental service.
+The server has been tested with a client written for the purpose, with cpuminer,
+and on the live main network with SHA-256 hardware rented through
+MiningRigRentals. It has not yet found a block.
 
 ### With a GPU
 

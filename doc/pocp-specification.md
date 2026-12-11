@@ -11,9 +11,8 @@ one concrete interpretation of the PoCP outline in the
 [proposal](https://github.com/Mentors4EDU/bip-amkn-posthyb/blob/main/bip-draft.mediawiki),
 which names the ingredients but leaves the formats, parameters and arithmetic
 open. Each of those choices was made for this implementation and has not been
-reviewed by anyone else. Section 12 lists the known weaknesses. The main
-network was launched with these rules on 8 December 2026 and has no track
-record yet.
+reviewed by anyone else. Section 12 lists the known weaknesses. The live main
+network launched with these rules on 8 December 2026 at Bitcoin block 979220.
 
 The [whitepaper](../whitepaper/whitepaper.pdf) gives an overview of the
 design. Where the two differ, this document is the one that holds.
@@ -665,9 +664,9 @@ coinbase transaction and the proof, 32 to 57 kB per PoST block on the main
 network, to check a PoST block.
 
 **Launch difficulty.** Both lanes start at Bitcoin's difficulty at the fork
-block, about 6.2e23 expected hashes per hashcash block. No share of Bitcoin's
-hash rate can be assumed to follow, so the network starts by waiting:
-section 7 doubles both targets for every day without a block. A simulation of
+block, about 6.2e23 expected hashes per hashcash block. The live main network
+started with no assumption that Bitcoin's hash rate would follow. Section 7
+doubles both targets for every day without a block. A simulation of
 the hashcash lane with the model in `test/functional/test_framework/pocp.py`,
 for a miner that starts an hour after the fork block, gave these medians over
 15 runs. It was run before launch with the difficulty of Bitcoin block 976071,
@@ -713,7 +712,7 @@ trees still rely on SHA-256. A quantum computer would give a quadratic
 speed-up in the search for a hashcash block, and this specification does not
 address that.
 
-**The post-quantum rule is new and unreviewed.** SLH-DSA itself is a
+**The post-quantum rule is unreviewed.** SLH-DSA itself is a
 standard and is used here unchanged. Its implementation in
 `src/crypto/slhdsa.cpp` was written for this project. It reproduces all 66 of
 NIST's test vectors for this parameter set (10 key generations, 28 signatures
@@ -756,7 +755,8 @@ back. Should Bitcoin nodes stop serving such clients, new nodes depend on
 peers of their own network that kept the history, or on importing block
 files. The download was tested against a simulated Bitcoin node and, on the
 Bitcoin network, for the first 288,000 blocks and for the last blocks below a
-fork block; a complete download of the history this way has not been run.
+fork block. The first live node also downloaded and validated Bitcoin's blocks
+977572 through 979220 directly from Bitcoin nodes.
 
 **The fork block can be orphaned.** If the fork block is Bitcoin's tip at
 launch and Bitcoin then replaces it, Bitcoin Efficient keeps a block that

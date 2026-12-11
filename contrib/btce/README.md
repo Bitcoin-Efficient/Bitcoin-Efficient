@@ -75,10 +75,10 @@ name, and any password.
   (`--refresh`).
 - A block that cannot be given to the node is written to
   `btce-stratum-block-<hash>.hex` in `--block-dir`, for `submitblock`.
-- The node must run with `-solomining` while the network waits for its first
-  block.
+- The node should run with `-solomining` until a block has been found.
 
 `doc/btce-node.md` has the other options, a sample service file and what to
 enter at a rental service. `test/functional/feature_btce_stratum.py` runs the
-server against a node and plays the miners. The server has not yet been run
-with mining hardware.
+server against a node and plays the miners. The live main-network server has
+been used by SHA-256 hardware rented through MiningRigRentals. It has not yet
+found a block.

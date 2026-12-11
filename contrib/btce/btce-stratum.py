@@ -58,16 +58,26 @@ EXTRANONCE1_SIZE = 4
 EXTRANONCE2_SIZE = 8
 MAX_LINE = 8192
 MAX_WRITE_BUFFER = 1 << 20
-MAX_JOBS = 16
+# Work stays valid this long after it was sent, on any connection that mines to the same address.
+# Rental services reconnect often and pass on shares for work they were sent on an earlier connection.
+JOB_LIFETIME = 600
+# A miner that reconnects may ask for the extranonce it had before, by naming its session. It gets it
+# unless a connection that has sent something within this many seconds is using it.
+SESSION_BUSY = 30
+# The hash rate in the log is measured over this many seconds.
+RATE_WINDOW = 300
 # How far a miner may move a job's time forward. Blocks more than two hours
 # ahead of the node's clock are invalid.
 MAX_TIME_ROLL = 7000
 MAX_CONSECUTIVE_REJECTS = 200
-# The share difficulty is looked at again after this many shares, or after the time in which
-# that many were expected. Fewer shares say too little about a miner's hash rate.
-RETARGET_SHARES = 24
+# The share difficulty is looked at again after the time in which this many shares are expected,
+# and lowered for a miner that has been silent for the time of IDLE_SHARES. It changes no more
+# often than that: every change means new work for the miner.
+RETARGET_SHARES = 6
+IDLE_SHARES = 30
 ADDRESS_PATTERN = re.compile(r"[A-Za-z0-9]{14,100}")
 HEX_8 = re.compile(r"[0-9a-fA-F]{8}")
+HEX_SESSION = re.compile(r"[0-9a-fA-F]{%d}" % (2 * EXTRANONCE1_SIZE))
 HEX_EXTRANONCE2 = re.compile(r"[0-9a-fA-F]{%d}" % (2 * EXTRANONCE2_SIZE))
 
 # Error codes miners know.
@@ -273,7 +283,7 @@ class Work:
         return header + compact_size(1 + len(self.transactions)) + coinbase + b"".join(bytes.fromhex(tx) for tx in self.transactions)
 
 
-Job = collections.namedtuple("Job", "work before after difficulty target seen")
+Job = collections.namedtuple("Job", "work before after difficulty target seen script created")
 
 
 # Miners
@@ -295,15 +305,15 @@ class Connection:
         self.difficulty = server.args.start_difficulty
         self.fixed_difficulty = False
         self.sent_difficulty = None
-        self.jobs = collections.OrderedDict()
-        self.job_count = 0
         now = time.monotonic()
         self.window_start = now
         self.window_shares = 0
         self.started = now
+        self.last_active = now
         self.accepted = 0
         self.rejected = 0
         self.consecutive_rejects = 0
+        self.reject_reasons = collections.Counter()
         self.work_done = 0.0
 
     @property
@@ -351,19 +361,17 @@ class Connection:
         if self.sent_difficulty != difficulty:
             self.sent_difficulty = difficulty
             self.send({"id": None, "method": "mining.set_difficulty", "params": [int(difficulty) if difficulty == int(difficulty) else difficulty]})
-        if clean:
-            self.jobs.clear()
-        self.job_count += 1
-        job_id = "{:x}".format(self.job_count)
         before, after = work.coinbase_parts(self.payout_script, self.server.tag)
-        self.jobs[job_id] = Job(work, before + self.extranonce1, after, difficulty, max(share_target(difficulty), work.target), set())
-        while len(self.jobs) > MAX_JOBS:
-            self.jobs.popitem(last=False)
+        job_id = self.server.add_job(Job(work, before + self.extranonce1, after, difficulty, max(share_target(difficulty), work.target),
+                                         set(), self.payout_script, time.monotonic()))
         # Miners expect the previous block hash with each of its eight words byte-swapped.
         previous = b"".join(work.previous_bytes[i:i + 4][::-1] for i in range(0, 32, 4))
+        # Every job is sent as one that replaces the miner's work. Some mining hardware stays on
+        # the work it has when it is told that it need not hurry, and rental services pass on
+        # shares for the newest job only. Shares for earlier jobs are still taken here.
         self.send({"id": None, "method": "mining.notify", "params": [
             job_id, previous.hex(), before.hex(), after.hex(), [h.hex() for h in work.branch],
-            "{:08x}".format(work.version), "{:08x}".format(work.bits), "{:08x}".format(work.time), clean]})
+            "{:08x}".format(work.version), "{:08x}".format(work.bits), "{:08x}".format(work.time), True]})
 
     def set_difficulty(self, difficulty):
         difficulty = min(self.server.args.max_difficulty, max(self.server.args.min_difficulty, difficulty))
@@ -379,9 +387,9 @@ class Connection:
             return
         interval = self.server.args.share_interval
         elapsed = now - self.window_start
-        if self.window_shares >= RETARGET_SHARES or (self.window_shares > 0 and elapsed >= RETARGET_SHARES * interval):
-            factor = self.window_shares * interval / max(elapsed, 0.001)
-        elif self.window_shares == 0 and elapsed >= 6 * interval:
+        if self.window_shares > 0 and elapsed >= RETARGET_SHARES * interval:
+            factor = self.window_shares * interval / elapsed
+        elif self.window_shares == 0 and elapsed >= IDLE_SHARES * interval:
             factor = 0.25
         else:
             return
@@ -392,6 +400,7 @@ class Connection:
         self.set_difficulty(2.0 ** round(math.log2(difficulty)))
 
     async def process(self, message):
+        self.last_active = time.monotonic()
         request_id = message.get("id")
         method = message.get("method")
         if not isinstance(method, str):
@@ -432,6 +441,7 @@ class Connection:
             if method == "mining.submit":
                 self.rejected += 1
                 self.consecutive_rejects += 1
+                self.reject_reasons[e.message] += 1
                 if self.server.args.verbose:
                     log("share from {} refused: {}".format(self.describe(), e.message))
                 if self.consecutive_rejects >= MAX_CONSECUTIVE_REJECTS:
@@ -447,6 +457,12 @@ class Connection:
         return []
 
     async def on_subscribe(self, params):
+        if not self.subscribed and len(params) > 1 and isinstance(params[1], str) and HEX_SESSION.fullmatch(params[1]):
+            # The miner had a session before and asks to go on with it. Rental services reconnect
+            # often, and their machines go on with the extranonce they had.
+            wanted = bytes.fromhex(params[1])
+            if self.server.extranonce_free(wanted, self):
+                self.extranonce1 = wanted
         self.subscribed = True
         if params:
             self.agent = printable(params[0])
@@ -511,15 +527,23 @@ class Connection:
         if params[0] not in self.workers:
             raise Reject(ERROR_UNAUTHORIZED, "Unauthorized worker")
         job_id, extranonce2, time_hex, nonce_hex = params[1:5]
-        job = self.jobs.get(job_id) if isinstance(job_id, str) else None
+        # The work may have been sent on another connection of the same miner: it pays the same
+        # address and carries the extranonce it was sent with.
+        job = self.server.jobs.get(job_id) if isinstance(job_id, str) else None
         current = self.server.work
-        if job is None or current is None or job.work.previous != current.previous:
+        if job is None or current is None or job.script != self.payout_script or job.work.previous != current.previous:
             raise Reject(ERROR_STALE, "Job not found")
         if not (HEX_EXTRANONCE2.fullmatch(extranonce2) and HEX_8.fullmatch(time_hex) and HEX_8.fullmatch(nonce_hex)):
             raise ValueError
         work = job.work
         block_time, nonce = int(time_hex, 16), int(nonce_hex, 16)
-        if not work.time <= block_time <= work.time + MAX_TIME_ROLL:
+        # Some miners keep an older nTime with a newly received job. Accept it for the
+        # server's share window, as long as it is within the block-template grace period.
+        # The node decides whether a block made with it is valid by submitting it only
+        # if the share meets the network target.
+        if work.time - MAX_TIME_ROLL <= block_time <= work.time + MAX_TIME_ROLL:
+            pass
+        else:
             raise Reject(ERROR_OTHER, "Time out of range")
         version = work.version
         if len(params) > 5 and params[5] is not None:
@@ -545,6 +569,7 @@ class Connection:
         job.seen.add(key)
         self.accepted += 1
         self.work_done += job.difficulty
+        self.server.shares.append((time.monotonic(), job.difficulty))
         self.window_shares += 1
         if value <= work.target:
             await self.server.submit_block(self, work, header, coinbase, block_hash[::-1].hex())
@@ -560,6 +585,10 @@ class Server:
         self.connections = set()
         self.work = None
         self.work_time = 0.0
+        self.jobs = collections.OrderedDict()
+        self.job_count = 0
+        self.shares = collections.deque()
+        self.started = time.monotonic()
         self.scripts = {}
         self.blocks = 0
         self.problem = None
@@ -569,6 +598,21 @@ class Server:
 
     async def call(self, method, *params):
         return await asyncio.get_running_loop().run_in_executor(self.executor, functools.partial(self.rpc, method, *params))
+
+    def add_job(self, job):
+        """Remember work that was sent to a miner. Job names are unique across connections."""
+        limit = job.created - JOB_LIFETIME
+        while self.jobs and next(iter(self.jobs.values())).created < limit:
+            self.jobs.popitem(last=False)
+        self.job_count += 1
+        job_id = "{:x}".format(self.job_count)
+        self.jobs[job_id] = job
+        return job_id
+
+    def extranonce_free(self, extranonce, asker):
+        """Whether a reconnecting miner may have this extranonce back."""
+        now = time.monotonic()
+        return not any(c is not asker and c.extranonce1 == extranonce and now - c.last_active < SESSION_BUSY for c in self.connections)
 
     def new_extranonce(self):
         used = {connection.extranonce1 for connection in self.connections}
@@ -598,6 +642,8 @@ class Server:
             clean = self.work is None or work.previous != self.work.previous
             self.work, self.work_time = work, now
             if clean:
+                # Work for the previous tip can no longer become a block.
+                self.jobs.clear()
                 log("work for block {}: difficulty {:.6g}, {} transactions, {} miners".format(
                     work.height, difficulty_of(work.target), len(work.transactions), sum(1 for c in self.connections if c.ready)))
             for connection in list(self.connections):
@@ -663,9 +709,12 @@ class Server:
         if not miners or self.work is None:
             return
         now = time.monotonic()
-        rate = sum(c.work_done * 4294967296 / max(now - c.started, 1) for c in miners)
-        log("{} miners at about {}; block {}, difficulty {:.6g}; {} blocks found".format(
-            len(miners), format_rate(rate), self.work.height, difficulty_of(self.work.target), self.blocks))
+        while self.shares and self.shares[0][0] < now - RATE_WINDOW:
+            self.shares.popleft()
+        window = max(min(RATE_WINDOW, now - self.started), 1)
+        rate = sum(difficulty for _, difficulty in self.shares) * 4294967296 / window
+        log("{} connections, {} addresses, about {} over the last {:.0f} s; block {}, difficulty {:.6g}; {} blocks found".format(
+            len(miners), len({c.address for c in miners}), format_rate(rate), window, self.work.height, difficulty_of(self.work.target), self.blocks))
 
     async def handle(self, reader, writer):
         if len(self.connections) >= self.args.max_connections:
@@ -698,7 +747,9 @@ class Server:
         finally:
             self.connections.discard(connection)
             if connection.address and not connection.closed:
-                log("{} disconnected after {} accepted and {} refused shares".format(connection.describe(), connection.accepted, connection.rejected))
+                reasons = ", ".join("{} {}".format(count, reason) for reason, count in connection.reject_reasons.most_common())
+                log("{} disconnected after {} accepted and {} refused shares{}".format(
+                    connection.describe(), connection.accepted, connection.rejected, " ({})".format(reasons) if reasons else ""))
             connection.close()
 
 
@@ -744,7 +795,7 @@ def main():
     parser.add_argument("--min-difficulty", type=float, default=1, help="lowest share difficulty (default: 1)")
     parser.add_argument("--max-difficulty", type=float, default=float(1 << 48), help="highest share difficulty (default: 2^48)")
     parser.add_argument("--share-interval", type=float, default=10, metavar="SECONDS", help="aim for one share from each miner in this time (default: 10)")
-    parser.add_argument("--refresh", type=float, default=15, metavar="SECONDS", help="fetch new work, with a new time and target, at least this often (default: 15)")
+    parser.add_argument("--refresh", type=float, default=30, metavar="SECONDS", help="fetch new work, with a new time and target, at least this often (default: 30)")
     parser.add_argument("--poll", type=float, default=0.5, metavar="SECONDS", help="ask the node for its tip this often (default: 0.5)")
     parser.add_argument("--tag", default="/btce-stratum/", help="text put into the coinbase of blocks found (default: /btce-stratum/)")
     parser.add_argument("--max-connections", type=int, default=1000, help="refuse further miners beyond this many (default: 1000)")

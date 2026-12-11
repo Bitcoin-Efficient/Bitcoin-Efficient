@@ -1,8 +1,8 @@
 Bitcoin Efficient 1.0 release notes
 ===================================
 
-Bitcoin Efficient 1.0 is the first version, and the one the main network was
-launched with on 8 December 2026. The fork block is Bitcoin block 979,220
+Bitcoin Efficient 1.0 is the live main-network build, launched on 8 December
+2026. The fork block is Bitcoin block 979,220
 (`00000000000000000000513b3ff7e464acb89257caa2afad72bd929b95803831`), the
 DNS seed is `seed.bitcoinefficient.com`, and the launch share is paid to
 `btce1zv80v02fler0p8wkq9pjyxaxwyph7a2dj5rsr8xr88pcalla9huvsz04rda`.
@@ -145,13 +145,15 @@ Known limitations
 - The consensus rules, the SLH-DSA implementation and the way they are
   integrated have not been independently reviewed.
 - The energy use of the PoST lane has not been measured against hashcash.
-- A complete download of Bitcoin's history over the network has not been run
-  from start to finish; the first 288,000 blocks and the last blocks below a
-  fork block were tested.
+- A complete automated download of every Bitcoin block from a fresh data
+  directory has not been repeated in every environment. The live first node
+  downloaded and validated Bitcoin blocks 977572 through the 979220 fork
+  block directly from Bitcoin nodes; earlier rehearsals tested the first
+  288,000 blocks and the history below a fork block.
 - The programs are not code-signed, so Windows and macOS warn about them, and
   the builds are not reproducible.
-- The macOS programs are built and tested automatically, but nobody has used
-  the application by hand yet. They have no UPnP, NAT-PMP or ZeroMQ support,
+- The macOS programs are built and tested automatically. The macOS GUI has not
+  been used on a Mac by hand yet. They have no UPnP, NAT-PMP or ZeroMQ support,
   and there is no build for Macs with Intel processors.
 - Descriptor wallets and multi-signature scripts have no post-quantum
   addresses.

@@ -112,9 +112,6 @@ class Miner:
             self.difficulties.append(self.difficulty)
         elif message["method"] == "mining.notify":
             self.job = message["params"]
-            if self.job[8]:
-                self.jobs.clear()
-                self.job_difficulty.clear()
             self.jobs[self.job[0]] = self.job
             self.job_difficulty[self.job[0]] = self.difficulty
         else:
@@ -149,8 +146,8 @@ class Miner:
             self.note(message)
         return self.job
 
-    def login(self, name, password="x"):
-        result, error = self.request("mining.subscribe", "feature_btce_stratum/1.0")
+    def login(self, name, password="x", session=None):
+        result, error = self.request("mining.subscribe", "feature_btce_stratum/1.0", *([session] if session else []))
         assert_equal(error, None)
         assert_equal([entry[0] for entry in result[0]], ["mining.set_difficulty", "mining.notify"])
         assert_equal(result[2], 8)
@@ -381,12 +378,14 @@ class StratumTest(BitcoinTestFramework):
         self.log.info("Shares the server must refuse")
         assert_equal(a.submit(job, extranonce2, nonce)[1][0], ERROR_DUPLICATE)
         assert_equal(a.share(job, above=SHARE_TARGET, upto=(1 << 256) - 1)[0][1][0], ERROR_LOW_DIFFICULTY)
-        assert_equal(a.share(job, block_time=int(job[7], 16) - 1)[0][1][0], ERROR_OTHER)
+        assert_equal(a.share(job, block_time=int(job[7], 16) - 1)[0], (True, None))
+        assert_equal(a.share(job, block_time=int(job[7], 16) - 90)[0], (True, None))
+        assert_equal(a.share(job, block_time=int(job[7], 16) - 7001)[0][1][0], ERROR_OTHER)
         assert_equal(a.share(job, block_time=int(job[7], 16) + 7001)[0][1][0], ERROR_OTHER)
         assert_equal(a.share(job, worker=address_a + ".other")[0][1][0], ERROR_UNAUTHORIZED)
         assert_equal(a.share(job, version_bits=0x2000)[0][1][0], ERROR_OTHER)
         unknown = list(job)
-        unknown[0] = "ffff"
+        unknown[0] = "none"
         assert_equal(a.submit(unknown, extranonce2, nonce + 1)[1][0], ERROR_STALE)
         assert_equal(a.request("mining.submit", a.worker, job[0], extranonce2.hex()[:14], job[7], "00000000")[1][0], ERROR_OTHER)
         assert_equal(a.request("mining.submit", a.worker, job[0], extranonce2.hex(), job[7], "-1234567")[1][0], ERROR_OTHER)
@@ -417,6 +416,50 @@ class StratumTest(BitcoinTestFramework):
         result, error = b.request("mining.authorize", address_a, "x")
         assert_equal((result, error[0]), (False, ERROR_UNAUTHORIZED))
         assert_equal(b.share(self.current_job(b), worker=address_b + ".second")[0], (True, None))
+
+        self.log.info("Work stays valid on another connection that mines to the same address")
+        # A rental service's proxy reconnects, and passes on shares for work it was sent before.
+        job = self.current_job(a)
+        again = self.miner_for(port, address_a, ".rig2")
+        assert again.extranonce1 != a.extranonce1
+        assert not set(again.jobs) & set(a.jobs)
+        extranonce2 = os.urandom(8)
+        prefix, _ = a.header(job, extranonce2)
+        upto = share_target(a.job_difficulty[job[0]])
+        nonce = search(prefix, min(uint256_from_compact(int(job[6], 16)), upto - 1), upto)
+        assert_equal(again.submit(job, extranonce2, nonce), (True, None))
+        # It counts once, on whichever connection it arrives.
+        assert_equal(a.submit(job, extranonce2, nonce)[1][0], ERROR_DUPLICATE)
+        # A connection that mines to another address cannot use it.
+        assert_equal(b.submit(job, extranonce2, nonce + 1)[1][0], ERROR_STALE)
+        # A block found that way pays the address the work was sent for.
+        nonce = search(prefix, -1, uint256_from_compact(int(job[6], 16)))
+        assert_equal(again.submit(job, extranonce2, nonce), (True, None))
+        block_hash = hash256(prefix + struct.pack("<I", nonce))[::-1].hex()
+        assert_equal(node.getbestblockhash(), block_hash)
+        assert_equal(FromHex(CBlock(), node.getblock(block_hash, 0)).vtx[0].vout[0].scriptPubKey, a.script)
+        again.close()
+
+        self.log.info("A miner that reconnects and names its session keeps its extranonce")
+        gone = self.miner_for(port, address_a, ".rig3")
+        session = gone.extranonce1.hex()
+        gone.close()
+        back = Miner(port)
+        back.script = a.script
+        back.login(address_a + ".rig3", session=session)
+        assert_equal(back.extranonce1.hex(), session)
+        self.mine_block(back)
+        # Not while another connection is working with it.
+        assert_equal(back.share(self.current_job(back))[0], (True, None))
+        other = Miner(port)
+        other.script = a.script
+        other.login(address_a + ".rig4", session=session)
+        assert other.extranonce1.hex() != session
+        # Something that is not a session name is ignored.
+        odd = Miner(port)
+        assert_equal(odd.request("mining.subscribe", "x/1.0", "not a session")[1], None)
+        for miner in (back, other, odd):
+            miner.close()
 
         self.log.info("Version rolling leaves the bits that name the lane alone")
         roller = Miner(port)
@@ -507,7 +550,8 @@ class StratumTest(BitcoinTestFramework):
         first = a.wait_job(lambda job: int(job[7], 16) >= mock)
         node.setmocktime(mock + 600)
         second = a.wait_job(lambda job: int(job[7], 16) >= mock + 600)
-        assert_equal(second[8], False)
+        # Every job tells the miner to replace its work, so that it takes up the new one at once.
+        assert_equal(second[8], True)
         assert_equal(previous_of(second), previous_of(first))
         assert uint256_from_compact(int(second[6], 16)) > uint256_from_compact(int(first[6], 16))
         # Work that was sent earlier stays valid: a block's target goes by the time in the block.
@@ -550,7 +594,7 @@ class StratumTest(BitcoinTestFramework):
                 if len(miner.difficulties) > 1:
                     break
 
-        hurry(varied, 200)
+        hurry(varied, 5000)
         # Shares came far faster than one in 0.2 s, so the difficulty went up, by no more than a factor of four at once.
         assert_equal(len(varied.difficulties), 2)
         raised = varied.difficulties[1]
