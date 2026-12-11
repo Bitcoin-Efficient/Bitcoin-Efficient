@@ -125,9 +125,10 @@ funds. Any ordinary or post-quantum address of the network is accepted, and
 the node checks it. All workers on one connection must use the same address.
 
 Shares do not earn anything. They show the server that a miner is working
-and how fast. The share difficulty starts at 65,536 and then follows each
-miner's hash rate, so that a share arrives about every ten seconds. It is
-never higher than the difficulty of a block. A large amount of hash rate on
+and how fast. The share difficulty starts at 1,000,000 and then follows each
+miner's hash rate, so that a share arrives about every ten seconds. The
+server never gives a worker a difficulty below 31,717. It is never higher than
+the difficulty of a block. A large amount of hash rate on
 one connection sends shares far too fast for the first seconds, until the
 difficulty has caught up. To avoid that, give the difficulty in the password:
 about 230,000 for every 100 TH/s, so `d=2300000` for 1 PH/s.

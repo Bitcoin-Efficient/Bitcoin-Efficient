@@ -110,6 +110,9 @@ class Miner:
         if message["method"] == "mining.set_difficulty":
             self.difficulty = message["params"][0]
             self.difficulties.append(self.difficulty)
+        elif message["method"] == "mining.set_extranonce":
+            self.extranonce1 = bytes.fromhex(message["params"][0])
+            assert_equal(message["params"][1], 8)
         elif message["method"] == "mining.notify":
             self.job = message["params"]
             self.jobs[self.job[0]] = self.job
@@ -490,6 +493,12 @@ class StratumTest(BitcoinTestFramework):
         assert_equal(narrow.request("mining.configure", ["version-rolling"], {"version-rolling.mask": "00000f00"})[0],
                      {"version-rolling": False, "version-rolling.mask": "00000000"})
         assert_equal(narrow.request("mining.configure", ["version-rolling"], {"version-rolling.mask": "zz"})[1][0], ERROR_OTHER)
+        assert_equal(narrow.request("mining.configure", ["subscribe-extranonce"], {"version-rolling.mask": "1fffe000"})[0],
+                     {"subscribe-extranonce": True})
+        assert_equal(narrow.request("mining.configure",
+                     ["version-rolling", "subscribe-extranonce"],
+                     {"version-rolling.mask": "1fffe000", "version-rolling.min-bit-count": 16})[0],
+                     {"version-rolling": True, "version-rolling.mask": "1fffe000", "subscribe-extranonce": True})
         narrow.close()
         roller.close()
 

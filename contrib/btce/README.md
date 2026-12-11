@@ -66,8 +66,9 @@ name, and any password.
   server holds no funds.
 - The node checks each address. All workers on one connection must use the
   same address.
-- The share difficulty follows each miner's hash rate, towards one share in
-  ten seconds (`--share-interval`). `d=<number>` in the password fixes it.
+- The share difficulty starts at 1,000,000 and follows each miner's hash rate,
+  towards one share in ten seconds (`--share-interval`). `d=<number>` in the
+  password fixes it.
   Shares only measure hash rate.
 - Version rolling (BIP 310) is offered for the bits BIP 320 leaves to miners.
   The bits that name the lane cannot be rolled.

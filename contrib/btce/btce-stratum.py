@@ -302,6 +302,8 @@ class Connection:
         self.address = None
         self.payout_script = None
         self.version_mask = 0
+        self.subscribe_extranonce = False
+        self.set_extranonce_sent = False
         self.difficulty = server.args.start_difficulty
         self.fixed_difficulty = False
         self.sent_difficulty = None
@@ -466,6 +468,10 @@ class Connection:
         self.subscribed = True
         if params:
             self.agent = printable(params[0])
+        if self.subscribe_extranonce and not self.set_extranonce_sent:
+            self.send({"id": None, "method": "mining.set_extranonce",
+                       "params": [self.extranonce1.hex(), EXTRANONCE2_SIZE]})
+            self.set_extranonce_sent = True
         return [[["mining.set_difficulty", self.extranonce1.hex()], ["mining.notify", self.extranonce1.hex()]],
                 self.extranonce1.hex(), EXTRANONCE2_SIZE]
 
@@ -508,6 +514,17 @@ class Connection:
                 self.version_mask = int(requested, 16) & VERSION_ROLLING_MASK
                 result["version-rolling"] = self.version_mask != 0
                 result["version-rolling.mask"] = "{:08x}".format(self.version_mask)
+            elif extension == "subscribe-extranonce":
+                # Braiins/Hashpower and the MRR hash-power proxy use this extension.
+                # The initial mining.subscribe answer already supplies extranonce1
+                # and the extranonce2 size; acknowledging the extension keeps the
+                # worker on the subscription instead of reconnecting immediately.
+                result["subscribe-extranonce"] = True
+                self.subscribe_extranonce = True
+                if not self.set_extranonce_sent:
+                    self.send({"id": None, "method": "mining.set_extranonce",
+                               "params": [self.extranonce1.hex(), EXTRANONCE2_SIZE]})
+                    self.set_extranonce_sent = True
             elif isinstance(extension, str):
                 result[extension] = False
         return result
@@ -791,7 +808,7 @@ def main():
     parser.add_argument("--rpcuser")
     parser.add_argument("--rpcpassword")
     parser.add_argument("--rpccookiefile", help="the node's .cookie file, instead of user and password")
-    parser.add_argument("--start-difficulty", type=float, default=31717, help="share difficulty a miner starts with (default: 31717)")
+    parser.add_argument("--start-difficulty", type=float, default=1000000, help="share difficulty a miner starts with (default: 1000000)")
     parser.add_argument("--min-difficulty", type=float, default=31717, help="lowest share difficulty (default: 31717)")
     parser.add_argument("--max-difficulty", type=float, default=float(1 << 48), help="highest share difficulty (default: 2^48)")
     parser.add_argument("--share-interval", type=float, default=10, metavar="SECONDS", help="aim for one share from each miner in this time (default: 10)")
