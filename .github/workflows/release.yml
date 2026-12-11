@@ -212,7 +212,7 @@ jobs:
 
       - name: Try the programs from the zip file
         run: |
-          unzip -q "upload/bitcoin-efficient-$VERSION-win64.zip" -d unpacked
+          powershell.exe -NoProfile -NonInteractive -Command "Expand-Archive -LiteralPath 'upload/bitcoin-efficient-$VERSION-win64.zip' -DestinationPath 'unpacked' -Force"
           .github/scripts/smoke-test.sh "unpacked/bitcoin-efficient-$VERSION" "unpacked/bitcoin-efficient-$VERSION/bitcoin-efficient-qt.exe"
 
       - name: Install with the installer and try the installed programs
