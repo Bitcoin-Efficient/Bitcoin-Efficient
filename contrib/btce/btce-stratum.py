@@ -65,7 +65,7 @@ JOB_LIFETIME = 600
 # unless a connection that has sent something within this many seconds is using it.
 SESSION_BUSY = 30
 # The hash rate in the log is measured over this many seconds.
-RATE_WINDOW = 300
+RATE_WINDOW = 60
 # How far a miner may move a job's time forward. Blocks more than two hours
 # ahead of the node's clock are invalid.
 MAX_TIME_ROLL = 7000
@@ -366,12 +366,12 @@ class Connection:
                                          set(), self.payout_script, time.monotonic()))
         # Miners expect the previous block hash with each of its eight words byte-swapped.
         previous = b"".join(work.previous_bytes[i:i + 4][::-1] for i in range(0, 32, 4))
-        # Every job is sent as one that replaces the miner's work. Some mining hardware stays on
-        # the work it has when it is told that it need not hurry, and rental services pass on
-        # shares for the newest job only. Shares for earlier jobs are still taken here.
+        # Clean jobs replace the miner's work. Refreshes at the same tip must stay clean=false:
+        # telling a hardware miner that every nTime refresh invalidated the job makes it discard
+        # work continuously and can reduce useful hash rate sharply.
         self.send({"id": None, "method": "mining.notify", "params": [
             job_id, previous.hex(), before.hex(), after.hex(), [h.hex() for h in work.branch],
-            "{:08x}".format(work.version), "{:08x}".format(work.bits), "{:08x}".format(work.time), True]})
+            "{:08x}".format(work.version), "{:08x}".format(work.bits), "{:08x}".format(work.time), clean]})
 
     def set_difficulty(self, difficulty):
         difficulty = min(self.server.args.max_difficulty, max(self.server.args.min_difficulty, difficulty))

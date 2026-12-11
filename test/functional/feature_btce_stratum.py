@@ -345,6 +345,13 @@ class StratumTest(BitcoinTestFramework):
         assert_equal([len(job[1]), len(job[5]), len(job[6]), len(job[7])], [64, 8, 8, 8])
         assert_equal(previous_of(job), node.getbestblockhash())
         assert_equal(job[6], node.getblocktemplate({"rules": ["segwit"]})["bits"])
+        self.log.info("Refreshing work at the same tip does not clear the miner")
+        deadline = time.time() + 10
+        while time.time() < deadline:
+            a.listen(0.2)
+            if a.job[8] is False:
+                break
+        assert_equal(a.job[8], False)
 
         self.log.info("Below the fork height the server produces Bitcoin-style blocks")
         assert node.getblockcount() < FORK
@@ -550,8 +557,8 @@ class StratumTest(BitcoinTestFramework):
         first = a.wait_job(lambda job: int(job[7], 16) >= mock)
         node.setmocktime(mock + 600)
         second = a.wait_job(lambda job: int(job[7], 16) >= mock + 600)
-        # Every job tells the miner to replace its work, so that it takes up the new one at once.
-        assert_equal(second[8], True)
+        # A new time at the same tip refreshes work but does not clear the miner's work.
+        assert_equal(second[8], False)
         assert_equal(previous_of(second), previous_of(first))
         assert uint256_from_compact(int(second[6], 16)) > uint256_from_compact(int(first[6], 16))
         # Work that was sent earlier stays valid: a block's target goes by the time in the block.
