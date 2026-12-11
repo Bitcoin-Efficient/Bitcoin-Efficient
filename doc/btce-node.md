@@ -85,9 +85,12 @@ To accept incoming connections, open TCP port 8633 to the internet.
 ## 3. Mine
 
 Both lanes start at Bitcoin's difficulty and get easier each day that passes
-without a block (specification, section 7). With one current ASIC, expect the
-first block after about two weeks; with a laptop GPU or a CPU, after about
-five weeks. Nothing confirms until the first block is mined.
+without a block (specification, section 7). The live main network launched at
+Bitcoin block 979220 and is now easing under that rule. Its first block has not
+yet been found. At the current target, 225 TH/s has a median first-block time
+of about 10.33 days, 1 PH/s about 8.19 days, 10 PH/s about 4.91 days and
+30 PH/s about 3.42 days, if that delivered hash rate is continuous. These are
+median estimates, not promises. Nothing confirms until the first block is mined.
 
 Every block pays 95 percent of its reward to its miner and 5 percent to the
 launch script (specification, 9.1). The node's miner, the GPU miner and the

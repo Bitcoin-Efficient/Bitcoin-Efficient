@@ -249,11 +249,11 @@ one device.
 ### What to expect
 
 Both lanes start at Bitcoin's difficulty and get twice as easy for every day
-that passes without a block. Until the first block, nobody is paid anything,
-and hash rate applied in the first days achieves very little: the same hash
-rate applied a week later counts over a hundred times as much. After the
-first block the difficulty rises until blocks arrive every twenty minutes in
-each lane.
+that passes without a block. The main network was launched with the target of
+Bitcoin block 979220 and is easing on that schedule until its first block.
+Hash rate applied in the first days achieves very little: the same hash rate
+applied a week later counts over a hundred times as much. After the first block
+the difficulty rises until blocks arrive every twenty minutes in each lane.
 
 [doc/btce-node.md](doc/btce-node.md) has the details: how long the first block
 takes at different hash rates, the options of both tools, and what a stratum
