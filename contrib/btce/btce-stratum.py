@@ -516,15 +516,8 @@ class Connection:
                 result["version-rolling.mask"] = "{:08x}".format(self.version_mask)
             elif extension == "subscribe-extranonce":
                 # Braiins/Hashpower and the MRR hash-power proxy use this extension.
-                # The initial mining.subscribe answer already supplies extranonce1
-                # and the extranonce2 size; acknowledging the extension keeps the
-                # worker on the subscription instead of reconnecting immediately.
                 result["subscribe-extranonce"] = True
                 self.subscribe_extranonce = True
-                if not self.set_extranonce_sent:
-                    self.send({"id": None, "method": "mining.set_extranonce",
-                               "params": [self.extranonce1.hex(), EXTRANONCE2_SIZE]})
-                    self.set_extranonce_sent = True
             elif isinstance(extension, str):
                 result[extension] = False
         return result

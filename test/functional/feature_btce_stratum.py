@@ -499,6 +499,9 @@ class StratumTest(BitcoinTestFramework):
                      ["version-rolling", "subscribe-extranonce"],
                      {"version-rolling.mask": "1fffe000", "version-rolling.min-bit-count": 16})[0],
                      {"version-rolling": True, "version-rolling.mask": "1fffe000", "subscribe-extranonce": True})
+        subscribed = narrow.request("mining.subscribe", "braiins/hashpower")
+        assert_equal(subscribed[1], None)
+        assert_equal(narrow.extranonce1.hex(), subscribed[0][1])
         narrow.close()
         roller.close()
 
