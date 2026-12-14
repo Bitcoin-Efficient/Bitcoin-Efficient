@@ -307,6 +307,18 @@ covers Bitcoin Core's text, not this project's.
   [doc/translation_process.md](doc/translation_process.md) describes the
   process.
 
+Citation
+--------
+To cite this work:
+
+```text
+Nassief, Andrew Magdy Kamal. "Bitcoin Efficient: A Post-Quantum, Verifiable
+Compute Hardfork of Bitcoin." Xsci preprint, published 14 December 2026.
+https://doi.org/10.66977/xsci.2612.001f
+```
+
+The preprint is [available on Xsci](https://xsci.com/preprint/doi/10.66977/xsci.2612.001f).
+
 License
 -------
 Copyright © 2021 - Current The Bitcoin Efficient Developers \
