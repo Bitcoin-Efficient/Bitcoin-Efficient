@@ -313,11 +313,11 @@ To cite this work:
 
 ```text
 Nassief, Andrew Magdy Kamal. "Bitcoin Efficient: A Post-Quantum, Verifiable
-Compute Hardfork of Bitcoin." Xsci preprint, published 14 December 2026.
+Compute Hardfork of Bitcoin." XSci Preprint, published 14 December 2026.
 https://doi.org/10.66977/xsci.2612.001f
 ```
 
-The preprint is [available on Xsci](https://xsci.com/preprint/doi/10.66977/xsci.2612.001f).
+The preprint is [available on XSci](https://xsci.com/preprint/doi/10.66977/xsci.2612.001f).
 
 License
 -------
