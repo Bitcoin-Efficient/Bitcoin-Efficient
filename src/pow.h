@@ -35,6 +35,9 @@ unsigned int CalculatePoCPBits(unsigned int initial_bits, const uint256& limit, 
  */
 unsigned int GetNextWorkRequiredForAlgo(const CBlockIndex* pindexLast, int algo, int64_t block_time, const Consensus::Params&);
 
+/** Required nBits under the PoCP v1.1 lane-local schedule. */
+unsigned int GetPoCPV11Bits(const CBlockIndex* pindexLast, int algo, int64_t block_time, const Consensus::Params&);
+
 /**
  * Latest block time for which a block built on pindexLast needs the same nBits
  * as at block_time, on chains that retarget.

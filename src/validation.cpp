@@ -1836,6 +1836,10 @@ int32_t ComputeBlockVersion(const CBlockIndex* pindexPrev, const Consensus::Para
     LOCK(cs_main);
     int32_t nVersion = VERSIONBITS_TOP_BITS;
 
+    if (params.IsPoCPV11Active(pindexPrev->nHeight + 1)) {
+        nVersion |= pocp::VERSION_POCP_V11_MASK;
+    }
+
     for (int i = 0; i < (int)Consensus::MAX_VERSION_BITS_DEPLOYMENTS; i++) {
         ThresholdState state = VersionBitsState(pindexPrev, params, static_cast<Consensus::DeploymentPos>(i), versionbitscache);
         if (state == ThresholdState::LOCKED_IN || state == ThresholdState::STARTED) {
@@ -1961,6 +1965,36 @@ bool CChainState::ConnectBlock(const CBlock& block, BlockValidationState& state,
     AssertLockHeld(cs_main);
     assert(pindex);
     assert(*pindex->phashBlock == block.GetHash());
+
+    const Consensus::Params& softforkParams = chainparams.GetConsensus();
+    if (softforkParams.IsPoCPV11Active(pindex->nHeight)) {
+        if ((block.nVersion & pocp::VERSION_POCP_V11_MASK) == 0) {
+            return state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-pocp-v11-signaling", "PoCP v1.1 soft-fork signal missing");
+        }
+        const int algo = pocp::VersionAlgo(block.nVersion);
+        if (algo == pocp::ALGO_POST) {
+            return state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-pocp-v11-post-disabled", "PoST lane is disabled after PoCP v1.1 activation");
+        }
+        if (algo != pocp::ALGO_HASHCASH) {
+            return state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-pocp-algo", strprintf("unknown algoType %d", algo));
+        }
+        if (pindex->pprev) {
+            for (const CBlockIndex* lane = pindex->pprev;
+                 lane && lane->nHeight >= softforkParams.nPoCPV11ActivationHeight;
+                 lane = lane->pprev) {
+                if (pocp::VersionAlgo(lane->nVersion) == pocp::ALGO_HASHCASH) {
+                    if (block.GetBlockTime() < lane->GetBlockTime()) {
+                        return state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-pocp-v11-lane-time", "hashcash lane timestamp moved backward");
+                    }
+                    break;
+                }
+            }
+        }
+        if (pindex->pprev && block.nBits != GetNextWorkRequired(pindex->pprev, &block, softforkParams)) {
+            return state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-diffbits", "incorrect proof of work");
+        }
+    }
+
     int64_t nTimeStart = GetTimeMicros();
 
     // Check it again in case a previous version let a bad block in
@@ -3551,6 +3585,28 @@ static bool ContextualCheckBlockHeader(const CBlockHeader& block, BlockValidatio
         if (algo != pocp::ALGO_HASHCASH && algo != pocp::ALGO_POST) {
             return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, "bad-pocp-algo", strprintf("unknown algoType %d", algo));
         }
+        if (consensusParams.IsPoCPV11Active(nHeight)) {
+            if ((block.nVersion & pocp::VERSION_POCP_V11_MASK) == 0) {
+                return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, "bad-pocp-v11-signaling", "PoCP v1.1 soft-fork signal missing");
+            }
+            if (algo == pocp::ALGO_POST) {
+                return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, "bad-pocp-v11-post-disabled", "PoST lane is disabled after PoCP v1.1 activation");
+            }
+
+            // PoCP v1.1 timestamps cannot move backward within the remaining
+            // lane. This also prevents cross-lane parent timestamps from
+            // resetting hashcash schedule easing.
+            for (const CBlockIndex* pindex = pindexPrev;
+                 pindex && pindex->nHeight >= consensusParams.nPoCPV11ActivationHeight;
+                 pindex = pindex->pprev) {
+                if (pocp::VersionAlgo(pindex->nVersion) == pocp::ALGO_HASHCASH) {
+                    if (block.GetBlockTime() < pindex->GetBlockTime()) {
+                        return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, "bad-pocp-v11-lane-time", "hashcash lane timestamp moved backward");
+                    }
+                    break;
+                }
+            }
+        }
         if (algo == pocp::ALGO_POST) {
             // PoST headers cannot be verified without their block, so bound how
             // many can follow each other.
@@ -3611,6 +3667,10 @@ static bool ContextualCheckBlock(const CBlock& block, BlockValidationState& stat
 {
     const int nHeight = pindexPrev == nullptr ? 0 : pindexPrev->nHeight + 1;
     const bool post_block = consensusParams.IsPoCPActive(nHeight) && pocp::VersionAlgo(block.nVersion) == pocp::ALGO_POST;
+
+    if (post_block && consensusParams.IsPoCPV11Active(nHeight)) {
+        return state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-pocp-v11-post-disabled", "PoST lane is disabled after PoCP v1.1 activation");
+    }
 
     // Start enforcing BIP113 (Median Time Past).
     int nLockTimeFlags = 0;

@@ -39,6 +39,7 @@ const std::string DESTDATA{"destdata"};
 const std::string FLAGS{"flags"};
 const std::string HDCHAIN{"hdchain"};
 const std::string QUANTUM_PUBKEY{"quantumpubkey"};
+const std::string QUANTUM_SOURCE{"quantumsource"};
 const std::string KEYMETA{"keymeta"};
 const std::string KEY{"key"};
 const std::string MASTER_KEY{"mkey"};
@@ -559,6 +560,12 @@ ReadKeyValue(CWallet* pwallet, CDataStream& ssKey, CDataStream& ssValue,
             ssKey >> pubkey;
             ssValue >> keyid;
             pwallet->GetOrCreateLegacyScriptPubKeyMan()->LoadQuantumKey(pubkey, keyid);
+        } else if (strType == DBKeys::QUANTUM_SOURCE) {
+            CKeyID source_keyid;
+            CKeyID quantum_keyid;
+            ssKey >> source_keyid;
+            ssValue >> quantum_keyid;
+            pwallet->GetOrCreateLegacyScriptPubKeyMan()->LoadQuantumSource(source_keyid, quantum_keyid);
         } else if (strType == DBKeys::OLD_KEY) {
             strErr = "Found unsupported 'wkey' record, try loading with version 0.18";
             return false;
@@ -995,6 +1002,11 @@ bool WalletBatch::WriteHDChain(const CHDChain& chain)
 bool WalletBatch::WriteQuantumPubKey(const QuantumPubKey& pubkey, const CKeyID& keyid)
 {
     return WriteIC(std::make_pair(DBKeys::QUANTUM_PUBKEY, pubkey), keyid);
+}
+
+bool WalletBatch::WriteQuantumSource(const CKeyID& source_keyid, const CKeyID& quantum_keyid)
+{
+    return WriteIC(std::make_pair(DBKeys::QUANTUM_SOURCE, source_keyid), quantum_keyid);
 }
 
 bool WalletBatch::WriteWalletFlags(const uint64_t flags)

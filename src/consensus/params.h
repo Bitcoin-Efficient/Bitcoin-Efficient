@@ -106,6 +106,17 @@ struct Params {
     uint256 BTCEForkBlockHash;
     bool IsPoCPActive(int nHeight) const { return nHeight > BTCEForkHeight; }
 
+    /**
+     * Height at which the PoCP v1.1 soft-fork activates. The value is
+     * never reached on a live deployment unless it is set by configuration.
+     * Before activation the v1.0 rules remain byte-for-byte unchanged.
+     */
+    int nPoCPV11ActivationHeight{std::numeric_limits<int>::max()};
+    bool IsPoCPV11Active(int nHeight) const
+    {
+        return IsPoCPActive(nHeight) && nHeight >= nPoCPV11ActivationHeight;
+    }
+
     /** Easiest allowed PoST target, for a datastore of minimum size. */
     uint256 postLimit;
     /** Compact targets of the first block of each lane, indexed by algoType. */

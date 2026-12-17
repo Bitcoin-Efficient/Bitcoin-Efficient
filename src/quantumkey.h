@@ -81,11 +81,10 @@ public:
     static QuantumKey FromSeed(Span<const unsigned char> seed);
 
     /**
-     * The post-quantum key that belongs to a private key: its seed is
-     * HMAC-SHA512("BTCE/quantum-key", 0x00 || key) followed by the first 32
-     * bytes of HMAC-SHA512("BTCE/quantum-key", 0x01 || key). The public key
-     * of the private key must stay unpublished for the result to be safe
-     * from a quantum computer.
+     * Legacy post-quantum key derivation. New wallet addresses must use
+     * FromSeed with an independently generated wallet key instead. This
+     * method remains for loading and spending addresses created before that
+     * distinction was added.
      */
     static QuantumKey FromKey(const CKey& key);
 

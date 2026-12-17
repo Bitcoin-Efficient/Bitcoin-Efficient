@@ -354,6 +354,8 @@ private:
     std::map<uint256, std::pair<QuantumPubKey, CKeyID>> m_quantum_keys GUARDED_BY(cs_KeyStore);
     //! The witness programs of the wallet keys that have a post-quantum key.
     std::map<CKeyID, uint256> m_quantum_programs GUARDED_BY(cs_KeyStore);
+    //! Source mappings encountered before their quantum public key during wallet load.
+    std::map<CKeyID, std::vector<CKeyID>> m_pending_quantum_sources GUARDED_BY(cs_KeyStore);
 
     /**
      * In a wallet switched to post-quantum addresses, make the post-quantum
@@ -515,10 +517,12 @@ public:
     static bool ChainHasQuantumOutputs();
     //! Adds a post-quantum public key to the store, without saving it to disk (used by LoadWallet)
     bool LoadQuantumKey(const QuantumPubKey& pubkey, const CKeyID& keyid);
+    //! Records that a normal wallet key backs a post-quantum output made from an independent key.
+    bool LoadQuantumSource(const CKeyID& source_keyid, const CKeyID& quantum_keyid);
     /**
-     * The witness program of the post-quantum key made from a wallet key. The
-     * key is made and saved if the wallet does not have it yet, which needs
-     * the private key and so an unlocked wallet.
+     * The witness program of the independent post-quantum key associated with
+     * a wallet key. The independent key is generated and saved if absent,
+     * which requires an unlocked wallet.
      */
     bool EnsureQuantumKey(const CKeyID& keyid, uint256& program);
     //! The witness program of the post-quantum key of a wallet key, if the wallet has it.

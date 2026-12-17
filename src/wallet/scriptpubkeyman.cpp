@@ -369,7 +369,27 @@ bool LegacyScriptPubKeyMan::LoadQuantumKey(const QuantumPubKey& pubkey, const CK
     const uint256 program = pubkey.GetProgram();
     m_quantum_keys[program] = std::make_pair(pubkey, keyid);
     m_quantum_programs[keyid] = program;
+    const auto pending = m_pending_quantum_sources.find(keyid);
+    if (pending != m_pending_quantum_sources.end()) {
+        for (const CKeyID& source_keyid : pending->second) {
+            m_quantum_programs[source_keyid] = program;
+        }
+        m_pending_quantum_sources.erase(pending);
+    }
     return true;
+}
+
+bool LegacyScriptPubKeyMan::LoadQuantumSource(const CKeyID& source_keyid, const CKeyID& quantum_keyid)
+{
+    LOCK(cs_KeyStore);
+    for (const auto& entry : m_quantum_keys) {
+        if (entry.second.second == quantum_keyid) {
+            m_quantum_programs[source_keyid] = entry.first;
+            return true;
+        }
+    }
+    m_pending_quantum_sources[quantum_keyid].push_back(source_keyid);
+    return false;
 }
 
 bool LegacyScriptPubKeyMan::GetQuantumProgram(const CKeyID& keyid, uint256& program) const
@@ -385,14 +405,34 @@ bool LegacyScriptPubKeyMan::EnsureQuantumKey(const CKeyID& keyid, uint256& progr
 {
     LOCK(cs_KeyStore);
     if (GetQuantumProgram(keyid, program)) return true;
-    CKey key;
-    if (!GetKey(keyid, key)) return false;
-    const QuantumPubKey pubkey = QuantumKey::FromKey(key).GetPubKey();
+
+    // Legacy wallets already have a persisted mapping from source key to
+    // post-quantum key. Keep those addresses spendable, but never derive a
+    // newly generated post-quantum key from an ordinary on-chain private key.
+    CKey quantum_secp_key;
+    if (!GetKey(keyid, quantum_secp_key)) {
+        return false;
+    }
+    quantum_secp_key.MakeNewKey(true);
+    const CPubKey quantum_secp_pubkey = quantum_secp_key.GetPubKey();
+    if (!quantum_secp_key.VerifyPubKey(quantum_secp_pubkey)) return false;
+
+    WalletBatch batch(m_storage.GetDatabase());
+    if (!AddKeyPubKeyWithDB(batch, quantum_secp_key, quantum_secp_pubkey)) {
+        throw std::runtime_error(std::string(__func__) + ": writing independent post-quantum derivation key failed");
+    }
+
+    const CKeyID quantum_keyid = quantum_secp_pubkey.GetID();
+    const QuantumPubKey pubkey = QuantumKey::FromKey(quantum_secp_key).GetPubKey();
     if (!pubkey.IsValid()) return false;
-    if (!WalletBatch(m_storage.GetDatabase()).WriteQuantumPubKey(pubkey, keyid)) {
+    if (!batch.WriteQuantumPubKey(pubkey, quantum_keyid)) {
         throw std::runtime_error(std::string(__func__) + ": writing post-quantum public key failed");
     }
-    LoadQuantumKey(pubkey, keyid);
+    if (!batch.WriteQuantumSource(keyid, quantum_keyid)) {
+        throw std::runtime_error(std::string(__func__) + ": writing post-quantum source key failed");
+    }
+    LoadQuantumKey(pubkey, quantum_keyid);
+    LoadQuantumSource(keyid, quantum_keyid);
     program = pubkey.GetProgram();
     return true;
 }

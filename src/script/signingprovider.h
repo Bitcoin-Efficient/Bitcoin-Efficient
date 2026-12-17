@@ -30,7 +30,7 @@ public:
     virtual bool GetQuantumPubKey(const uint256& program, QuantumPubKey& pubkey) const { return false; }
     //! The secret key of a post-quantum witness program.
     virtual bool GetQuantumKey(const uint256& program, QuantumKey& key) const { return false; }
-    //! The key the post-quantum key of a witness program is made from (QuantumKey::FromKey), if it is.
+    //! The independent wallet key identifier associated with a post-quantum witness program.
     virtual bool GetQuantumKeyID(const uint256& program, CKeyID& keyid) const { return false; }
 };
 
