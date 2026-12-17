@@ -331,7 +331,6 @@ BOOST_AUTO_TEST_CASE(pocp_v11_activation)
     before_activation->nTime = 99900;
     before_activation->nVersion = pocp::VersionWithAlgo(0x20000000, pocp::ALGO_HASHCASH);
     before_activation->nPostBlocks = 0;
-    before_activation->BuildSkip();
 
     std::unique_ptr<CBlockIndex> activation = std::make_unique<CBlockIndex>();
     activation->nHeight = 20;
@@ -339,7 +338,6 @@ BOOST_AUTO_TEST_CASE(pocp_v11_activation)
     activation->nVersion = pocp::VersionWithAlgo(0x20000000, pocp::ALGO_HASHCASH);
     activation->nPostBlocks = 0;
     activation->pprev = before_activation.get();
-    activation->BuildSkip();
 
     std::unique_ptr<CBlockIndex> parent = std::make_unique<CBlockIndex>();
     parent->nHeight = 21;
@@ -347,7 +345,6 @@ BOOST_AUTO_TEST_CASE(pocp_v11_activation)
     parent->nVersion = pocp::VersionWithAlgo(0x20000000, pocp::ALGO_HASHCASH);
     parent->nPostBlocks = 0;
     parent->pprev = activation.get();
-    parent->BuildSkip();
 
     const uint256 activation_hash = uint256S("01");
     activation->phashBlock = &activation_hash;
