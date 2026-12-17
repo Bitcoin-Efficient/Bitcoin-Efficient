@@ -146,6 +146,9 @@ public:
         consensus.nPoSTEpochLength = 2016;
         consensus.nPoSTSeedLag = 144;
         consensus.nPoSTMaxConsecutive = 3;
+        // The PoCP v1.1 safety activation is block 979225: the fifth block
+        // after the live fork block 979220.
+        consensus.nPoCPV11ActivationHeight = 979225;
 
         /**
          * Bitcoin Efficient's own message start, so that its nodes and
@@ -584,6 +587,13 @@ void CRegTestParams::UpdateActivationParametersFromArgs(const ArgsManager& args)
             throw std::runtime_error(strprintf("BTCE fork height %ld is out of valid range.", height));
         }
         consensus.BTCEForkHeight = static_cast<int>(height);
+    }
+    if (args.IsArgSet("-pocpv11height")) {
+        const int64_t height = args.GetArg("-pocpv11height", consensus.nPoCPV11ActivationHeight);
+        if (height < 0 || height >= std::numeric_limits<int>::max()) {
+            throw std::runtime_error(strprintf("PoCP v1.1 activation height %ld is out of valid range.", height));
+        }
+        consensus.nPoCPV11ActivationHeight = static_cast<int>(height);
     }
     if (args.GetBoolArg("-pocpretarget", false)) {
         // The difficulty arithmetic needs targets below 2^239.

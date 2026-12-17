@@ -299,6 +299,40 @@ BOOST_AUTO_TEST_CASE(difficulty_vectors)
     }
 }
 
+BOOST_AUTO_TEST_CASE(pocp_v11_activation)
+{
+    Consensus::Params params = VectorParams();
+    params.BTCEForkHeight = 10;
+    params.nPoCPV11ActivationHeight = 20;
+    params.nPoCPInitialBits[pocp::ALGO_HASHCASH] = 0x17021673;
+
+    BOOST_CHECK(params.IsPoCPV11Active(20));
+    BOOST_CHECK(params.IsPoCPV11Active(21));
+
+    std::unique_ptr<CBlockIndex> activation = std::make_unique<CBlockIndex>();
+    activation->nHeight = 20;
+    activation->nTime = 100000;
+    activation->nVersion = pocp::VersionWithAlgo(0x20000000, pocp::ALGO_HASHCASH);
+    activation->nPostBlocks = 0;
+    activation->BuildSkip();
+
+    std::unique_ptr<CBlockIndex> parent = std::make_unique<CBlockIndex>();
+    parent->nHeight = 21;
+    parent->nTime = 100100;
+    parent->nVersion = pocp::VersionWithAlgo(0x20000000, pocp::ALGO_HASHCASH);
+    parent->nPostBlocks = 0;
+    parent->pprev = activation.get();
+    parent->BuildSkip();
+
+    activation->phashBlock = std::make_shared<uint256>(uint256S("01"));
+    const unsigned int first = GetPoCPV11Bits(parent.get(), pocp::ALGO_HASHCASH, 100100, params);
+    BOOST_CHECK(first != 0);
+
+    // The PoST lane is not a usable target after activation.
+    const unsigned int post = GetNextWorkRequiredForAlgo(parent.get(), pocp::ALGO_POST, 100100, params);
+    BOOST_CHECK_EQUAL(post, UintToArith256(params.postLimit).GetCompact());
+}
+
 BOOST_AUTO_TEST_CASE(lane_difficulty)
 {
     Consensus::Params params = VectorParams();
@@ -541,6 +575,10 @@ BOOST_AUTO_TEST_CASE(mainnet_parameters)
     BOOST_CHECK(fork > 966143);
     BOOST_CHECK(!params.IsPoCPActive(fork));
     BOOST_CHECK(params.IsPoCPActive(fork + 1));
+    BOOST_CHECK_EQUAL(params.nPoCPV11ActivationHeight, 979225);
+    BOOST_CHECK(!params.IsPoCPV11Active(fork));
+    BOOST_CHECK(!params.IsPoCPV11Active(fork + 4));
+    BOOST_CHECK(params.IsPoCPV11Active(fork + 5));
 
     // Both lanes start at the fork block's difficulty.
     BOOST_CHECK_EQUAL(params.nPoCPInitialBits[pocp::ALGO_HASHCASH], fork_block.nBits);

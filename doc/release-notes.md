@@ -148,8 +148,9 @@ Known limitations
 - A complete automated download of every Bitcoin block from a fresh data
   directory has not been repeated in every environment. The live first node
   downloaded and validated Bitcoin blocks 977572 through the 979220 fork
-  block directly from Bitcoin nodes; earlier rehearsals tested the first
-  288,000 blocks and the history below a fork block.
+  block directly from Bitcoin nodes; rehearsal loading covered 977553 through
+  977571, and earlier rehearsals tested the first 288,000 blocks and the
+  history below a fork block.
 - The programs are not code-signed, so Windows and macOS warn about them, and
   the builds are not reproducible.
 - The macOS programs are built and tested automatically. The macOS GUI has not

@@ -63,6 +63,7 @@ extern const std::string DESTDATA;
 extern const std::string FLAGS;
 extern const std::string HDCHAIN;
 extern const std::string QUANTUM_PUBKEY;
+extern const std::string QUANTUM_SOURCE;
 extern const std::string KEY;
 extern const std::string KEYMETA;
 extern const std::string MASTER_KEY;
@@ -266,6 +267,8 @@ public:
 
     //! write a post-quantum public key and the key it is made from
     bool WriteQuantumPubKey(const QuantumPubKey& pubkey, const CKeyID& keyid);
+    //! write the ordinary wallet key that backs a post-quantum output
+    bool WriteQuantumSource(const CKeyID& source_keyid, const CKeyID& quantum_keyid);
 
     bool WriteWalletFlags(const uint64_t flags);
     //! Begin a new transaction

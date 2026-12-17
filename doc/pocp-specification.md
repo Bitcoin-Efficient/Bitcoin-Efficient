@@ -220,7 +220,11 @@ the chain averages one block every `S / 2` seconds.
 Both lanes are scheduled from the fork block. For a block `B` of lane `a` whose
 parent is `P`:
 
-- `n` is the number of blocks of lane `a` at heights `F + 1` up to `P`.
+- `n` is the zero-based count of blocks of lane `a` at heights `F + 1` up to
+  `P`. Thus the first lane block above `F` has `n = 0`, the second has `n = 1`,
+  and the nth block has `n = n - 1` here. This indexing makes the schedule
+  formula agree with the prose: the nth block is due `S * n` seconds after the
+  activation origin.
 - `t = max(time(P), time(B) - G)`, where `G` is the grace period. A block is
   scheduled by its parent's time, or by its own time once it is more than `G`
   after its parent.
@@ -552,6 +556,7 @@ until they are sent to a new address.
 | Launch script | the script in 9.1 | none unless given at startup |
 | Launch share | 5 percent | 5 percent |
 | Post-quantum outputs (9.6) | above `F` | above the fork height, if there is one |
+| PoCP v1.1 activation | 979225, five blocks after fork block 979220 | `-pocpv11height=<n>` |
 
 Both main network lanes start at the target of the fork block, so at launch a
 hashcash block needs as many expected hashes as a Bitcoin block did, and a PoST
@@ -631,7 +636,27 @@ to `20`, and the witness program of its outputs:
 The test vectors for SLH-DSA-SHA2-256s itself come from NIST's ACVP server; 25
 of them are in `src/test/data/slhdsa_sha2_256s.json`.
 
-## 12. Security considerations and known limitations
+## 12. PoCP v1.1 soft-fork envelope
+
+The v1.0 consensus rules remain active before an explicit activation height.
+At and after activation, a block must set bit 29 of `nVersion` as the PoCP
+v1.1 signal. The soft-fork first disables the PoST lane, so no PoST block is
+accepted after activation. Hashcash remains available and the lane schedule is
+computed from the activation block and the last block in the hashcash lane,
+rather than from a cross-lane parent. The same lane cannot move to an earlier
+timestamp after activation, and block timestamps still must satisfy Bitcoin's
+median-time-past and forward-drift limits.
+
+The activation height is `nPoCPV11ActivationHeight`. Mainnet uses 979225,
+the fifth block after fork block 979220. It may be overridden in tests with
+`-pocpv11height`. No block at or below the live fork block 979220 is changed
+by this envelope. The creator script and 5% launch share remain unchanged.
+
+This is an emergency safety envelope, not a replacement for a reviewed PoReP
+or proof-of-space construction. A future activation of a replacement PoST
+scheme requires new format, proof, target and activation rules.
+
+## 13. Security considerations and known limitations
 
 **Not reviewed.** These rules were designed for this implementation. Treat
 every item below as open until someone independent has examined it.
@@ -730,12 +755,14 @@ has room for about 130 of them, and a transaction relayed by the reference
 node for at most 13. Fees rise accordingly, and a wallet holding many small
 post-quantum outputs is expensive to spend from.
 
-**A post-quantum key is derived from one of the wallet's private keys.** It is
-only as secret as that key (9.6.2). The wallet never publishes the matching
-public key, but it stores it in the wallet file, like all its public keys,
-outside the file's encryption. Anyone with the file and a quantum computer
-could compute the private keys, and from them the post-quantum keys, with or
-without the passphrase. The wallet file must therefore be kept private.
+**Legacy post-quantum keys are derived from one of the wallet's private keys.**
+It is only as secret as that key (9.6.2). The wallet never publishes the
+matching public key, but it stores it in the wallet file, like all its public
+keys, outside the file's encryption. Anyone with the file and a quantum
+computer could compute the private keys, and from them the legacy post-quantum
+keys, with or without the passphrase. Newly generated wallet keys use an
+independent private derivation key instead; existing legacy addresses should
+be migrated to them. The wallet file must therefore be kept private.
 
 **An idle lane halves throughput.** If one lane has no miners, the other still
 targets one block per `S`, so the chain produces blocks, and subsidy, at half
@@ -748,6 +775,14 @@ resulting set of unspent outputs was identical to that node's. Signatures
 below the assumed-valid block 966143 were not checked, as is Bitcoin Core's
 default. The minimum chain work and the assumed-valid block are taken from
 Bitcoin Core and were not recomputed.
+
+The rehearsals then loaded and validated Bitcoin block 977552 and blocks
+977553 through 977571 before the live node began network-assisted download.
+The live node downloaded and validated Bitcoin's blocks 977572 through 979220
+directly from Bitcoin nodes. This is continuous coverage: 977552 was the final
+block in the first full block-file validation, 977553 through 977571 were
+covered by the rehearsal and history loading, and 977572 onward was downloaded
+by the live node.
 
 **The history download leans on the Bitcoin network.** A new node takes about
 900 GB of blocks from Bitcoin nodes (9.4) and gives that network nothing
@@ -762,7 +797,7 @@ fork block. The first live node also downloaded and validated Bitcoin's blocks
 launch and Bitcoin then replaces it, Bitcoin Efficient keeps a block that
 Bitcoin does not have. The chains still share everything below it.
 
-## 13. Reference implementation and tests
+## 14. Reference implementation and tests
 
 | Part | Location |
 | --- | --- |

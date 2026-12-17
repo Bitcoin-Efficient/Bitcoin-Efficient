@@ -148,12 +148,74 @@ int64_t GetPoCPBitsMaxTime(const CBlockIndex* pindexLast, int64_t block_time, co
     return std::max<int64_t>(pindexLast->GetBlockTime() + params.nPoCPStallGrace, block_time);
 }
 
+/** Find the parent block for one lane in the PoCP v1.1 schedule. */
+static const CBlockIndex* PoCPV11LaneParent(const CBlockIndex* pindexLast, int algo, const Consensus::Params& params)
+{
+    for (const CBlockIndex* pindex = pindexLast;
+         pindex && pindex->nHeight >= params.nPoCPV11ActivationHeight;
+         pindex = pindex->pprev) {
+        if (pindex->nHeight > params.BTCEForkHeight &&
+            pocp::VersionAlgo(pindex->nVersion) == algo) {
+            return pindex;
+        }
+    }
+    return pindexLast->GetAncestor(params.nPoCPV11ActivationHeight);
+}
+
+/** Count lane blocks since the PoCP v1.1 activation height, including none for the first block. */
+static int64_t PoCPV11LaneBlocks(const CBlockIndex* pindexLast, int algo, const Consensus::Params& params)
+{
+    int64_t count = 0;
+    for (const CBlockIndex* pindex = pindexLast;
+         pindex && pindex->nHeight > params.nPoCPV11ActivationHeight;
+         pindex = pindex->pprev) {
+        if (pocp::VersionAlgo(pindex->nVersion) == algo) ++count;
+    }
+    return count;
+}
+
+/**
+ * PoCP v1.1 schedule. This is deliberately separate from v1.0:
+ *  * the activation block is the schedule origin;
+ *  * the first post-activation lane block is the 1st lane block, not the 0th;
+ *  * timestamp easing uses the last block in that lane, never the other lane;
+ *  * a future-timestamped drought-breaker cannot make the next lane target easier.
+ */
+unsigned int GetPoCPV11Bits(const CBlockIndex* pindexLast, int algo, int64_t block_time, const Consensus::Params& params)
+{
+    assert(pindexLast->nHeight >= params.nPoCPV11ActivationHeight);
+    const CBlockIndex* activation = pindexLast->GetAncestor(params.nPoCPV11ActivationHeight);
+    assert(activation != nullptr);
+
+    const CBlockIndex* lane_parent = PoCPV11LaneParent(pindexLast, algo, params);
+    assert(lane_parent != nullptr);
+    const int64_t lane_time = std::max(lane_parent->GetBlockTime(),
+        block_time - params.nPoCPStallGrace);
+    const int64_t time_delta = lane_time - activation->GetBlockTime();
+    const int64_t lane_blocks = PoCPV11LaneBlocks(pindexLast, algo, params) + 1;
+    const unsigned int initial_bits = params.nPoCPInitialBits[algo];
+    const uint256& limit = algo == pocp::ALGO_POST ? params.postLimit : params.powLimit;
+    return CalculatePoCPBits(initial_bits, limit, time_delta, lane_blocks, params);
+}
+
 unsigned int GetNextWorkRequiredForAlgo(const CBlockIndex* pindexLast, int algo, int64_t block_time, const Consensus::Params& params)
 {
     assert(pindexLast != nullptr);
     assert(algo == pocp::ALGO_HASHCASH || algo == pocp::ALGO_POST);
     const int fork_height = params.BTCEForkHeight;
     assert(pindexLast->nHeight >= fork_height);
+
+    if (params.IsPoCPV11Active(pindexLast->nHeight + 1) &&
+        pindexLast->nHeight >= params.nPoCPV11ActivationHeight) {
+        if (algo == pocp::ALGO_POST) {
+            // PoST is disabled after PoCP v1.1 activates. Return the lane's
+            // limit as a non-mining sentinel; ContextualCheckBlockHeader rejects
+            // every PoST block before it can enter a chain.
+            return UintToArith256(params.postLimit).GetCompact();
+        }
+        if (params.fPoCPNoRetargeting) return params.nPoCPInitialBits[algo];
+        return GetPoCPV11Bits(pindexLast, algo, block_time, params);
+    }
 
     const unsigned int initial_bits = params.nPoCPInitialBits[algo];
     if (params.fPoCPNoRetargeting) return initial_bits;

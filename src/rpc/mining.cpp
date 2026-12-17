@@ -156,6 +156,9 @@ static bool GenerateBlock(ChainstateManager& chainman, CBlock& block, uint64_t& 
             if (!consensus.IsPoCPActive(height)) {
                 throw JSONRPCError(RPC_INVALID_PARAMETER, "PoST blocks are only valid above the BTCE fork height");
             }
+            if (consensus.IsPoCPV11Active(height)) {
+                throw JSONRPCError(RPC_INVALID_PARAMETER, "PoST lane is disabled after PoCP v1.1 activation");
+            }
             block.nVersion = pocp::VersionWithAlgo(block.nVersion, pocp::ALGO_POST);
             block.nBits = GetNextWorkRequired(prev, &block, consensus);
             epoch_seed = prev->GetAncestor(GetPostSeedHeight(height, consensus))->GetBlockHash();
@@ -1014,7 +1017,11 @@ static RPCHelpMan getblocktemplate()
         // PoST block at the same height would need.
         UniValue pocp_info(UniValue::VOBJ);
         pocp_info.pushKV("algo", "hashcash");
-        pocp_info.pushKV("postbits", strprintf("%08x", GetNextWorkRequiredForAlgo(pindexPrev, pocp::ALGO_POST, pblock->GetBlockTime(), consensusParams)));
+        if (consensusParams.IsPoCPV11Active(pindexPrev->nHeight + 1)) {
+            pocp_info.pushKV("postdisabled", true);
+        } else {
+            pocp_info.pushKV("postbits", strprintf("%08x", GetNextWorkRequiredForAlgo(pindexPrev, pocp::ALGO_POST, pblock->GetBlockTime(), consensusParams)));
+        }
         if (!consensusParams.fPoCPNoRetargeting) {
             // Later block times need the targets to be computed again.
             pocp_info.pushKV("bitsmaxtime", GetPoCPBitsMaxTime(pindexPrev, pblock->GetBlockTime(), consensusParams));

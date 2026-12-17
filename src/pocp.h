@@ -21,6 +21,9 @@ namespace pocp {
 /** algoType is carried in bits 8-11 of the block version after the fork (section 4). */
 static constexpr int32_t VERSION_ALGO_SHIFT{8};
 static constexpr int32_t VERSION_ALGO_MASK{0xF << VERSION_ALGO_SHIFT};
+/** PoCP v1.1 soft-fork signal. It is outside the four algoType bits. */
+static constexpr int32_t VERSION_POCP_V11_SHIFT{29};
+static constexpr int32_t VERSION_POCP_V11_MASK{int32_t(1) << VERSION_POCP_V11_SHIFT};
 static constexpr int ALGO_HASHCASH{0};
 static constexpr int ALGO_POST{1};
 static constexpr int NUM_ALGOS{2};

@@ -178,6 +178,19 @@ BOOST_AUTO_TEST_CASE(keys_and_addresses)
         BOOST_CHECK(!QuantumKey::FromKey(CKey()).IsValid());
     }
 
+    // New wallet addresses use independent derivation keys rather than the
+    // ordinary key that may be exposed by a secp256k1 on-chain spend.
+    CKey source_key;
+    source_key.MakeNewKey(true);
+    CKey independent_key_a;
+    independent_key_a.MakeNewKey(true);
+    CKey independent_key_b;
+    independent_key_b.MakeNewKey(true);
+    BOOST_CHECK(QuantumKey::FromKey(independent_key_a).GetPubKey() !=
+                QuantumKey::FromKey(independent_key_b).GetPubKey());
+    BOOST_CHECK(QuantumKey::FromKey(independent_key_a).GetPubKey() !=
+                QuantumKey::FromKey(source_key).GetPubKey());
+
     // The output: witness version 2 with the SHA-256 of the public key.
     const uint256 program = pubkey.GetProgram();
     const CTxDestination destination{WitnessV2Quantum(program)};
