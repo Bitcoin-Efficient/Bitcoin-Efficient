@@ -159,7 +159,10 @@ static const CBlockIndex* PoCPV11LaneParent(const CBlockIndex* pindexLast, int a
             return pindex;
         }
     }
-    return pindexLast->GetAncestor(params.nPoCPV11ActivationHeight);
+    for (const CBlockIndex* pindex = pindexLast; pindex; pindex = pindex->pprev) {
+        if (pindex->nHeight == params.nPoCPV11ActivationHeight) return pindex;
+    }
+    return nullptr;
 }
 
 /** Count lane blocks since the PoCP v1.1 activation height, including none for the first block. */
@@ -184,7 +187,13 @@ static int64_t PoCPV11LaneBlocks(const CBlockIndex* pindexLast, int algo, const 
 unsigned int GetPoCPV11Bits(const CBlockIndex* pindexLast, int algo, int64_t block_time, const Consensus::Params& params)
 {
     assert(pindexLast->nHeight >= params.nPoCPV11ActivationHeight);
-    const CBlockIndex* activation = pindexLast->GetAncestor(params.nPoCPV11ActivationHeight);
+    const CBlockIndex* activation = nullptr;
+    for (const CBlockIndex* pindex = pindexLast; pindex; pindex = pindex->pprev) {
+        if (pindex->nHeight == params.nPoCPV11ActivationHeight) {
+            activation = pindex;
+            break;
+        }
+    }
     assert(activation != nullptr);
 
     const CBlockIndex* lane_parent = PoCPV11LaneParent(pindexLast, algo, params);

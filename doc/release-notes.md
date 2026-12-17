@@ -4,6 +4,10 @@ Bitcoin Efficient 1.0 release notes
 Version 1.0.7
 =============
 
+- Fixes PoCP v1.1 activation lookup for synthetic and partial block indexes,
+  avoiding skip-list assumptions during unit tests.
+- Fixes the v1.0.6 cross-platform `CBlockIndex::phashBlock` test type.
+
 - Fixes the PoCP activation schedule and timestamp manipulation findings from
   the 2026-12-14 independent AI review.
 - Activates the PoCP v1.1 safety envelope at mainnet block 979225, five blocks
