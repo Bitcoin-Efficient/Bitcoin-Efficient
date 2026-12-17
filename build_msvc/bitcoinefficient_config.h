@@ -10,7 +10,7 @@
 /* #undef AC_APPLE_UNIVERSAL_BUILD */
 
 /* Version Build */
-#define CLIENT_VERSION_BUILD 6
+#define CLIENT_VERSION_BUILD 7
 
 /* Version is release */
 #define CLIENT_VERSION_IS_RELEASE true
@@ -267,7 +267,7 @@
 #define PACKAGE_URL "https://lonero.org/pocp.html"
 
 /* Define to the version of this package. */
-#define PACKAGE_VERSION "1.0.6"
+#define PACKAGE_VERSION "1.0.7"
 
 /* Define to necessary symbol if this constant uses a non-standard name on
    your system. */

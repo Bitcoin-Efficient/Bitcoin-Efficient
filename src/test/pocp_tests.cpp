@@ -341,7 +341,8 @@ BOOST_AUTO_TEST_CASE(pocp_v11_activation)
     parent->pprev = activation.get();
     parent->BuildSkip();
 
-    activation->phashBlock = std::make_shared<uint256>(uint256S("01"));
+    const uint256 activation_hash = uint256S("01");
+    activation->phashBlock = &activation_hash;
     const unsigned int first = GetPoCPV11Bits(parent.get(), pocp::ALGO_HASHCASH, 100100, params);
     BOOST_CHECK(first != 0);
 

@@ -1,7 +1,7 @@
 Bitcoin Efficient 1.0 release notes
 ===================================
 
-Version 1.0.6
+Version 1.0.7
 =============
 
 - Fixes the PoCP activation schedule and timestamp manipulation findings from
