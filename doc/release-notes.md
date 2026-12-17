@@ -1,6 +1,20 @@
 Bitcoin Efficient 1.0 release notes
 ===================================
 
+Version 1.0.5
+=============
+
+- Fixes the PoCP activation schedule and timestamp manipulation findings from
+  the 2026-12-14 independent AI review.
+- Activates the PoCP v1.1 safety envelope at mainnet block 979225, five blocks
+  after fork block 979220. The creator wallet address and 5 percent launch
+  share remain unchanged.
+- Disables PoST at activation and keeps hashcash mining available.
+- Adds replay-time and P2P hardening for the PoCP v1.1 envelope.
+- Decouples newly generated wallet post-quantum keys from ordinary on-chain
+  secp256k1 keys. Legacy addresses remain recoverable and migration is
+  documented.
+
 Bitcoin Efficient 1.0 is the live main-network build, launched on 8 December
 2026. The fork block is Bitcoin block 979,220
 (`00000000000000000000513b3ff7e464acb89257caa2afad72bd929b95803831`), the
