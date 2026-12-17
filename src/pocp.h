@@ -33,8 +33,12 @@ inline int32_t VersionWithAlgo(int32_t version, int algo) { return (version & ~V
 
 /** hashType 1: tagged SHA-256 datastore (section 6.2). */
 static constexpr uint8_t POST_HASH_TYPE_SHA256{1};
+/** hashType 2: PoCP verifiable-compute datastore (32 mixed storage lookups). */
+static constexpr uint8_t POST_HASH_TYPE_VC{2};
 /** Datastore entries opened per attempt. */
 static constexpr unsigned int POST_CHALLENGES{16};
+/** Verifiable-compute lookups after PoCP v1.1 activation. */
+static constexpr unsigned int POST_VC_CHALLENGES{32};
 /** An entry references one of at most this many preceding entries. */
 static constexpr uint64_t POST_WINDOW{uint64_t{1} << 20};
 /** Largest size_log2 the index arithmetic supports; consensus limits are lower. */
@@ -73,16 +77,18 @@ class PostDatastore
 {
     const uint256 m_seed;
     const int m_size_log2;
+    const uint8_t m_hash_type;
     //! m_levels[0] holds the entries, m_levels[size_log2] the root.
     std::vector<std::vector<uint256>> m_levels;
 
     void AppendOpening(std::vector<unsigned char>& proof, uint64_t index) const;
 
 public:
-    PostDatastore(const uint256& seed, int size_log2);
+    PostDatastore(const uint256& seed, int size_log2, uint8_t hash_type = POST_HASH_TYPE_SHA256);
 
     const uint256& Seed() const { return m_seed; }
     int SizeLog2() const { return m_size_log2; }
+    uint8_t HashType() const { return m_hash_type; }
     const uint256& Root() const { return m_levels.back()[0]; }
     const uint256& Entry(uint64_t index) const { return m_levels[0][index]; }
 

@@ -121,14 +121,14 @@ static int ParseMiningAlgo(const UniValue& param)
 }
 
 /** Datastore of the built-in PoST miner. Filling one is expensive, so the last one is kept. */
-static std::shared_ptr<const pocp::PostDatastore> GetMiningDatastore(const uint256& seed, int size_log2)
+static std::shared_ptr<const pocp::PostDatastore> GetMiningDatastore(const uint256& seed, int size_log2, uint8_t hash_type)
 {
     static Mutex mutex;
     static std::shared_ptr<const pocp::PostDatastore> cached;
     LOCK(mutex);
-    if (!cached || cached->Seed() != seed || cached->SizeLog2() != size_log2) {
+    if (!cached || cached->Seed() != seed || cached->SizeLog2() != size_log2 || cached->HashType() != hash_type) {
         cached.reset();
-        cached = std::make_shared<const pocp::PostDatastore>(seed, size_log2);
+        cached = std::make_shared<const pocp::PostDatastore>(seed, size_log2, hash_type);
     }
     return cached;
 }
@@ -139,6 +139,15 @@ static bool GenerateBlock(ChainstateManager& chainman, CBlock& block, uint64_t& 
 
     CChainParams chainparams(Params());
     const Consensus::Params& consensus = chainparams.GetConsensus();
+    {
+        LOCK(cs_main);
+        const CBlockIndex* prev = chainman.m_blockman.LookupBlockIndex(block.hashPrevBlock);
+        CHECK_NONFATAL(prev);
+        const int height = prev->nHeight + 1;
+        if (consensus.IsPoCPV11Active(height)) {
+            block.nVersion |= pocp::VERSION_POCP_V11_MASK;
+        }
+    }
 
     std::shared_ptr<const pocp::PostDatastore> datastore;
     pocp::PostCommitment commitment;
@@ -148,16 +157,14 @@ static bool GenerateBlock(ChainstateManager& chainman, CBlock& block, uint64_t& 
             throw JSONRPCError(RPC_INVALID_PARAMETER, strprintf("-postsize must be between %d and %d", consensus.nPoSTMinSizeLog2, std::min(consensus.nPoSTMaxSizeLog2, MAX_MINING_POST_SIZE_LOG2)));
         }
         uint256 epoch_seed;
+        int height = 0;
         {
             LOCK(cs_main);
             const CBlockIndex* prev = chainman.m_blockman.LookupBlockIndex(block.hashPrevBlock);
             CHECK_NONFATAL(prev);
-            const int height = prev->nHeight + 1;
+            height = prev->nHeight + 1;
             if (!consensus.IsPoCPActive(height)) {
                 throw JSONRPCError(RPC_INVALID_PARAMETER, "PoST blocks are only valid above the BTCE fork height");
-            }
-            if (consensus.IsPoCPV11Active(height)) {
-                throw JSONRPCError(RPC_INVALID_PARAMETER, "PoST lane is disabled after PoCP v1.1 activation");
             }
             block.nVersion = pocp::VersionWithAlgo(block.nVersion, pocp::ALGO_POST);
             block.nBits = GetNextWorkRequired(prev, &block, consensus);
@@ -165,10 +172,12 @@ static bool GenerateBlock(ChainstateManager& chainman, CBlock& block, uint64_t& 
         }
         // The datastore key only has to be stable, so that the datastore can
         // be reused for every block of an epoch paying to the same script.
-        commitment.hash_type = pocp::POST_HASH_TYPE_SHA256;
+        commitment.hash_type = consensus.IsPoCPV11Active(height)
+            ? pocp::POST_HASH_TYPE_VC
+            : pocp::POST_HASH_TYPE_SHA256;
         commitment.size_log2 = static_cast<uint8_t>(size_log2);
         commitment.key = (CHashWriter(SER_GETHASH, 0) << block.vtx[0]->vout[0].scriptPubKey).GetSHA256();
-        datastore = GetMiningDatastore(pocp::PostSeed(epoch_seed, commitment), commitment.size_log2);
+        datastore = GetMiningDatastore(pocp::PostSeed(epoch_seed, commitment), commitment.size_log2, commitment.hash_type);
         commitment.root = datastore->Root();
 
         CMutableTransaction coinbase(*block.vtx[0]);
@@ -1017,15 +1026,15 @@ static RPCHelpMan getblocktemplate()
         // PoST block at the same height would need.
         UniValue pocp_info(UniValue::VOBJ);
         pocp_info.pushKV("algo", "hashcash");
-        if (consensusParams.IsPoCPV11Active(pindexPrev->nHeight + 1)) {
-            pocp_info.pushKV("postdisabled", true);
-        } else {
-            pocp_info.pushKV("postbits", strprintf("%08x", GetNextWorkRequiredForAlgo(pindexPrev, pocp::ALGO_POST, pblock->GetBlockTime(), consensusParams)));
-        }
+        pocp_info.pushKV("postbits", strprintf("%08x", GetNextWorkRequiredForAlgo(pindexPrev, pocp::ALGO_POST, pblock->GetBlockTime(), consensusParams)));
         if (!consensusParams.fPoCPNoRetargeting) {
             // Later block times need the targets to be computed again.
             pocp_info.pushKV("bitsmaxtime", GetPoCPBitsMaxTime(pindexPrev, pblock->GetBlockTime(), consensusParams));
         }
+        pocp_info.pushKV("pocpv11", consensusParams.IsPoCPV11Active(pindexPrev->nHeight + 1));
+        pocp_info.pushKV("posthashtype", consensusParams.IsPoCPV11Active(pindexPrev->nHeight + 1)
+            ? pocp::POST_HASH_TYPE_VC
+            : pocp::POST_HASH_TYPE_SHA256);
         pocp_info.pushKV("postepochseed", pindexPrev->GetAncestor(GetPostSeedHeight(pindexPrev->nHeight + 1, consensusParams))->GetBlockHash().GetHex());
         pocp_info.pushKV("postminsize", consensusParams.nPoSTMinSizeLog2);
         pocp_info.pushKV("postmaxsize", consensusParams.nPoSTMaxSizeLog2);

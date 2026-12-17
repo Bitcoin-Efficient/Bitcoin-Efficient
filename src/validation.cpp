@@ -1972,19 +1972,16 @@ bool CChainState::ConnectBlock(const CBlock& block, BlockValidationState& state,
             return state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-pocp-v11-signaling", "PoCP v1.1 soft-fork signal missing");
         }
         const int algo = pocp::VersionAlgo(block.nVersion);
-        if (algo == pocp::ALGO_POST) {
-            return state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-pocp-v11-post-disabled", "PoST lane is disabled after PoCP v1.1 activation");
-        }
-        if (algo != pocp::ALGO_HASHCASH) {
+        if (algo != pocp::ALGO_HASHCASH && algo != pocp::ALGO_POST) {
             return state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-pocp-algo", strprintf("unknown algoType %d", algo));
         }
         if (pindex->pprev) {
             for (const CBlockIndex* lane = pindex->pprev;
                  lane && lane->nHeight >= softforkParams.nPoCPV11ActivationHeight;
                  lane = lane->pprev) {
-                if (pocp::VersionAlgo(lane->nVersion) == pocp::ALGO_HASHCASH) {
+                if (pocp::VersionAlgo(lane->nVersion) == algo) {
                     if (block.GetBlockTime() < lane->GetBlockTime()) {
-                        return state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-pocp-v11-lane-time", "hashcash lane timestamp moved backward");
+                        return state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-pocp-v11-lane-time", "PoCP lane timestamp moved backward");
                     }
                     break;
                 }
@@ -3589,19 +3586,15 @@ static bool ContextualCheckBlockHeader(const CBlockHeader& block, BlockValidatio
             if ((block.nVersion & pocp::VERSION_POCP_V11_MASK) == 0) {
                 return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, "bad-pocp-v11-signaling", "PoCP v1.1 soft-fork signal missing");
             }
-            if (algo == pocp::ALGO_POST) {
-                return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, "bad-pocp-v11-post-disabled", "PoST lane is disabled after PoCP v1.1 activation");
-            }
-
             // PoCP v1.1 timestamps cannot move backward within the remaining
             // lane. This also prevents cross-lane parent timestamps from
             // resetting hashcash schedule easing.
             for (const CBlockIndex* pindex = pindexPrev;
                  pindex && pindex->nHeight >= consensusParams.nPoCPV11ActivationHeight;
                  pindex = pindex->pprev) {
-                if (pocp::VersionAlgo(pindex->nVersion) == pocp::ALGO_HASHCASH) {
+                if (pocp::VersionAlgo(pindex->nVersion) == algo) {
                     if (block.GetBlockTime() < pindex->GetBlockTime()) {
-                        return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, "bad-pocp-v11-lane-time", "hashcash lane timestamp moved backward");
+                        return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, "bad-pocp-v11-lane-time", "PoCP lane timestamp moved backward");
                     }
                     break;
                 }
@@ -3667,10 +3660,6 @@ static bool ContextualCheckBlock(const CBlock& block, BlockValidationState& stat
 {
     const int nHeight = pindexPrev == nullptr ? 0 : pindexPrev->nHeight + 1;
     const bool post_block = consensusParams.IsPoCPActive(nHeight) && pocp::VersionAlgo(block.nVersion) == pocp::ALGO_POST;
-
-    if (post_block && consensusParams.IsPoCPV11Active(nHeight)) {
-        return state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-pocp-v11-post-disabled", "PoST lane is disabled after PoCP v1.1 activation");
-    }
 
     // Start enforcing BIP113 (Median Time Past).
     int nLockTimeFlags = 0;
@@ -3748,7 +3737,8 @@ static bool ContextualCheckBlock(const CBlock& block, BlockValidationState& stat
             return state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-post-no-witness-commitment", "PoST block without a witness commitment");
         }
         pocp::PostCommitment commitment;
-        if (!pocp::FindPostCommitment(*block.vtx[0], commitment) || commitment.hash_type != pocp::POST_HASH_TYPE_SHA256 ||
+        if (!pocp::FindPostCommitment(*block.vtx[0], commitment) ||
+            (commitment.hash_type != pocp::POST_HASH_TYPE_SHA256 && commitment.hash_type != pocp::POST_HASH_TYPE_VC) ||
             commitment.size_log2 < consensusParams.nPoSTMinSizeLog2 || commitment.size_log2 > consensusParams.nPoSTMaxSizeLog2) {
             return state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-post-commitment", "missing or invalid PoST datastore commitment");
         }

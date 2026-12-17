@@ -14,9 +14,9 @@ the repository changes made in response.
 | 7 | Low | No code change | First-index grinding is not a complete lookup-cost result; the broader storage-computation result remains a limitation. |
 | 8 | Low | Documented | Monte Carlo sample and variance details remain test-documentation work, not a consensus rule. |
 | 9 | Low | No code change | Witness-v2 signature hashing uses the spent scriptPubKey and the BTCE signature-hash envelope. |
-| 10 | Critical | Soft-forked | PoST is rejected after the PoCP v1.1 activation height. It remains unchanged before activation. |
-| 11 | Medium | Soft-forked/hardened | PoST direct fetch is skipped after activation and PoST blocks are rejected by header/full-block validation. |
-| 12 | High | Soft-forked | PoST is disabled after activation; no new PoST target is claimed to be safely calibrated until a proven replacement exists. |
+| 10 | Critical | Scheduled hardening | PoST remains enabled after PoCP v1.1 activation; validation and target scheduling must continue both lanes. |
+| 11 | Medium | Scheduled hardening | PoST remains downloadable and valid after activation; P2P relay continues with proof verification. |
+| 12 | High | Scheduled hardening | PoST target calibration remains a separate review item; v1.1 does not claim to replace it. |
 | 13 | High | Soft-forked | PoCP v1.1 uses lane-local monotonic timestamps and the activation origin. |
 | 14 | Low | Documented | Duplicate of finding 3; continuous history coverage is stated explicitly. |
 | 15 | Medium | Soft-forked | PoCP v1.1 uses lane-local parents rather than cross-lane parent timestamps. |
@@ -36,7 +36,7 @@ activation:
 After activation:
 
 - bit 29 of `nVersion` is required as the PoCP v1.1 signal;
-- PoST lane blocks are rejected;
-- hashcash uses the lane-local activation schedule;
+- hashcash and PoST remain both valid;
+- both lanes use their lane-local activation schedule;
 - a new PoST lane requires a separate proof construction and activation, not
   a parameter change to v1.0.

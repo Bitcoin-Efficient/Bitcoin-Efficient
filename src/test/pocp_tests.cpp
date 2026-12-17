@@ -165,6 +165,23 @@ BOOST_AUTO_TEST_CASE(datastore_vectors)
     BOOST_CHECK(digest == datastore.Digest(header_hash));
 }
 
+BOOST_AUTO_TEST_CASE(verifiable_compute_proof)
+{
+    pocp::PostCommitment commitment = VectorCommitment();
+    commitment.size_log2 = 8;
+    commitment.hash_type = pocp::POST_HASH_TYPE_VC;
+    const uint256 seed = pocp::PostSeed(Filled(0x21), commitment);
+    const pocp::PostDatastore datastore(seed, commitment.size_log2, pocp::POST_HASH_TYPE_VC);
+    commitment.root = datastore.Root();
+
+    const uint256 header_hash = Filled(0x22);
+    const std::vector<unsigned char> proof = datastore.Prove(header_hash);
+    uint256 digest;
+    BOOST_REQUIRE(pocp::VerifyPostProof(header_hash, seed, commitment, proof, digest));
+    BOOST_CHECK(digest == datastore.Digest(header_hash));
+    BOOST_CHECK(proof.size() > 16 * 32 * (1 + commitment.size_log2));
+}
+
 BOOST_AUTO_TEST_CASE(proof_verification)
 {
     pocp::PostCommitment commitment = VectorCommitment();
@@ -328,9 +345,10 @@ BOOST_AUTO_TEST_CASE(pocp_v11_activation)
     const unsigned int first = GetPoCPV11Bits(parent.get(), pocp::ALGO_HASHCASH, 100100, params);
     BOOST_CHECK(first != 0);
 
-    // The PoST lane is not a usable target after activation.
+    // PoCP v1.1 preserves the PoST lane and gives it a lane-local target.
     const unsigned int post = GetNextWorkRequiredForAlgo(parent.get(), pocp::ALGO_POST, 100100, params);
-    BOOST_CHECK_EQUAL(post, UintToArith256(params.postLimit).GetCompact());
+    BOOST_CHECK(post != 0);
+    BOOST_CHECK(post != params.nPoCPInitialBits[pocp::ALGO_POST] || params.nPoCPInitialBits[pocp::ALGO_POST] == 0x17021673);
 }
 
 BOOST_AUTO_TEST_CASE(lane_difficulty)

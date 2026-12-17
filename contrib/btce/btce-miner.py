@@ -34,8 +34,11 @@ import urllib.parse
 ALGO_HASHCASH = 0
 ALGO_POST = 1
 VERSION_ALGO_MASK = 0xF << 8
+VERSION_POCP_V11_MASK = 1 << 29
 POST_HASH_TYPE_SHA256 = 1
+POST_HASH_TYPE_VC = 2
 POST_CHALLENGES = 16
+POST_VC_CHALLENGES = 32
 POST_WINDOW = 1 << 20
 MAX_FOUND = 63
 UINT256_MAX = (1 << 256) - 1
@@ -121,9 +124,10 @@ def difficulty(target):
 
 class Datastore:
     """Entries and Merkle tree of a PoST datastore. levels[0] holds the entries."""
-    def __init__(self, seed, size_log2, progress=None):
+    def __init__(self, seed, size_log2, progress=None, hash_type=POST_HASH_TYPE_SHA256):
         self.seed = seed
         self.size_log2 = size_log2
+        self.hash_type = hash_type
         count = 1 << size_log2
         entries = bytearray(32 * count)
         entry = POST_ENTRY.start.copy()
@@ -157,7 +161,8 @@ class Datastore:
     def digest(self, header_hash):
         mask = (1 << self.size_log2) - 1
         digest = POST_CHALLENGE(header_hash + self.root)
-        for _ in range(POST_CHALLENGES):
+        challenges = POST_VC_CHALLENGES if self.hash_type == POST_HASH_TYPE_VC else POST_CHALLENGES
+        for _ in range(challenges):
             digest = POST_MIX(digest + self.entry(int.from_bytes(digest[:8], "little") & mask))
         return digest
 
@@ -169,7 +174,8 @@ class Datastore:
         mask = (1 << self.size_log2) - 1
         proof = b""
         digest = POST_CHALLENGE(header_hash + self.root)
-        for _ in range(POST_CHALLENGES):
+        challenges = POST_VC_CHALLENGES if self.hash_type == POST_HASH_TYPE_VC else POST_CHALLENGES
+        for _ in range(challenges):
             index = int.from_bytes(digest[:8], "little") & mask
             proof += self.opening(index)
             if index > 0:
@@ -181,12 +187,12 @@ class Datastore:
         return proof
 
 
-def post_seed(epoch_seed, key, size_log2):
-    return POST_SEED(epoch_seed + key + bytes([POST_HASH_TYPE_SHA256, size_log2]))
+def post_seed(epoch_seed, key, size_log2, hash_type=POST_HASH_TYPE_SHA256):
+    return POST_SEED(epoch_seed + key + bytes([hash_type, size_log2]))
 
 
-def post_commitment_script(size_log2, key, root):
-    payload = b"PoST" + bytes([POST_HASH_TYPE_SHA256, size_log2]) + key + root
+def post_commitment_script(size_log2, key, root, hash_type=POST_HASH_TYPE_SHA256):
+    payload = b"PoST" + bytes([hash_type, size_log2]) + key + root
     return bytes([0x6a, len(payload)]) + payload
 
 
@@ -315,7 +321,7 @@ __kernel void search_hashcash(__global const uint *p, __global uint *out)
 
 /* p: [0..7] state after the first 64 header bytes, [8..10] header words 16..18, [11..18] effective target,
  *    [19] first nonce, [20..21] index mask, [22..29] root, [30..37] challenge tag state, [38..45] mix tag state
- * ds: datastore entries, eight big-endian words each */
+ * [46] verifiable-compute round count. ds: datastore entries, eight big-endian words each */
 __kernel void search_post(__global const uint *p, __global const uint *ds, __global uint *out)
 {
     const uint nonce = p[19] + (uint)get_global_id(0);
@@ -333,7 +339,7 @@ __kernel void search_post(__global const uint *p, __global const uint *ds, __glo
     compress_padding(d, 1024);
 
     const ulong mask = ((ulong)p[21] << 32) | p[20];
-    for (int round = 0; round < 16; ++round) {
+    for (int round = 0; round < (int)p[46]; ++round) {
         const ulong index = ((((ulong)BSWAP(d[1])) << 32) | BSWAP(d[0])) & mask;
         for (int i = 0; i < 8; ++i) { s[i] = p[38 + i]; w[i] = d[i]; w[8 + i] = ds[index * 8 + i]; }
         compress(s, w);
@@ -389,7 +395,7 @@ class OpenCLEngine:
         except cl.Error as e:
             raise MinerError("The OpenCL driver of {} could not compile the miner: {}".format(self.name, " ".join(str(e).split())[:400]))
         flags = cl.mem_flags
-        self.params = numpy.zeros(46, dtype=numpy.uint32)
+        self.params = numpy.zeros(47, dtype=numpy.uint32)
         self.params_buffer = cl.Buffer(self.context, flags.READ_ONLY, self.params.nbytes)
         self.out = numpy.zeros(1 + MAX_FOUND, dtype=numpy.uint32)
         self.out_buffer = cl.Buffer(self.context, flags.READ_WRITE, self.out.nbytes)
@@ -429,6 +435,7 @@ class OpenCLEngine:
             p[22:30] = struct.unpack(">8I", datastore.root)
             p[30:38] = POST_CHALLENGE.midstate
             p[38:46] = POST_MIX.midstate
+            p[46] = POST_VC_CHALLENGES if datastore.hash_type == POST_HASH_TYPE_VC else POST_CHALLENGES
         self.out[0] = 0
         cl.enqueue_copy(self.queue, self.params_buffer, p)
         cl.enqueue_copy(self.queue, self.out_buffer, self.out)
@@ -501,6 +508,8 @@ class Work:
         self.bits = int(pocp["postbits"] if lane == ALGO_POST else template["bits"], 16)
         self.target = target_from_compact(self.bits)
         self.version = (template["version"] & ~VERSION_ALGO_MASK) | (lane << 8 if pocp is not None else 0)
+        if pocp is not None and pocp.get("pocpv11"):
+            self.version |= VERSION_POCP_V11_MASK
         self.payout_script = payout_script
         self.extranonce_prefix = extranonce_prefix
         self.extranonce = 0
@@ -654,14 +663,16 @@ class Miner:
     def datastore_for(self, template):
         pocp = template["pocp"]
         size = self.post_size or pocp["postminsize"]
+        hash_type = pocp.get("posthashtype", POST_HASH_TYPE_SHA256)
         if not pocp["postminsize"] <= size <= pocp["postmaxsize"]:
             raise MinerError("--post-size must be between {} and {} on this network.".format(pocp["postminsize"], pocp["postmaxsize"]))
         key = sha256(self.payout_script)
-        identity = (pocp["postepochseed"], key, size)
+        identity = (pocp["postepochseed"], key, size, hash_type)
         if identity != self.datastore_key:
-            log("building a PoST datastore of 2^{} entries ({} MiB) for epoch seed {}...".format(size, max(1, (32 << size) >> 20), pocp["postepochseed"][:16]))
+            lane_name = "verifiable-compute" if hash_type == POST_HASH_TYPE_VC else "PoST"
+            log("building a {} datastore of 2^{} entries ({} MiB) for epoch seed {}...".format(lane_name, size, max(1, (32 << size) >> 20), pocp["postepochseed"][:16]))
             started = time.time()
-            self.datastore = Datastore(post_seed(bytes.fromhex(pocp["postepochseed"])[::-1], key, size), size, progress)
+            self.datastore = Datastore(post_seed(bytes.fromhex(pocp["postepochseed"])[::-1], key, size, hash_type), size, progress, hash_type)
             self.datastore.key = key
             self.datastore_key = identity
             log("datastore built in {:.1f} s".format(time.time() - started))
@@ -690,8 +701,8 @@ class Miner:
             template = self.template()
             work = Work(template, self.lane, self.payout_script, self.extranonce_prefix)
             if self.lane == ALGO_POST:
-                work.datastore = self.datastore_for(template)
-                work.post_commitment = post_commitment_script(work.datastore.size_log2, work.datastore.key, work.datastore.root)
+                    work.datastore = self.datastore_for(template)
+                    work.post_commitment = post_commitment_script(work.datastore.size_log2, work.datastore.key, work.datastore.root, work.datastore.hash_type)
             job = work.job()
             self.engine.prepare(job)
             deadline = time.time() + self.refresh
@@ -750,11 +761,11 @@ class Miner:
 
 # Checks without a node
 
-def synthetic_job(lane, post_size, target):
+def synthetic_job(lane, post_size, target, post_hash_type=POST_HASH_TYPE_SHA256):
     header = struct.pack("<i", 0x20000000 | (lane << 8)) + sha256(b"previous") + sha256(b"merkle root") + struct.pack("<III", 1700000000, 0x1d00ffff, 0)
     job = {"header": header, "target": target}
     if lane == ALGO_POST:
-        job["datastore"] = Datastore(post_seed(sha256(b"epoch seed"), sha256(b"key"), post_size), post_size, progress)
+        job["datastore"] = Datastore(post_seed(sha256(b"epoch seed"), sha256(b"key"), post_size, post_hash_type), post_size, progress, post_hash_type)
     return job
 
 
@@ -762,11 +773,12 @@ def selftest(engine):
     """Compare the device with the CPU on both lanes. Returns whether they agree."""
     reference = CpuEngine()
     ok = True
-    cases = (("hashcash", ALGO_HASHCASH, None, 1 << 14, UINT256_MAX >> 10),
-             ("PoST", ALGO_POST, 8, 1 << 11, UINT256_MAX >> 7),
-             ("PoST, larger datastore", ALGO_POST, 12, 1 << 11, post_effective_target(UINT256_MAX >> 12, 5)))
-    for name, lane, size, count, target in cases:
-        job = synthetic_job(lane, size, target)
+    cases = (("hashcash", ALGO_HASHCASH, None, 1 << 14, UINT256_MAX >> 10, POST_HASH_TYPE_SHA256),
+             ("PoST", ALGO_POST, 8, 1 << 11, UINT256_MAX >> 7, POST_HASH_TYPE_SHA256),
+             ("PoST, larger datastore", ALGO_POST, 12, 1 << 11, post_effective_target(UINT256_MAX >> 12, 5), POST_HASH_TYPE_SHA256),
+             ("verifiable compute", ALGO_POST, 8, 1 << 11, UINT256_MAX >> 7, POST_HASH_TYPE_VC))
+    for name, lane, size, count, target, post_hash_type in cases:
+        job = synthetic_job(lane, size, target, post_hash_type)
         for first in (0, 0xfffff000, (1 << 32) - count):
             expected = reference.search(job, first, count)
             got = engine.search(job, first, count)

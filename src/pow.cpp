@@ -207,12 +207,6 @@ unsigned int GetNextWorkRequiredForAlgo(const CBlockIndex* pindexLast, int algo,
 
     if (params.IsPoCPV11Active(pindexLast->nHeight + 1) &&
         pindexLast->nHeight >= params.nPoCPV11ActivationHeight) {
-        if (algo == pocp::ALGO_POST) {
-            // PoST is disabled after PoCP v1.1 activates. Return the lane's
-            // limit as a non-mining sentinel; ContextualCheckBlockHeader rejects
-            // every PoST block before it can enter a chain.
-            return UintToArith256(params.postLimit).GetCompact();
-        }
         if (params.fPoCPNoRetargeting) return params.nPoCPInitialBits[algo];
         return GetPoCPV11Bits(pindexLast, algo, block_time, params);
     }

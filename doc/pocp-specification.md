@@ -130,8 +130,11 @@ miner, a `hashType` and its size `k` (log2 of the number of entries):
 
     seed = H("BTCE/PoST/seed", epoch_seed || key || hashType || k)
 
-`hashType` and `k` are one byte each. The only defined `hashType` is 1, the
-tagged SHA-256 construction of this section. `k` must satisfy
+`hashType` and `k` are one byte each. `hashType` 1 is the 16-round tagged
+SHA-256 construction defined by this section. After PoCP v1.1 activation,
+`hashType` 2 is the verifiable-compute construction: the same datastore and
+Merkle proof are used, but the challenge performs 32 mixed lookups instead of
+16. `k` must satisfy
 `k_min <= k <= k_max`.
 
 The key lets miners and pools hold different datastores. It has no other
@@ -187,7 +190,8 @@ Bitcoin.
 
 An *opening* of entry `i` is `D[i]` followed by its `k` Merkle siblings from
 the leaf level upwards, `32 * (1 + k)` bytes. The proof is the concatenation,
-for each of the 16 rounds of 6.5 in order, of:
+for each round of 6.5 in order (16 rounds for `hashType=1`, 32 rounds for
+`hashType=2`), of:
 
 - the opening of `D[c]`, and
 - if `c > 0`, the openings of `D[c-1]` and `D[ref(c)]`.
@@ -553,6 +557,7 @@ until they are sent to a new address.
 | Epoch length `E` | 2016 | 20 |
 | Seed lag `L` | 144 | 2 |
 | Consecutive PoST limit `C` | 3 | 3 |
+| PoST hash types | 1 (PoST), 2 (verifiable compute after v1.1) | 1 and 2 |
 | Launch script | the script in 9.1 | none unless given at startup |
 | Launch share | 5 percent | 5 percent |
 | Post-quantum outputs (9.6) | above `F` | above the fork height, if there is one |
@@ -640,9 +645,10 @@ of them are in `src/test/data/slhdsa_sha2_256s.json`.
 
 The v1.0 consensus rules remain active before an explicit activation height.
 At and after activation, a block must set bit 29 of `nVersion` as the PoCP
-v1.1 signal. The soft-fork first disables the PoST lane, so no PoST block is
-accepted after activation. Hashcash remains available and the lane schedule is
-computed from the activation block and the last block in the hashcash lane,
+v1.1 signal. Hashcash and PoST both remain active. PoST blocks use
+`hashType=2` and 32 verifiable-compute rounds after activation; `hashType=1`
+remains accepted as the backward-compatible 16-round construction. Each lane's
+schedule is computed from the activation block and the last block in that lane,
 rather than from a cross-lane parent. The same lane cannot move to an earlier
 timestamp after activation, and block timestamps still must satisfy Bitcoin's
 median-time-past and forward-drift limits.
@@ -661,17 +667,18 @@ scheme requires new format, proof, target and activation rules.
 **Not reviewed.** These rules were designed for this implementation. Treat
 every item below as open until someone independent has examined it.
 
-**What a PoST proof shows.** It shows that the 48 opened entries belong to a
+**What a PoST proof shows.** It shows that the opened entries belong to a
 committed tree and that the challenged entries follow from their parents. It
 does not show that the whole datastore was built in order. A miner can fill a
 datastore in parallel chunks, at the cost of a few unusable entries at the
 chunk boundaries. There is no verifiable delay, so this is not a proof of
 space-time in the sense of Chia.
 
-**Mining is still a search.** A PoST miner tries header nonces. Each attempt
-costs 17 hashes and 16 lookups whose positions are not known in advance, so the
-attempt rate is bounded by random-access speed, and the chance per attempt
-grows with the datastore. The fastest setup is a datastore held in memory. No
+**Mining is still a search.** A PoST miner tries header nonces. HashType 1
+uses 16 lookups; after v1.1, hashType 2 is the verifiable-compute form and
+uses 32 lookups. The attempt rate is bounded by random-access speed, and the
+chance per attempt grows with the datastore. The fastest setup is a datastore
+held in memory. No
 measurement supports a claim that this uses less energy per unit of security
 than hashcash.
 

@@ -131,10 +131,12 @@ bool VerifyPostProof(const uint256& header_hash, const uint256& seed, const Post
 {
     const int size_log2 = commitment.size_log2;
     if (size_log2 < 1 || size_log2 > POST_SIZE_LOG2_BOUND) return false;
+    if (commitment.hash_type != POST_HASH_TYPE_SHA256 && commitment.hash_type != POST_HASH_TYPE_VC) return false;
+    const unsigned int challenges = commitment.hash_type == POST_HASH_TYPE_VC ? POST_VC_CHALLENGES : POST_CHALLENGES;
 
     ProofReader reader(proof, size_log2);
     digest = PostChallenge(header_hash, commitment.root);
-    for (unsigned int j = 0; j < POST_CHALLENGES; ++j) {
+    for (unsigned int j = 0; j < challenges; ++j) {
         const uint64_t index = PostChallengeIndex(digest, size_log2);
         uint256 entry;
         if (!reader.Opening(index, commitment.root, entry)) return false;
@@ -152,9 +154,10 @@ bool VerifyPostProof(const uint256& header_hash, const uint256& seed, const Post
     return reader.Done();
 }
 
-PostDatastore::PostDatastore(const uint256& seed, int size_log2) : m_seed(seed), m_size_log2(size_log2)
+PostDatastore::PostDatastore(const uint256& seed, int size_log2, uint8_t hash_type) : m_seed(seed), m_size_log2(size_log2), m_hash_type(hash_type)
 {
     assert(size_log2 >= 1 && size_log2 <= POST_SIZE_LOG2_BOUND);
+    assert(hash_type == POST_HASH_TYPE_SHA256 || hash_type == POST_HASH_TYPE_VC);
     const uint64_t size = uint64_t{1} << size_log2;
 
     m_levels.resize(size_log2 + 1);
@@ -178,7 +181,8 @@ PostDatastore::PostDatastore(const uint256& seed, int size_log2) : m_seed(seed),
 uint256 PostDatastore::Digest(const uint256& header_hash) const
 {
     uint256 digest = PostChallenge(header_hash, Root());
-    for (unsigned int j = 0; j < POST_CHALLENGES; ++j) {
+    const unsigned int challenges = m_hash_type == POST_HASH_TYPE_VC ? POST_VC_CHALLENGES : POST_CHALLENGES;
+    for (unsigned int j = 0; j < challenges; ++j) {
         digest = PostMix(digest, Entry(PostChallengeIndex(digest, m_size_log2)));
     }
     return digest;
@@ -197,7 +201,8 @@ std::vector<unsigned char> PostDatastore::Prove(const uint256& header_hash) cons
 {
     std::vector<unsigned char> proof;
     uint256 digest = PostChallenge(header_hash, Root());
-    for (unsigned int j = 0; j < POST_CHALLENGES; ++j) {
+    const unsigned int challenges = m_hash_type == POST_HASH_TYPE_VC ? POST_VC_CHALLENGES : POST_CHALLENGES;
+    for (unsigned int j = 0; j < challenges; ++j) {
         const uint64_t index = PostChallengeIndex(digest, m_size_log2);
         AppendOpening(proof, index);
         if (index > 0) {

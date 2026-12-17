@@ -17,7 +17,9 @@ VERSION_ALGO_SHIFT = 8
 VERSION_ALGO_MASK = 0xF << VERSION_ALGO_SHIFT
 
 POST_HASH_TYPE_SHA256 = 1
+POST_HASH_TYPE_VC = 2
 POST_CHALLENGES = 16
+POST_VC_CHALLENGES = 32
 POST_WINDOW = 1 << 20
 POST_COMMITMENT_MAGIC = b'PoST'
 POST_COMMITMENT_PAYLOAD_SIZE = 70
@@ -149,15 +151,16 @@ def post_mix(digest, entry):
     return tagged_hash("BTCE/PoST/mix", digest + entry)
 
 
-def post_digest(levels, header_hash):
+def post_digest(levels, header_hash, hash_type=POST_HASH_TYPE_SHA256):
     size_log2 = len(levels) - 1
     digest = post_challenge(header_hash, levels[-1][0])
-    for _ in range(POST_CHALLENGES):
+    challenges = POST_VC_CHALLENGES if hash_type == POST_HASH_TYPE_VC else POST_CHALLENGES
+    for _ in range(challenges):
         digest = post_mix(digest, levels[0][post_challenge_index(digest, size_log2)])
     return digest
 
 
-def post_prove(levels, header_hash):
+def post_prove(levels, header_hash, hash_type=POST_HASH_TYPE_SHA256):
     size_log2 = len(levels) - 1
 
     def opening(index):
@@ -165,7 +168,8 @@ def post_prove(levels, header_hash):
 
     proof = b''
     digest = post_challenge(header_hash, levels[-1][0])
-    for _ in range(POST_CHALLENGES):
+    challenges = POST_VC_CHALLENGES if hash_type == POST_HASH_TYPE_VC else POST_CHALLENGES
+    for _ in range(challenges):
         index = post_challenge_index(digest, size_log2)
         proof += opening(index)
         if index > 0:
@@ -175,7 +179,7 @@ def post_prove(levels, header_hash):
     return proof
 
 
-def post_verify(header_hash, seed, root, size_log2, proof):
+def post_verify(header_hash, seed, root, size_log2, proof, hash_type=POST_HASH_TYPE_SHA256):
     """Return the attempt digest, or None if the proof is not valid for the root."""
     opening_size = 32 * (1 + size_log2)
     pos = 0
@@ -193,7 +197,8 @@ def post_verify(header_hash, seed, root, size_log2, proof):
         return entry if node == root else None
 
     digest = post_challenge(header_hash, root)
-    for _ in range(POST_CHALLENGES):
+    challenges = POST_VC_CHALLENGES if hash_type == POST_HASH_TYPE_VC else POST_CHALLENGES
+    for _ in range(challenges):
         index = post_challenge_index(digest, size_log2)
         entry = opening(index)
         if entry is None:
