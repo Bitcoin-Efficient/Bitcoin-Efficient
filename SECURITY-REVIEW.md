@@ -24,9 +24,10 @@ the repository changes made in response.
 
 ## Mainnet safety
 
-The live fork block and v1.0 rules are unchanged. `nPoCPV11ActivationHeight`
-defaults to the maximum height on mainnet and can only become active with an
-explicit configuration and reviewed activation height. Before activation:
+The live fork block and v1.0 rules are unchanged. Mainnet sets
+`nPoCPV11ActivationHeight` to 979225, the fifth block after fork block
+979220. The creator script and 5% launch share remain unchanged. Before
+activation:
 
 - existing PoST and hashcash blocks validate exactly under v1.0;
 - stratum continues to serve hashcash work;

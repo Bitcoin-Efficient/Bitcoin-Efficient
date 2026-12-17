@@ -1378,6 +1378,7 @@ RPCHelpMan getblockchaininfo()
         fork.pushKV("height", consensusParams.BTCEForkHeight);
         if (!consensusParams.BTCEForkBlockHash.IsNull()) fork.pushKV("hash", consensusParams.BTCEForkBlockHash.GetHex());
         fork.pushKV("active", consensusParams.IsPoCPActive(tip->nHeight + 1));
+        fork.pushKV("pocpv11activation", consensusParams.nPoCPV11ActivationHeight);
         obj.pushKV("btcefork", fork);
     }
 

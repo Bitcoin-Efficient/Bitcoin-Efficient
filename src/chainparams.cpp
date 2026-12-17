@@ -146,7 +146,9 @@ public:
         consensus.nPoSTEpochLength = 2016;
         consensus.nPoSTSeedLag = 144;
         consensus.nPoSTMaxConsecutive = 3;
-        consensus.nPoCPV11ActivationHeight = std::numeric_limits<int>::max();
+        // The PoCP v1.1 safety activation is block 979225: the fifth block
+        // after the live fork block 979220.
+        consensus.nPoCPV11ActivationHeight = 979225;
 
         /**
          * Bitcoin Efficient's own message start, so that its nodes and

@@ -575,6 +575,10 @@ BOOST_AUTO_TEST_CASE(mainnet_parameters)
     BOOST_CHECK(fork > 966143);
     BOOST_CHECK(!params.IsPoCPActive(fork));
     BOOST_CHECK(params.IsPoCPActive(fork + 1));
+    BOOST_CHECK_EQUAL(params.nPoCPV11ActivationHeight, 979225);
+    BOOST_CHECK(!params.IsPoCPV11Active(fork));
+    BOOST_CHECK(!params.IsPoCPV11Active(fork + 4));
+    BOOST_CHECK(params.IsPoCPV11Active(fork + 5));
 
     // Both lanes start at the fork block's difficulty.
     BOOST_CHECK_EQUAL(params.nPoCPInitialBits[pocp::ALGO_HASHCASH], fork_block.nBits);

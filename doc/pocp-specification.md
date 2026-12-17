@@ -556,7 +556,7 @@ until they are sent to a new address.
 | Launch script | the script in 9.1 | none unless given at startup |
 | Launch share | 5 percent | 5 percent |
 | Post-quantum outputs (9.6) | above `F` | above the fork height, if there is one |
-| PoCP v1.1 activation | disabled until explicitly configured | `-pocpv11height=<n>` |
+| PoCP v1.1 activation | 979225, five blocks after fork block 979220 | `-pocpv11height=<n>` |
 
 Both main network lanes start at the target of the fork block, so at launch a
 hashcash block needs as many expected hashes as a Bitcoin block did, and a PoST
@@ -647,10 +647,10 @@ rather than from a cross-lane parent. The same lane cannot move to an earlier
 timestamp after activation, and block timestamps still must satisfy Bitcoin's
 median-time-past and forward-drift limits.
 
-The activation height is `nPoCPV11ActivationHeight`. It is disabled on mainnet
-until a reviewed activation is separately configured. It may be set in tests
-with `-pocpv11height`. No block at or below the live fork block 979220 is
-changed by this envelope.
+The activation height is `nPoCPV11ActivationHeight`. Mainnet uses 979225,
+the fifth block after fork block 979220. It may be overridden in tests with
+`-pocpv11height`. No block at or below the live fork block 979220 is changed
+by this envelope. The creator script and 5% launch share remain unchanged.
 
 This is an emergency safety envelope, not a replacement for a reviewed PoReP
 or proof-of-space construction. A future activation of a replacement PoST
