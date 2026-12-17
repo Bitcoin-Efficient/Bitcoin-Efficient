@@ -326,11 +326,19 @@ BOOST_AUTO_TEST_CASE(pocp_v11_activation)
     BOOST_CHECK(params.IsPoCPV11Active(20));
     BOOST_CHECK(params.IsPoCPV11Active(21));
 
+    std::unique_ptr<CBlockIndex> before_activation = std::make_unique<CBlockIndex>();
+    before_activation->nHeight = 19;
+    before_activation->nTime = 99900;
+    before_activation->nVersion = pocp::VersionWithAlgo(0x20000000, pocp::ALGO_HASHCASH);
+    before_activation->nPostBlocks = 0;
+    before_activation->BuildSkip();
+
     std::unique_ptr<CBlockIndex> activation = std::make_unique<CBlockIndex>();
     activation->nHeight = 20;
     activation->nTime = 100000;
     activation->nVersion = pocp::VersionWithAlgo(0x20000000, pocp::ALGO_HASHCASH);
     activation->nPostBlocks = 0;
+    activation->pprev = before_activation.get();
     activation->BuildSkip();
 
     std::unique_ptr<CBlockIndex> parent = std::make_unique<CBlockIndex>();
