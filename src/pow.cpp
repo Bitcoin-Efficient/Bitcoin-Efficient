@@ -204,7 +204,24 @@ unsigned int GetPoCPV11Bits(const CBlockIndex* pindexLast, int algo, int64_t blo
     const int64_t lane_blocks = PoCPV11LaneBlocks(pindexLast, algo, params) + 1;
     const unsigned int initial_bits = params.nPoCPInitialBits[algo];
     const uint256& limit = algo == pocp::ALGO_POST ? params.postLimit : params.powLimit;
-    return CalculatePoCPBits(initial_bits, limit, time_delta, lane_blocks, params);
+    unsigned int target_bits = CalculatePoCPBits(initial_bits, limit, time_delta, lane_blocks, params);
+
+    // Bound every v1.1 lane target change to prevent a high-speed entrant
+    // from buying thousands of blocks of subsidy in one easing burst.
+    arith_uint256 parent_target;
+    parent_target.SetCompact(lane_parent->nBits);
+    arith_uint256 max_eased = parent_target * pocp::POCP_V11_TARGET_NUMERATOR;
+    max_eased /= pocp::POCP_V11_TARGET_DENOMINATOR;
+    arith_uint256 min_tightened = parent_target * pocp::POCP_V11_TARGET_DENOMINATOR;
+    min_tightened /= pocp::POCP_V11_TARGET_NUMERATOR;
+
+    arith_uint256 target;
+    target.SetCompact(target_bits);
+    if (target > max_eased) target = max_eased;
+    if (target < min_tightened) target = min_tightened;
+    if (target == 0) target = 1;
+    if (target > UintToArith256(limit)) target = UintToArith256(limit);
+    return target.GetCompact();
 }
 
 unsigned int GetNextWorkRequiredForAlgo(const CBlockIndex* pindexLast, int algo, int64_t block_time, const Consensus::Params& params)

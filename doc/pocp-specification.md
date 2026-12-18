@@ -112,6 +112,12 @@ number by reading it as little-endian. `hdr` is the 32-byte double-SHA-256 hash
 of the block header in the order the hash function produces it, which is the
 reverse of how block hashes are printed.
 
+The epoch seed, key, root, entries and every sibling are exactly 32 bytes.
+`hashType` and `k` are single unsigned bytes. The epoch seed hash is serialized
+as its raw 32-byte digest. The 8-byte entry index `i`, all first-8-byte
+challenge integers, and the PoST coinbase's key/root fields use little-endian
+integers or raw 32-byte values exactly as named above.
+
 ### 6.1 Epochs and the epoch seed
 
 With epoch length `E` and seed lag `L`, a block at height `h > F` belongs to
@@ -196,6 +202,15 @@ for each round of 6.5 in order (16 rounds for `hashType=1`, 32 rounds for
 - the opening of `D[c]`, and
 - if `c > 0`, the openings of `D[c-1]` and `D[ref(c)]`.
 
+For `hashType=1`, the worst case is 48 openings and 32 * (1 + k) bytes:
+32,256 bytes at k=20 and 56,832 bytes at k=36. It uses at most
+`48*k + 34 = 1,762` tagged-hash evaluations at k=36.
+
+For `hashType=2`, the worst case is 96 openings: 64,512 bytes at k=20 and
+113,664 bytes at k=36. It uses at most `96*k + 66 = 3,522` tagged-hash
+evaluations at k=36. Values do not exceed those bounds when repeated openings
+are allowed to be deduplicated in a proof implementation.
+
 The verifier recomputes the rounds. In each round it checks that every opening
 hashes to `root`, and that `D[c]` equals the value 6.3 defines from `seed`,
 `c` and the two opened parents (two zero hashes for `c = 0`). The proof must
@@ -253,6 +268,15 @@ more than 239 bits is not adjusted.
 used by Bitcoin Cash's aserti3-2d algorithm. A lane's target doubles for every
 `Hl` seconds it is behind schedule and halves for every `Hl` seconds it is
 ahead. One lane does not affect the other's target.
+
+At PoCP v1.1 activation, the schedule is lane-local. For a lane block, the
+parent is the most recent block of that lane at or above the activation height,
+and the schedule origin is the activation block. The result of the ASERT
+calculation is then capped relative to that lane parent: it may be no greater
+than `16/15` of the parent's target and no less than `15/16` of the parent's
+target. This per-block cap limits rapid target catch-up, while the activation
+block and the first block of each lane remain scheduled by the fork and
+activation parameters.
 
 The term `time(B) - G` keeps the chain from stalling. Without it a target
 could only change when a block was found, so a target no miner could meet
@@ -316,6 +340,16 @@ no coins are created for it. A coinbase that pays out nothing owes nothing.
 The share is in effect for as long as the chain runs. Changing the script or
 the percentage is a hard fork. A network without a launch script (regtest by
 default) has no such rule.
+
+The five-percent value is a disclosed launch choice, not a parameter derived
+from the PoCP proposal or a security calculation. No sunset or on-chain
+governance mechanism is specified; changing or ending it requires a hard fork.
+
+From PoCP v1.1 activation forward, the coinbase must contain exactly one
+output whose `scriptPubKey` is the launch script, and that output must be
+exactly `floor(V * 5 / 100)`. Splitting the same total across two or more
+launch-script outputs is invalid. This rule preserves the existing script and
+5 percent percentage; it prevents ambiguous and dust-fragmented payouts.
 
 ### 9.2 Transaction signatures
 
@@ -490,8 +524,9 @@ mathematical recursion/continued hashing". All three are computed exactly:
 | `b(n)` | `4 n! / (2!)^n` | 4, 2, 2, 3, 6, 15, 45, 315/2, 630, 2835, ... |
 | `c(n)` | `(4 n! / (2!)^n * 2)^n = (2^(3-n) n!)^n` | 1, 4, 16, 216, 20736, 24300000, 531441000000, 307732862434921875, ... |
 
-`b` is the proposal's first sequence. It equals 4 at `n` = 0, stops being an
-integer at `n` = 7 and grows without bound. `c` is its expansion, and its
+`b` is the proposal's first sequence. It equals 4 at `n` = 0, is fractional
+at `n` = 7, and is again an integer infinitely often for larger `n` (for
+example, `b(8) = 630` and `b(9) = 2835`). `c` is its expansion, and its
 values match the table in the proposal. `a` is the integer sequence with which
 the proposal replaces `b`. The proposal submitted `b` under the draft number
 A309669, which the OEIS has since assigned to a different sequence.
@@ -553,10 +588,11 @@ until they are sent to a new address.
 | Lane spacing `S` | 1200 s | 1200 s |
 | Half-life `Hl` | 86400 s | 86400 s |
 | Grace period `G` | 7200 s | 7200 s |
+| v1.1 target-change cap | ease <=16/15; tighten >=15/16 per lane block | same if activation enabled |
 | Datastore size `k_min`..`k_max` | 20..36 (32 MiB..2 TiB) | 6..12 |
 | Epoch length `E` | 2016 | 20 |
 | Seed lag `L` | 144 | 2 |
-| Consecutive PoST limit `C` | 3 | 3 |
+| Consecutive PoST limit `C` | 3 before v1.1; removed after v1.1 | 3 |
 | PoST hash types | 1 (PoST), 2 (verifiable compute after v1.1) | 1 and 2 |
 | Launch script | the script in 9.1 | none unless given at startup |
 | Launch share | 5 percent | 5 percent |
@@ -653,6 +689,12 @@ rather than from a cross-lane parent. The same lane cannot move to an earlier
 timestamp after activation, and block timestamps still must satisfy Bitcoin's
 median-time-past and forward-drift limits.
 
+After activation, a lane target may ease by at most 16/15 and tighten by at
+most 15/16 between one lane block and the next. This per-block cap limits
+subsidy-catching after a long easement. The consecutive-PoST block cap also
+does not apply after activation, so PoST alone cannot halt block production
+behind a missing hashcash lane.
+
 The activation height is `nPoCPV11ActivationHeight`. Mainnet uses 979225,
 the fifth block after fork block 979220. It may be overridden in tests with
 `-pocpv11height`. No block at or below the live fork block 979220 is changed
@@ -682,18 +724,19 @@ held in memory. No
 measurement supports a claim that this uses less energy per unit of security
 than hashcash.
 
-**A PoST block counts hashcash work.** Whoever controls the PoST lane obtains
-up to three of every four blocks at PoST cost while those blocks carry
-hashcash-lane work. The chain is therefore only as hard to rewrite as the
-cheaper combination of lanes allows, and the cap `C` is the only bound on the
-ratio.
+**A PoST block counts hashcash work.** Pre-v1.1 chains cap consecutive PoST
+blocks at `C = 3`, but v1.1 removes that cap while PoST remains active. A PoST
+block therefore carries the work a hashcash block would need in its place; the
+cost and lane target of producing it are not independently proven by this
+construction.
 
 **Headers alone do not prove PoST work.** A PoST header can only be checked
-with its coinbase transaction and proof. Until blocks are downloaded, a peer
-can present a header chain in which up to three of every four headers cost
-nothing. The node rejects such blocks on download. Light clients need the
-coinbase transaction and the proof, 32 to 57 kB per PoST block on the main
-network, to check a PoST block.
+with its coinbase transaction and proof. Before a full block is downloaded,
+a peer can present PoST header chains that do not carry verified work.
+Pre-v1.1 nodes limit consecutive PoST headers by `C = 3`; v1.1 continues
+PoST without that header run cap. The node rejects invalid full blocks on
+download. Light clients need the coinbase transaction and proof: 32 to 57 kB
+for hashType 1, or 64 to 114 kB for hashType 2.
 
 **Launch difficulty.** Both lanes start at Bitcoin's difficulty at the fork
 block, about 6.2e23 expected hashes per hashcash block. The live main network
@@ -701,8 +744,7 @@ started with no assumption that Bitcoin's hash rate would follow. Section 7
 doubles both targets for every day without a block. A simulation of
 the hashcash lane with the model in `test/functional/test_framework/pocp.py`,
 for a miner that starts an hour after the fork block, gave these medians over
-15 runs. It was run before launch with the difficulty of Bitcoin block 976071,
-which was 7 percent lower; that shifts the times by about two hours:
+15 runs using the launch fork block 979220 and nBits `0x1701f0a3`:
 
 | Hash rate | First block after | About 72 blocks a day from |
 | --- | --- | --- |
@@ -715,10 +757,11 @@ Nothing confirms on the chain before the first block. The first blocks carry
 correspondingly little work, and the chain is only as costly to rewrite as the
 hardware that mined it.
 
-**Arrival of faster miners.** Section 7 tightens a lane by about one percent
-per block mined ahead of schedule. Hardware far above the current difficulty,
-which is the usual case once the targets have eased, can mine several thousand
-blocks within minutes before the target catches up, collecting their subsidy.
+**Arrival of faster miners.** Before v1.1, section 7 tightens a lane by about
+one percent per block mined ahead of schedule. At v1.1, a lane target may ease
+or tighten by at most 16/15 or 15/16 per lane block, limiting rapid catch-up
+subsidy. Hardware far above the lane target can still mine quickly, so issuance
+and target history remain operational concerns.
 
 **Targets depend on reported time.** The easing in section 7 trusts block
 timestamps within the limits Bitcoin already sets for them. Its effects are
@@ -756,6 +799,12 @@ security: it is public, and the signature is exactly as strong as SLH-DSA with
 or without it. The scheme is not known to rest on an NP-complete problem, and
 no such claim is made.
 
+The BTCE signature message is a 256-bit domain-separated digest of the
+ordinary transaction signature hash and New Field recursion. FIPS 205
+SLH-DSA-SHA2-256s still performs its own SHA-512/SHA-256 parameter-set
+randomized hashing internally. This design does not claim that the 256-bit
+digest alone constitutes a 512-bit collision or pre-hash mode.
+
 **Post-quantum inputs are large.** Each one takes about 7,500 virtual bytes,
 roughly 110 times the size of a witness version 0 input. A block therefore
 has room for about 130 of them, and a transaction relayed by the reference
@@ -773,7 +822,8 @@ be migrated to them. The wallet file must therefore be kept private.
 
 **An idle lane halves throughput.** If one lane has no miners, the other still
 targets one block per `S`, so the chain produces blocks, and subsidy, at half
-the intended rate.
+the intended rate. In v1.1, the consecutive-PoST cap is removed so PoST alone
+does not halt behind an idle hashcash lane.
 
 **History.** This code base derives from Bitcoin Core as of March 2021. Its
 validation of Bitcoin's chain was run once in full, in November 2026, up to
