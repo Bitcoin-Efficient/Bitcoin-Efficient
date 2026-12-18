@@ -1284,6 +1284,20 @@ CAmount GetBTCECreatorShare(const CAmount& coinbase_value, int nHeight, const Co
     return coinbase_value / 100 * percent + coinbase_value % 100 * percent / 100;
 }
 
+bool CheckV11CreatorOutput(const CTransaction& coinbase, const CScript& creator_script, CAmount creator_share)
+{
+    if (creator_share <= 0) return true;
+    CAmount paid = 0;
+    unsigned int outputs = 0;
+    for (const CTxOut& out : coinbase.vout) {
+        if (out.scriptPubKey == creator_script) {
+            ++outputs;
+            paid += out.nValue;
+        }
+    }
+    return outputs == 1 && paid == creator_share;
+}
+
 CAmount GetBlockSubsidy(int nHeight, const Consensus::Params& consensusParams)
 {
     int halvings = nHeight / consensusParams.nSubsidyHalvingInterval;
@@ -2265,10 +2279,8 @@ bool CChainState::ConnectBlock(const CBlock& block, BlockValidationState& state,
         const std::vector<unsigned char>& script = chainparams.GetConsensus().BTCECreatorScript;
         const CScript creator_script(script.begin(), script.end());
         CAmount creator_paid = 0;
-        unsigned int creator_outputs = 0;
         for (const CTxOut& out : block.vtx[0]->vout) {
             if (out.scriptPubKey == creator_script) {
-                ++creator_outputs;
                 creator_paid += out.nValue;
             }
         }
@@ -2277,7 +2289,7 @@ bool CChainState::ConnectBlock(const CBlock& block, BlockValidationState& state,
             return state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-cb-creator-share");
         }
         if (chainparams.GetConsensus().IsPoCPV11Active(pindex->nHeight) &&
-            (creator_outputs != 1 || creator_paid != creator_share)) {
+            !CheckV11CreatorOutput(*block.vtx[0], creator_script, creator_share)) {
             LogPrintf("ERROR: ConnectBlock(): v1.1 coinbase must use exactly one creator output\n");
             return state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-cb-creator-output");
         }
@@ -3612,15 +3624,13 @@ static bool ContextualCheckBlockHeader(const CBlockHeader& block, BlockValidatio
         if (algo == pocp::ALGO_POST) {
             // PoST headers cannot be verified without their block, so bound how
             // many can follow each other.
-            if (!consensusParams.IsPoCPV11Active(nHeight)) {
-                int run = 0;
-                for (const CBlockIndex* pindex = pindexPrev; pindex && run < consensusParams.nPoSTMaxConsecutive; pindex = pindex->pprev) {
-                    if (!consensusParams.IsPoCPActive(pindex->nHeight) || pocp::VersionAlgo(pindex->nVersion) != pocp::ALGO_POST) break;
-                    ++run;
-                }
-                if (run >= consensusParams.nPoSTMaxConsecutive) {
-                    return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, "bad-post-consecutive", "too many consecutive PoST blocks");
-                }
+            int run = 0;
+            for (const CBlockIndex* pindex = pindexPrev; pindex && run < consensusParams.nPoSTMaxConsecutive; pindex = pindex->pprev) {
+                if (!consensusParams.IsPoCPActive(pindex->nHeight) || pocp::VersionAlgo(pindex->nVersion) != pocp::ALGO_POST) break;
+                ++run;
+            }
+            if (run >= consensusParams.nPoSTMaxConsecutive) {
+                return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, "bad-post-consecutive", "too many consecutive PoST blocks");
             }
         }
     }

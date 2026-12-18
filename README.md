@@ -256,9 +256,9 @@ applied a week later counts over a hundred times as much. After the first block
 the difficulty rises until blocks arrive every twenty minutes in each lane.
 PoCP v1.1 activates at block 979225, five blocks after the 979220 fork. It
 keeps both the SHA-256 hashcash lane and PoST/Proof-of-Computation lane active,
-adds lane-local schedule hardening, bounds target changes, removes the
-consecutive-PoST halt after activation, and leaves the existing creator script
-and 5 percent launch share unchanged.
+adds lane-local schedule hardening, bounds target changes, retains the
+consecutive-PoST header cap, and leaves the existing creator script and 5
+percent launch share unchanged.
 
 [doc/btce-node.md](doc/btce-node.md) has the details: how long the first block
 takes at different hash rates, the options of both tools, and what a stratum

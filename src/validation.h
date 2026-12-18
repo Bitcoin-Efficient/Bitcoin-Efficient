@@ -174,6 +174,9 @@ CAmount GetBlockSubsidy(int nHeight, const Consensus::Params& consensusParams);
  */
 CAmount GetBTCECreatorShare(const CAmount& coinbase_value, int nHeight, const Consensus::Params& consensusParams);
 
+/** Check PoCP v1.1's exact launch-share output rule for a coinbase transaction. */
+bool CheckV11CreatorOutput(const CTransaction& coinbase, const CScript& creator_script, CAmount creator_share);
+
 /** Guess verification progress (as a fraction between 0.0=genesis and 1.0=current tip). */
 double GuessVerificationProgress(const ChainTxData& data, const CBlockIndex* pindex);
 

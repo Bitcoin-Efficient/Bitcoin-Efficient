@@ -592,7 +592,7 @@ until they are sent to a new address.
 | Datastore size `k_min`..`k_max` | 20..36 (32 MiB..2 TiB) | 6..12 |
 | Epoch length `E` | 2016 | 20 |
 | Seed lag `L` | 144 | 2 |
-| Consecutive PoST limit `C` | 3 before v1.1; removed after v1.1 | 3 |
+| Consecutive PoST limit `C` | 3 | 3 |
 | PoST hash types | 1 (PoST), 2 (verifiable compute after v1.1) | 1 and 2 |
 | Launch script | the script in 9.1 | none unless given at startup |
 | Launch share | 5 percent | 5 percent |
@@ -691,14 +691,16 @@ median-time-past and forward-drift limits.
 
 After activation, a lane target may ease by at most 16/15 and tighten by at
 most 15/16 between one lane block and the next. This per-block cap limits
-subsidy-catching after a long easement. The consecutive-PoST block cap also
-does not apply after activation, so PoST alone cannot halt block production
-behind a missing hashcash lane.
+subsidy-catching after a long easement. The consecutive-PoST block cap
+remains active after activation, limiting headers-only PoST chain presentation
+while both hashcash and PoST blocks remain permitted.
 
 The activation height is `nPoCPV11ActivationHeight`. Mainnet uses 979225,
 the fifth block after fork block 979220. It may be overridden in tests with
 `-pocpv11height`. No block at or below the live fork block 979220 is changed
 by this envelope. The creator script and 5% launch share remain unchanged.
+The consecutive-PoST cap remains active after v1.1 to limit headers-only PoST
+chain presentation. Hashcash and PoST blocks are both still permitted.
 
 This is an emergency safety envelope, not a replacement for a reviewed PoReP
 or proof-of-space construction. A future activation of a replacement PoST
@@ -731,8 +733,8 @@ chunk construction can reduce storage below the committed size. No pebbling
 argument or proven time-memory tradeoff is claimed here. The linear k-size
 credit is therefore a protocol choice, not a security theorem.
 
-**A PoST block counts hashcash work.** Pre-v1.1 chains cap consecutive PoST
-blocks at `C = 3`, but v1.1 removes that cap while PoST remains active. A PoST
+**A PoST block counts hashcash work.** Both pre-v1.1 and v1.1 chains cap consecutive PoST
+blocks at `C = 3`, while PoST remains active. A PoST
 block therefore carries the work a hashcash block would need in its place; the
 cost and lane target of producing it are not independently proven by this
 construction.
@@ -740,8 +742,8 @@ construction.
 **Headers alone do not prove PoST work.** A PoST header can only be checked
 with its coinbase transaction and proof. Before a full block is downloaded,
 a peer can present PoST header chains that do not carry verified work.
-Pre-v1.1 nodes limit consecutive PoST headers by `C = 3`; v1.1 continues
-PoST without that header run cap. The node rejects invalid full blocks on
+Nodes limit consecutive PoST headers by `C = 3` before and after v1.1.
+The node rejects invalid full blocks on
 download. Light clients need the coinbase transaction and proof: 32 to 57 kB
 for hashType 1, or 64 to 114 kB for hashType 2.
 
@@ -770,11 +772,12 @@ hardware that mined it.
 **Arrival of faster miners.** Before v1.1, section 7 tightens a lane by about
 one percent per block mined ahead of schedule. At v1.1, a lane target may ease
 or tighten by at most 16/15 or 15/16 per lane block, limiting rapid catch-up
-subsidy. The launch-delay backlog is `T_l` lane blocks per `S` seconds of idle
-time. A future entrant that receives `n` lane blocks within `n` lane intervals
-receives `n * 5% - creator-share-adjusted` subsidy minus fees. The v1.1 cap
-does not eliminate catch-up but bounds target easing by `16/15` and tightening
-by `15/16` per lane block.
+subsidy. After D idle days, the lane schedule is D * 86400 / S = 72D lane
+intervals behind. At D=14 days, that is 1008 lane intervals. A first entrant
+can receive roughly that backlog of lane-block subsidy before the target catches
+schedule, although the per-block cap limits how quickly it can tighten. At
+3125 BTCE per block, the gross backlog is large before the 5 percent launch
+share and fees are considered.
 
 **Targets depend on reported time.** The easing in section 7 trusts block
 timestamps within the limits Bitcoin already sets for them. Its effects are
@@ -812,6 +815,11 @@ security: it is public, and the signature is exactly as strong as SLH-DSA with
 or without it. The scheme is not known to rest on an NP-complete problem, and
 no such claim is made.
 
+The witness-version-2 32-byte SHA-256 public-key commitment is a BTCE-specific
+format; it is not asserted to implement BIP 360 or to inherit its proofs,
+policy, or interoperability. BIP 360 and any future consensus format must be
+evaluated separately before compatibility is claimed.
+
 The BTCE signature message is a 256-bit domain-separated digest of the
 ordinary transaction signature hash and New Field recursion. FIPS 205
 SLH-DSA-SHA2-256s still performs its own SHA-512/SHA-256 parameter-set
@@ -842,8 +850,8 @@ be migrated to them. The wallet file must therefore be kept private.
 
 **An idle lane halves throughput.** If one lane has no miners, the other still
 targets one block per `S`, so the chain produces blocks, and subsidy, at half
-the intended rate. In v1.1, the consecutive-PoST cap is removed so PoST alone
-does not halt behind an idle hashcash lane.
+the intended rate. In v1.1, the consecutive-PoST cap remains active, while
+hashcash and PoST mining continue in their own lanes.
 
 **History.** This code base derives from Bitcoin Core as of March 2021. Its
 validation of Bitcoin's chain was run once in full, in November 2026, up to
