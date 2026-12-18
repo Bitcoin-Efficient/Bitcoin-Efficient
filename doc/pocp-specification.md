@@ -724,6 +724,13 @@ held in memory. No
 measurement supports a claim that this uses less energy per unit of security
 than hashcash.
 
+**Storage tradeoffs are not proven.** The construction verifies local
+consistency and Merkle openings but does not prove an lower bound on physical
+storage or a lower bound on recomputation. Sparse checkpoints or parallel
+chunk construction can reduce storage below the committed size. No pebbling
+argument or proven time-memory tradeoff is claimed here. The linear k-size
+credit is therefore a protocol choice, not a security theorem.
+
 **A PoST block counts hashcash work.** Pre-v1.1 chains cap consecutive PoST
 blocks at `C = 3`, but v1.1 removes that cap while PoST remains active. A PoST
 block therefore carries the work a hashcash block would need in its place; the
@@ -753,6 +760,9 @@ for a miner that starts an hour after the fork block, gave these medians over
 | 1e19 H/s (about 1 percent of Bitcoin) | 10 hours | day 7 |
 | 9.65e20 H/s (all of Bitcoin) | minutes | at once |
 
+The result is the median of 15 independent runs for each point. It is a
+hashcash-lane model, not a storage-lane benchmark and not a live-chain result.
+
 Nothing confirms on the chain before the first block. The first blocks carry
 correspondingly little work, and the chain is only as costly to rewrite as the
 hardware that mined it.
@@ -760,8 +770,11 @@ hardware that mined it.
 **Arrival of faster miners.** Before v1.1, section 7 tightens a lane by about
 one percent per block mined ahead of schedule. At v1.1, a lane target may ease
 or tighten by at most 16/15 or 15/16 per lane block, limiting rapid catch-up
-subsidy. Hardware far above the lane target can still mine quickly, so issuance
-and target history remain operational concerns.
+subsidy. The launch-delay backlog is `T_l` lane blocks per `S` seconds of idle
+time. A future entrant that receives `n` lane blocks within `n` lane intervals
+receives `n * 5% - creator-share-adjusted` subsidy minus fees. The v1.1 cap
+does not eliminate catch-up but bounds target easing by `16/15` and tightening
+by `15/16` per lane block.
 
 **Targets depend on reported time.** The easing in section 7 trusts block
 timestamps within the limits Bitcoin already sets for them. Its effects are
@@ -810,6 +823,13 @@ roughly 110 times the size of a witness version 0 input. A block therefore
 has room for about 130 of them, and a transaction relayed by the reference
 node for at most 13. Fees rise accordingly, and a wallet holding many small
 post-quantum outputs is expensive to spend from.
+
+**Benchmark status.** The reference GPU benchmark has been measured locally:
+AMD gfx1150 achieved about 55.96 MH/s for hashcash and about 5.85 MH/s for
+32 MiB PoST/verifiable-compute attempts in a 10-second run. The CPU/GPU
+self-test agreed across hashcash, 16-round PoST and 32-round hashType 2 cases.
+This is one implementation on one device; it is not a network or energy
+comparison and does not prove storage lower bounds.
 
 **Legacy post-quantum keys are derived from one of the wallet's private keys.**
 It is only as secret as that key (9.6.2). The wallet never publishes the

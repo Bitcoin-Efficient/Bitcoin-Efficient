@@ -1,7 +1,7 @@
 Bitcoin Efficient 1.0 release notes
 ===================================
 
-Version 1.0.8
+Version 1.0.9
 =============
 
 - Adds PoCP v1.1 target-change bounds, removes the PoST consecutive-block
@@ -12,6 +12,9 @@ Version 1.0.8
 - Local GPU verification: hashcash 55.96 MH/s and 32 MiB PoST/verifiable
   compute 5.85 MH/s on AMD gfx1150; CPU/GPU self-tests agreed for hashcash,
   16-round PoST, 32-round verifiable compute, and multiple nonce regions.
+- Documents the PoST storage tradeoff, launch backlog, target catch-up cap,
+  BIP143 scriptCode, proof-size accounting, and remaining empirical evidence
+  gaps. These documentation changes do not alter PoST or GPU proof formats.
 
 - Fixes PoCP v1.1 activation lookup for synthetic and partial block indexes,
   avoiding skip-list assumptions during unit tests.
