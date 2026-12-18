@@ -193,28 +193,6 @@ BOOST_AUTO_TEST_CASE(v11_creator_output)
 
     CMutableTransaction one;
     one.vout.emplace_back(100, creator);
-    BOOST_CHECK(CheckV11CreatorOutput(CTransaction(one), creator, 100));
-
-    CMutableTransaction split;
-    split.vout.emplace_back(60, creator);
-    split.vout.emplace_back(40, creator);
-    BOOST_CHECK(!CheckV11CreatorOutput(CTransaction(split), creator, 100));
-
-    CMutableTransaction wrong;
-    wrong.vout.emplace_back(99, creator);
-    BOOST_CHECK(!CheckV11CreatorOutput(CTransaction(wrong), creator, 100));
-
-    CMutableTransaction absent;
-    absent.vout.emplace_back(100, CScript());
-    BOOST_CHECK(!CheckV11CreatorOutput(CTransaction(absent), creator, 100));
-}
-
-BOOST_AUTO_TEST_CASE(v11_creator_output)
-{
-    const CScript creator = CScript() << OP_2 << std::vector<unsigned char>(32);
-
-    CMutableTransaction one;
-    one.vout.emplace_back(100, creator);
     CTransaction coinbase_one(one);
     BOOST_CHECK(CheckV11CreatorOutput(coinbase_one, creator, 100));
 
