@@ -24,6 +24,9 @@ static constexpr int32_t VERSION_ALGO_MASK{0xF << VERSION_ALGO_SHIFT};
 /** PoCP v1.1 soft-fork signal. It is outside the four algoType bits. */
 static constexpr int32_t VERSION_POCP_V11_SHIFT{29};
 static constexpr int32_t VERSION_POCP_V11_MASK{int32_t(1) << VERSION_POCP_V11_SHIFT};
+/** Maximum per-block target change after PoCP v1.1: easing by 16/15 or tightening by 15/16. */
+static constexpr uint32_t POCP_V11_TARGET_NUMERATOR{16};
+static constexpr uint32_t POCP_V11_TARGET_DENOMINATOR{15};
 static constexpr int ALGO_HASHCASH{0};
 static constexpr int ALGO_POST{1};
 static constexpr int NUM_ALGOS{2};

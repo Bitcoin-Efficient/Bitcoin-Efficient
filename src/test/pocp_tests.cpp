@@ -338,6 +338,7 @@ BOOST_AUTO_TEST_CASE(pocp_v11_activation)
     activation->nVersion = pocp::VersionWithAlgo(0x20000000, pocp::ALGO_HASHCASH);
     activation->nPostBlocks = 0;
     activation->pprev = before_activation.get();
+    activation->nBits = 0x17021673;
 
     std::unique_ptr<CBlockIndex> parent = std::make_unique<CBlockIndex>();
     parent->nHeight = 21;
@@ -345,11 +346,18 @@ BOOST_AUTO_TEST_CASE(pocp_v11_activation)
     parent->nVersion = pocp::VersionWithAlgo(0x20000000, pocp::ALGO_HASHCASH);
     parent->nPostBlocks = 0;
     parent->pprev = activation.get();
+    parent->nBits = 0x17021673;
 
     const uint256 activation_hash = uint256S("01");
     activation->phashBlock = &activation_hash;
     const unsigned int first = GetPoCPV11Bits(parent.get(), pocp::ALGO_HASHCASH, 100100, params);
     BOOST_CHECK(first != 0);
+    arith_uint256 parent_target;
+    parent_target.SetCompact(parent->nBits);
+    arith_uint256 target;
+    target.SetCompact(first);
+    BOOST_CHECK(target <= parent_target * pocp::POCP_V11_TARGET_NUMERATOR / pocp::POCP_V11_TARGET_DENOMINATOR);
+    BOOST_CHECK(target >= parent_target * pocp::POCP_V11_TARGET_DENOMINATOR / pocp::POCP_V11_TARGET_NUMERATOR);
 
     // PoCP v1.1 preserves the PoST lane and gives it a lane-local target.
     const unsigned int post = GetNextWorkRequiredForAlgo(parent.get(), pocp::ALGO_POST, 100100, params);
