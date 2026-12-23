@@ -1,5 +1,53 @@
 {
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "config:base"
+    "config:recommended",
+    ":dependencyDashboard",
+    ":pinDigests"
+  ],
+  "baseBranches": [
+    "master"
+  ],
+  "timezone": "Etc/UTC",
+  "schedule": [
+    "before 5am on monday"
+  ],
+  "prHourlyLimit": 2,
+  "prConcurrentLimit": 5,
+  "minimumReleaseAge": "3 days",
+  "separateMajorMinor": true,
+  "separateMultipleMajor": true,
+  "labels": [
+    "dependencies",
+    "github-actions"
+  ],
+  "commitMessagePrefix": "chore(deps): ",
+  "packageRules": [
+    {
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
+      "groupName": "GitHub Actions",
+      "addLabels": [
+        "github-actions"
+      ]
+    },
+    {
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "addLabels": [
+        "dependencies",
+        "major-update"
+      ]
+    }
   ]
 }
