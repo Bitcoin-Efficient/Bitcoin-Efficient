@@ -417,7 +417,7 @@ class Connection:
             "mining.configure": self.on_configure,
             "mining.submit": self.on_submit,
             "mining.suggest_difficulty": self.on_suggest_difficulty,
-            "mining.extranonce.subscribe": self.on_true,
+            "mining.extranonce.subscribe": self.on_extranonce_subscribe,
             "mining.multi_version": self.on_false,
             "mining.get_transactions": self.on_empty,
         }.get(method)
@@ -430,6 +430,11 @@ class Connection:
             except (ValueError, TypeError, IndexError, KeyError, AttributeError, OverflowError, struct.error):
                 raise Reject(ERROR_OTHER, "Malformed request")
             self.reply(request_id, result)
+            if method in ("mining.configure", "mining.extranonce.subscribe") and self.subscribed and self.subscribe_extranonce:
+                if not self.set_extranonce_sent:
+                    self.send({"id": None, "method": "mining.set_extranonce",
+                               "params": [self.extranonce1.hex(), EXTRANONCE2_SIZE]})
+                    self.set_extranonce_sent = True
             if method == "mining.submit":
                 self.consecutive_rejects = 0
             # Work goes out after the answer, as miners expect: the first work once the
@@ -501,8 +506,21 @@ class Connection:
         return True
 
     async def on_configure(self, params):
-        extensions = params[0]
-        options = params[1] if len(params) > 1 and isinstance(params[1], dict) else {}
+        if params and isinstance(params[0], dict):
+            extensions = []
+            for key in params[0]:
+                if key.startswith("version-rolling"):
+                    extension = "version-rolling"
+                elif key == "minimum-difficulty.value":
+                    extension = "minimum-difficulty"
+                else:
+                    extension = key
+                if extension not in extensions:
+                    extensions.append(extension)
+            options = params[0]
+        else:
+            extensions = params[0] if params else []
+            options = params[1] if len(params) > 1 and isinstance(params[1], dict) else {}
         if not isinstance(extensions, list):
             raise ValueError
         result = {}
@@ -518,6 +536,18 @@ class Connection:
                 # Braiins/Hashpower and the MRR hash-power proxy use this extension.
                 result["subscribe-extranonce"] = True
                 self.subscribe_extranonce = True
+            elif extension == "minimum-difficulty":
+                requested = options.get("minimum-difficulty.value")
+                if requested is not None:
+                    difficulty = float(requested)
+                    if not (difficulty > 0 and math.isfinite(difficulty)):
+                        raise ValueError
+                    self.fixed_difficulty = True
+                    self.difficulty = min(
+                        self.server.args.max_difficulty,
+                        max(self.server.args.min_difficulty, difficulty),
+                    )
+                result["minimum-difficulty"] = True
             elif isinstance(extension, str):
                 result[extension] = False
         return result
@@ -529,6 +559,10 @@ class Connection:
         if not self.fixed_difficulty:
             self.difficulty = min(self.server.args.max_difficulty, max(self.server.args.min_difficulty, difficulty))
             self.window_start, self.window_shares = time.monotonic(), 0
+        return True
+
+    async def on_extranonce_subscribe(self, params):
+        self.subscribe_extranonce = True
         return True
 
     async def on_submit(self, params):

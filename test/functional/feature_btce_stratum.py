@@ -493,6 +493,14 @@ class StratumTest(BitcoinTestFramework):
         assert_equal(narrow.request("mining.configure", ["version-rolling"], {"version-rolling.mask": "00000f00"})[0],
                      {"version-rolling": False, "version-rolling.mask": "00000000"})
         assert_equal(narrow.request("mining.configure", ["version-rolling"], {"version-rolling.mask": "zz"})[1][0], ERROR_OTHER)
+        dict_config = narrow.request("mining.configure",
+                     {"version-rolling.mask": "1fffe000",
+                      "subscribe-extranonce": True,
+                      "minimum-difficulty.value": 1000000})[0]
+        assert_equal(dict_config, {"version-rolling": True,
+                                   "version-rolling.mask": "{:08x}".format(ROLLING_MASK),
+                                   "subscribe-extranonce": True,
+                                   "minimum-difficulty": True})
         assert_equal(narrow.request("mining.configure", ["subscribe-extranonce"], {"version-rolling.mask": "1fffe000"})[0],
                      {"subscribe-extranonce": True})
         assert_equal(narrow.request("mining.configure",
