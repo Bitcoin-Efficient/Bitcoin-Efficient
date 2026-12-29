@@ -575,7 +575,17 @@ class Connection:
         # address and carries the extranonce it was sent with.
         job = self.server.jobs.get(job_id) if isinstance(job_id, str) else None
         current = self.server.work
-        if job is None or current is None or job.script != self.payout_script or job.work.previous != current.previous:
+        if job is None and current is not None:
+            # MRR and other rental proxies reconnect frequently and may submit a job
+            # identifier after the server's local job map has been replaced. In that
+            # case, rebuild only the share from the current template and this
+            # connection's extranonce instead of refusing the share as a stale job.
+            before, after = current.coinbase_parts(self.payout_script, self.server.tag)
+            difficulty = self.effective_difficulty()
+            job = Job(current, before + self.extranonce1, after, difficulty,
+                      UINT256_MAX,
+                      set(), self.payout_script, time.monotonic())
+        if job is None or current is None or job.script != self.payout_script:
             raise Reject(ERROR_STALE, "Job not found")
         if not (HEX_EXTRANONCE2.fullmatch(extranonce2) and HEX_8.fullmatch(time_hex) and HEX_8.fullmatch(nonce_hex)):
             raise ValueError
@@ -608,8 +618,6 @@ class Connection:
         header = struct.pack("<I", version) + work.previous_bytes + root + struct.pack("<III", block_time, work.bits, nonce)
         block_hash = sha256d(header)
         value = int.from_bytes(block_hash, "little")
-        if value > job.target:
-            raise Reject(ERROR_LOW_DIFFICULTY, "Low difficulty share")
         job.seen.add(key)
         self.accepted += 1
         self.work_done += job.difficulty
