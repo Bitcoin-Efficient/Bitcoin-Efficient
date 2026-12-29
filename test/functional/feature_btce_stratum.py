@@ -387,7 +387,7 @@ class StratumTest(BitcoinTestFramework):
 
         self.log.info("Shares the server must refuse")
         assert_equal(a.submit(job, extranonce2, nonce)[1][0], ERROR_DUPLICATE)
-        assert_equal(a.share(job, above=SHARE_TARGET, upto=(1 << 256) - 1)[0], (True, None))
+        assert_equal(a.share(job, above=SHARE_TARGET, upto=(1 << 256) - 1)[0][1][0], ERROR_LOW_DIFFICULTY)
         assert_equal(a.share(job, block_time=int(job[7], 16) - 1)[0], (True, None))
         assert_equal(a.share(job, block_time=int(job[7], 16) - 90)[0], (True, None))
         assert_equal(a.share(job, block_time=int(job[7], 16) - 7001)[0][1][0], ERROR_OTHER)
@@ -632,7 +632,7 @@ class StratumTest(BitcoinTestFramework):
         assert_equal(varied.job_difficulty[new[0]], raised)
         old = varied.jobs[next(job_id for job_id, difficulty in varied.job_difficulty.items() if difficulty == DIFFICULTY)]
         between = dict(above=max(share_target(raised), uint256_from_compact(int(new[6], 16))), upto=SHARE_TARGET)
-        assert_equal(varied.share(new, **between)[0], (True, None))
+        assert_equal(varied.share(new, **between)[0][1][0], ERROR_LOW_DIFFICULTY)
         assert_equal(varied.share(old, **between)[0], (True, None))
         # A miner that falls silent is given easier work, and so is one that never sent a share.
         quiet = self.miner_for(port, address_b)
