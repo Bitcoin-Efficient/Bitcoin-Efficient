@@ -73,7 +73,8 @@ The workflow:
 4. Starts the packaged programs on each system: a regtest node that creates a
    wallet and mines a block and, on Windows and macOS, the GUI. On Windows it
    also runs the installer and tries the installed programs.
-5. Writes `SHA256SUMS` and attaches all files to the release.
+5. Writes `SHA256SUMS`, attests the provenance of all files (below), and
+   attaches the files to the release.
 
 If a job fails, nothing is attached. A job that failed for a passing reason,
 such as a download, can be run again from the run's page. A release always
@@ -119,9 +120,37 @@ Things to know about the macOS build:
   publish it. The workflow starts by itself and attaches the files when it
   has finished.
 * Say in the release that the programs are not code-signed and that the
-  builds are not reproducible, so that users know what the checksums do and
-  do not prove: they show that a download is the file the workflow built,
-  not that the file was built from the published source.
+  builds are not reproducible, so that users know what the checksums and the
+  attestations do and do not prove: they show that a download is the file
+  the workflow built from the tagged commit, not that the file is what an
+  independent build of the published source would produce.
+
+## Provenance attestations
+
+For every file it attaches, the workflow has GitHub record a signed
+[artifact attestation](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations):
+an in-toto statement, signed with a short-lived Sigstore certificate issued
+to the workflow run, that binds the file's SHA-256 to the repository, the
+workflow file, the commit and the run that produced it. GitHub keeps the
+attestations; they are listed at
+`https://github.com/Bitcoin-Efficient/Bitcoin-Efficient/attestations`.
+
+A user checks a download with the GitHub CLI:
+
+```
+gh attestation verify bitcoin-efficient-1.0.11-win64-setup.exe --repo Bitcoin-Efficient/Bitcoin-Efficient
+```
+
+This succeeds only if the file is byte for byte one that `release.yml` in
+this repository produced, and it prints the commit it was built from. It
+proves more than `SHA256SUMS` alone, which can only be compared with itself:
+an attacker who replaced a release file would also have to make GitHub sign
+for it. It does not prove that the workflow compiled the file faithfully
+from the source; that needs reproducible builds, which the project does not
+have.
+
+Manual runs of the workflow attest their files too, so a program taken from
+a run's artifacts can be verified the same way.
 ## After the release
 
 * Set `_CLIENT_VERSION_IS_RELEASE` back to `false` on `master` and raise the
