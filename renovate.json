@@ -10,13 +10,36 @@
   ],
   "timezone": "Etc/UTC",
   "schedule": [
-    "before 5am on monday"
+    "at any time"
   ],
-  "prHourlyLimit": 2,
-  "prConcurrentLimit": 5,
-  "minimumReleaseAge": "3 days",
+  "prHourlyLimit": 10,
+  "prConcurrentLimit": 20,
+  "prCreation": "immediate",
+  "prPriority": 5,
+  "minimumReleaseAge": "0 days",
   "separateMajorMinor": true,
   "separateMultipleMajor": true,
+  "dependencyDashboard": true,
+  "dependencyDashboardTitle": "Dependency alerts",
+  "dependencyDashboardLabels": [
+    "dependencies",
+    "security"
+  ],
+  "rebaseWhen": "behind-base-branch",
+  "rangeStrategy": "bump",
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "labels": [
+      "dependencies",
+      "security",
+      "vulnerability"
+    ],
+    "schedule": [
+      "at any time"
+    ],
+    "prPriority": 100
+  },
+  "osvVulnerabilityAlerts": true,
   "labels": [
     "dependencies",
     "github-actions"
@@ -34,8 +57,10 @@
       ],
       "groupName": "GitHub Actions",
       "addLabels": [
-        "github-actions"
-      ]
+        "github-actions",
+        "automated-update"
+      ],
+      "prPriority": 5
     },
     {
       "matchManagers": [
@@ -46,7 +71,22 @@
       ],
       "addLabels": [
         "dependencies",
-        "major-update"
+        "major-update",
+        "github-actions"
+      ],
+      "prPriority": 20
+    },
+    {
+      "isVulnerabilityAlert": true,
+      "addLabels": [
+        "dependencies",
+        "security",
+        "vulnerability"
+      ],
+      "minimumReleaseAge": "0 days",
+      "prPriority": 100,
+      "schedule": [
+        "at any time"
       ]
     }
   ]
