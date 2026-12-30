@@ -381,6 +381,15 @@ jobs:
   publish:
     name: Checksums and release files
     needs: [prepare, build, windows-test, macos]
+    # Skipped platform jobs must not prevent publishing the artifacts for the
+    # platforms that ran. The build jobs above already gate on success/failure.
+    if: >-
+      always() &&
+      !cancelled() &&
+      needs.prepare.result == 'success' &&
+      (needs.build.result == 'success' || needs.build.result == 'skipped') &&
+      (needs.windows-test.result == 'success' || needs.windows-test.result == 'skipped') &&
+      (needs.macos.result == 'success' || needs.macos.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
