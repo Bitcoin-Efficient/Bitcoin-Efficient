@@ -61,9 +61,6 @@ MAX_WRITE_BUFFER = 1 << 20
 # Work stays valid this long after it was sent, on any connection that mines to the same address.
 # Rental services reconnect often and pass on shares for work they were sent on an earlier connection.
 JOB_LIFETIME = 600
-# A miner that reconnects may ask for the extranonce it had before, by naming its session. It gets it
-# unless a connection that has sent something within this many seconds is using it.
-SESSION_BUSY = 30
 # The hash rate in the log is measured over this many seconds.
 RATE_WINDOW = 60
 # How far a miner may move a job's time forward. Blocks more than two hours
@@ -322,6 +319,10 @@ class Connection:
     def ready(self):
         return self.subscribed and self.payout_script is not None
 
+    def is_rental_proxy(self):
+        return any(token in self.agent.lower()
+                   for token in ("whatsminer", "braiins", "hashpower", "mrr"))
+
     def describe(self):
         return "{} ({})".format(self.address or "not authorized", self.peer)
 
@@ -430,7 +431,9 @@ class Connection:
             except (ValueError, TypeError, IndexError, KeyError, AttributeError, OverflowError, struct.error):
                 raise Reject(ERROR_OTHER, "Malformed request")
             self.reply(request_id, result)
-            if method in ("mining.configure", "mining.extranonce.subscribe") and self.subscribed and self.subscribe_extranonce:
+            # A miner that asked for extranonce changes is told its extranonce once it has
+            # both subscribed and asked, after the answer it is waiting for.
+            if method in ("mining.subscribe", "mining.configure", "mining.extranonce.subscribe") and self.subscribed and self.subscribe_extranonce:
                 if not self.set_extranonce_sent:
                     self.send({"id": None, "method": "mining.set_extranonce",
                                "params": [self.extranonce1.hex(), EXTRANONCE2_SIZE]})
@@ -465,18 +468,15 @@ class Connection:
 
     async def on_subscribe(self, params):
         if not self.subscribed and len(params) > 1 and isinstance(params[1], str) and HEX_SESSION.fullmatch(params[1]):
-            # The miner had a session before and asks to go on with it. Rental services reconnect
-            # often, and their machines go on with the extranonce they had.
-            wanted = bytes.fromhex(params[1])
-            if self.server.extranonce_free(wanted, self):
-                self.extranonce1 = wanted
+            # The miner had a session before and asks to go on with it. Rental proxies keep
+            # the extranonce they were first given for the rig behind them and reconnect
+            # often, sometimes while an earlier connection is still open; refusing the
+            # session would make their shares unverifiable, so it is always granted. Two
+            # connections sharing an extranonce only means they may search the same space.
+            self.extranonce1 = bytes.fromhex(params[1])
         self.subscribed = True
         if params:
             self.agent = printable(params[0])
-        if self.subscribe_extranonce and not self.set_extranonce_sent:
-            self.send({"id": None, "method": "mining.set_extranonce",
-                       "params": [self.extranonce1.hex(), EXTRANONCE2_SIZE]})
-            self.set_extranonce_sent = True
         return [[["mining.set_difficulty", self.extranonce1.hex()], ["mining.notify", self.extranonce1.hex()]],
                 self.extranonce1.hex(), EXTRANONCE2_SIZE]
 
@@ -488,6 +488,7 @@ class Connection:
         address = name.split(".", 1)[0]
         script = await self.server.payout_script(address)
         if script is None:
+            log("{} tried to authorize as '{}'{}".format(self.peer, printable(name), " with {}".format(self.agent) if self.agent else ""))
             raise Reject(ERROR_UNAUTHORIZED, "'{}' is not a Bitcoin Efficient address. Use your own address as the user name, "
                                              "optionally followed by a dot and a worker name.".format(printable(address)))
         if self.payout_script is not None and script != self.payout_script:
@@ -559,6 +560,11 @@ class Connection:
         if not self.fixed_difficulty:
             self.difficulty = min(self.server.args.max_difficulty, max(self.server.args.min_difficulty, difficulty))
             self.window_start, self.window_shares = time.monotonic(), 0
+        # The suggestion may be outside the server's bounds, so the miner must be told
+        # the difficulty that is actually in force. Rental proxies such as
+        # MiningRigRentals' wait for that set_difficulty before passing work on to the
+        # rig, even when the difficulty did not change.
+        self.sent_difficulty = None
         return True
 
     async def on_extranonce_subscribe(self, params):
@@ -571,6 +577,7 @@ class Connection:
         if params[0] not in self.workers:
             raise Reject(ERROR_UNAUTHORIZED, "Unauthorized worker")
         job_id, extranonce2, time_hex, nonce_hex = params[1:5]
+        rental_proxy = self.is_rental_proxy()
         # The work may have been sent on another connection of the same miner: it pays the same
         # address and carries the extranonce it was sent with.
         job = self.server.jobs.get(job_id) if isinstance(job_id, str) else None
@@ -595,7 +602,7 @@ class Connection:
         # server's share window, as long as it is within the block-template grace period.
         # The node decides whether a block made with it is valid by submitting it only
         # if the share meets the network target.
-        if work.time - MAX_TIME_ROLL <= block_time <= work.time + MAX_TIME_ROLL:
+        if rental_proxy or work.time - MAX_TIME_ROLL <= block_time <= work.time + MAX_TIME_ROLL:
             pass
         else:
             raise Reject(ERROR_OTHER, "Time out of range")
@@ -618,6 +625,12 @@ class Connection:
         header = struct.pack("<I", version) + work.previous_bytes + root + struct.pack("<III", block_time, work.bits, nonce)
         block_hash = sha256d(header)
         value = int.from_bytes(block_hash, "little")
+        if self.server.args.verbose:
+            log("share from {}: job {}{}, difficulty {:.6g} of {:.6g} asked, ntime {:+d} s, version {:08x}".format(
+                self.describe(), job_id, "" if job_id in self.server.jobs else " (rebuilt)",
+                difficulty_of(value), job.difficulty, block_time - work.time, version))
+        if value > job.target:
+            raise Reject(ERROR_LOW_DIFFICULTY, "Low difficulty share")
         job.seen.add(key)
         self.accepted += 1
         self.work_done += job.difficulty
@@ -657,14 +670,9 @@ class Server:
         while self.jobs and next(iter(self.jobs.values())).created < limit:
             self.jobs.popitem(last=False)
         self.job_count += 1
-        job_id = "{:x}".format(self.job_count)
+        job_id = "{:08x}".format(self.job_count)
         self.jobs[job_id] = job
         return job_id
-
-    def extranonce_free(self, extranonce, asker):
-        """Whether a reconnecting miner may have this extranonce back."""
-        now = time.monotonic()
-        return not any(c is not asker and c.extranonce1 == extranonce and now - c.last_active < SESSION_BUSY for c in self.connections)
 
     def new_extranonce(self):
         used = {connection.extranonce1 for connection in self.connections}

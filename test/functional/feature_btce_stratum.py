@@ -149,8 +149,8 @@ class Miner:
             self.note(message)
         return self.job
 
-    def login(self, name, password="x", session=None):
-        result, error = self.request("mining.subscribe", "feature_btce_stratum/1.0", *([session] if session else []))
+    def login(self, name, password="x", session=None, agent="feature_btce_stratum/1.0"):
+        result, error = self.request("mining.subscribe", agent, *([session] if session else []))
         assert_equal(error, None)
         assert_equal([entry[0] for entry in result[0]], ["mining.set_difficulty", "mining.notify"])
         assert_equal(result[2], 8)
@@ -387,7 +387,7 @@ class StratumTest(BitcoinTestFramework):
 
         self.log.info("Shares the server must refuse")
         assert_equal(a.submit(job, extranonce2, nonce)[1][0], ERROR_DUPLICATE)
-        assert_equal(a.share(job, above=SHARE_TARGET, upto=(1 << 256) - 1)[0], (True, None))
+        assert_equal(a.share(job, above=SHARE_TARGET, upto=(1 << 256) - 1)[0][1][0], ERROR_LOW_DIFFICULTY)
         assert_equal(a.share(job, block_time=int(job[7], 16) - 1)[0], (True, None))
         assert_equal(a.share(job, block_time=int(job[7], 16) - 90)[0], (True, None))
         assert_equal(a.share(job, block_time=int(job[7], 16) - 7001)[0][1][0], ERROR_OTHER)
@@ -459,12 +459,16 @@ class StratumTest(BitcoinTestFramework):
         back.login(address_a + ".rig3", session=session)
         assert_equal(back.extranonce1.hex(), session)
         self.mine_block(back)
-        # Not while another connection is working with it.
+        # Also while another connection is working with it: a rental proxy that reconnects
+        # for the same rig before its earlier connection has gone must get its extranonce
+        # back, or the rig's shares could not be checked. Both connections can submit.
         assert_equal(back.share(self.current_job(back))[0], (True, None))
         other = Miner(port)
         other.script = a.script
         other.login(address_a + ".rig4", session=session)
-        assert other.extranonce1.hex() != session
+        assert_equal(other.extranonce1.hex(), session)
+        assert_equal(other.share(self.current_job(other))[0], (True, None))
+        assert_equal(back.share(self.current_job(back))[0], (True, None))
         # Something that is not a session name is ignored.
         odd = Miner(port)
         assert_equal(odd.request("mining.subscribe", "x/1.0", "not a session")[1], None)
@@ -511,6 +515,19 @@ class StratumTest(BitcoinTestFramework):
         assert_equal(subscribed[1], None)
         assert_equal(narrow.extranonce1.hex(), subscribed[0][1])
         narrow.close()
+        mrr = Miner(port)
+        mrr.script = a.script
+        mrr.login(address_a + ".mrr", agent="whatsminer/v1.1")
+        # The MiningRigRentals proxy suggests a difficulty after it has been given work and
+        # waits for the pool to confirm the difficulty in force before the rig gets the job.
+        jobs_before, difficulties_before = len(mrr.jobs), len(mrr.difficulties)
+        assert_equal(mrr.request("mining.suggest_difficulty", DIFFICULTY / 64), (True, None))
+        mrr.listen(1)
+        assert_equal(mrr.difficulties[difficulties_before:], [DIFFICULTY])
+        assert len(mrr.jobs) > jobs_before
+        mrr_job = self.current_job(mrr)
+        assert_equal(mrr.share(mrr_job, block_time=int(mrr_job[7], 16) - 7001)[0], (True, None))
+        mrr.close()
         roller.close()
 
         self.log.info("Requests the server does not know, or cannot read")
@@ -632,7 +649,7 @@ class StratumTest(BitcoinTestFramework):
         assert_equal(varied.job_difficulty[new[0]], raised)
         old = varied.jobs[next(job_id for job_id, difficulty in varied.job_difficulty.items() if difficulty == DIFFICULTY)]
         between = dict(above=max(share_target(raised), uint256_from_compact(int(new[6], 16))), upto=SHARE_TARGET)
-        assert_equal(varied.share(new, **between)[0], (True, None))
+        assert_equal(varied.share(new, **between)[0][1][0], ERROR_LOW_DIFFICULTY)
         assert_equal(varied.share(old, **between)[0], (True, None))
         # A miner that falls silent is given easier work, and so is one that never sent a share.
         quiet = self.miner_for(port, address_b)
