@@ -31,6 +31,8 @@
 
 #include <boost/test/unit_test.hpp>
 
+#include <cmath>
+
 BOOST_FIXTURE_TEST_SUITE(btce_tests, BasicTestingSetup)
 
 namespace {
@@ -79,11 +81,19 @@ BOOST_FIXTURE_TEST_CASE(node_status, ForkAtGenesisSetup)
     BOOST_CHECK_CLOSE(status.hashcash_difficulty, initial, 0.0001);
     BOOST_CHECK_CLOSE(status.post_difficulty, initial, 0.0001);
 
-    // A day past the grace period without a block, both are half as hard.
-    SetMockTime(fork_time + 7200 + 86400);
+    // A day past the grace period without a block, both are half as hard. The
+    // schedule sees the start of the clock's ten-minute window (regtest has
+    // the window from the first block above the fork), so the lanes are a
+    // little less than a day late unless the fork time is a window's start.
+    const Consensus::Params& consensus = Params().GetConsensus();
+    const int64_t late = fork_time + consensus.nPoCPStallGrace + 86400;
+    const int64_t seen = late - late % consensus.nPoCPTimeWindow - consensus.nPoCPStallGrace - fork_time;
+    const double expected = initial * std::pow(2.0, -static_cast<double>(seen) / 86400);
+    SetMockTime(late);
     status = node->getBTCEStatus();
-    BOOST_CHECK_CLOSE(status.hashcash_difficulty, initial / 2, 0.01);
-    BOOST_CHECK_CLOSE(status.post_difficulty, initial / 2, 0.01);
+    BOOST_CHECK_CLOSE(status.hashcash_difficulty, expected, 0.01);
+    BOOST_CHECK_CLOSE(status.post_difficulty, expected, 0.01);
+    BOOST_CHECK(status.hashcash_difficulty < initial * 0.51);
     SetMockTime(0);
 }
 
