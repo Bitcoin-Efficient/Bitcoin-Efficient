@@ -244,9 +244,12 @@ parent is `P`:
   and the nth block has `n = n - 1` here. This indexing makes the schedule
   formula agree with the prose: the nth block is due `S * n` seconds after the
   activation origin.
-- `t = max(time(P), time(B) - G)`, where `G` is the grace period. A block is
-  scheduled by its parent's time, or by its own time once it is more than `G`
-  after its parent.
+- `tb = time(B) - (time(B) mod W)` is the start of the time window `W` that
+  holds `time(B)`, for blocks at or above the time-window height `Hw`. Below
+  `Hw`, `tb = time(B)`.
+- `t = max(time(P), tb - G)`, where `G` is the grace period. A block is
+  scheduled by its parent's time, or by its own time window once it is more
+  than `G` after its parent.
 - `dt = t - time(fork block)`.
 
 The lane is on schedule when `dt = S * n`, and then has its initial target.
@@ -278,7 +281,7 @@ target. This per-block cap limits rapid target catch-up, while the activation
 block and the first block of each lane remain scheduled by the fork and
 activation parameters.
 
-The term `time(B) - G` keeps the chain from stalling. Without it a target
+The term `tb - G` keeps the chain from stalling. Without it a target
 could only change when a block was found, so a target no miner could meet
 would stay in place forever. With it, both targets fall as time passes without
 a block,
@@ -288,18 +291,28 @@ the furthest a block's time may lie ahead of a node's clock, so a node never
 accepts a block scheduled by a time later than `max(time(P), now)`, where
 `now` is the node's clock.
 
+The time window `W` makes the target hold for a stretch of block times rather
+than change with every second. From height `Hw`, all block times in the same
+window `[k * W, (k + 1) * W)` give the same `nBits`, so mining hardware that
+advances `nTime` as it searches (as ASICs do) produces valid blocks for up to
+`W` seconds on one piece of work. Below `Hw` the window is one second, which
+is the rule of the first release: `nBits` changed with `time(B)` at the
+resolution `Hl / 65536`, about 1.3 seconds, and such hardware could only make
+a block with the exact `nTime` it was given.
+
 Three consequences:
 
 - While blocks arrive within `G` of their parents, a block's target depends
   only on its ancestors. Changing `nTime` in the header then leaves `nBits`
-  valid. For a later block `nBits` depends on `nTime`, and a miner that changes
-  one must recompute the other.
+  valid. For a later block `nBits` depends on the window `nTime` is in, and a
+  miner that moves `nTime` into another window must recompute `nBits`.
 - The block that ends a stall is scheduled `G` earlier than its successors, so
   the block after it is easier by a factor of `2^(G / Hl)`, about 6 percent.
 - A miner can set its block's time up to `G` ahead of the clock. The block is
   then scheduled by the current time instead of its parent's, which makes its
   target easier by `2^(d / Hl)`, where `d` is the time since the parent's
-  timestamp: about 1 percent after 20 minutes.
+  timestamp: about 1 percent after 20 minutes. With the time window, a miner
+  that wants the easiest target sets `nTime` in the window `G` ahead.
 
 ## 8. Chain work
 
@@ -588,6 +601,7 @@ until they are sent to a new address.
 | Lane spacing `S` | 1200 s | 1200 s |
 | Half-life `Hl` | 86400 s | 86400 s |
 | Grace period `G` | 7200 s | 7200 s |
+| Time window `W`, from height `Hw` | 600 s from block 979224 | 600 s from the first block above the fork height, or `-pocpwindowheight=<n>` |
 | v1.1 target-change cap | ease <=16/15; tighten >=15/16 per lane block | same if activation enabled |
 | Datastore size `k_min`..`k_max` | 20..36 (32 MiB..2 TiB) | 6..12 |
 | Epoch length `E` | 2016 | 20 |
@@ -687,7 +701,9 @@ remains accepted as the backward-compatible 16-round construction. Each lane's
 schedule is computed from the activation block and the last block in that lane,
 rather than from a cross-lane parent. The same lane cannot move to an earlier
 timestamp after activation, and block timestamps still must satisfy Bitcoin's
-median-time-past and forward-drift limits.
+median-time-past and forward-drift limits. The time window of section 7
+applies to the lane-local schedule as well: the block's own time enters the
+schedule as the start of its window.
 
 After activation, a lane target may ease by at most 16/15 and tighten by at
 most 15/16 between one lane block and the next. This per-block cap limits
@@ -907,8 +923,9 @@ mined by it.
 
 The reference miner keeps the datastore and its Merkle tree in memory and is
 limited to `k <= 26`. `getblocktemplate` returns a hashcash-lane template with
-a `pocp` object giving the PoST lane's `nBits`, epoch seed and size limits, and
-`bitsmaxtime`, the latest block time for which both lanes' `nBits` hold. Its
+a `pocp` object giving the PoST lane's `nBits`, epoch seed and size limits,
+`bitsmaxtime`, the latest block time for which both lanes' `nBits` hold, and
+`timewindow`, the time window `W` in seconds (1 below `Hw`). Its
 `coinbasevalue` is the whole payout, and the template's `btcecreator` object
 gives the script and amount of 9.1 that the coinbase must pay out of it.
 

@@ -266,7 +266,11 @@ so that later calls get the easier target.
 Other mining software can use `getblocktemplate` in the same way as the GPU
 miner. Its coinbase must contain the output the template requires
 (specification, 9.1), and it must not move the block time past
-`pocp.bitsmaxtime` without fetching a new template. For a PoST block, it sets
+`pocp.bitsmaxtime` without fetching a new template. From block 979224 the
+target holds for a time window of `pocp.timewindow` seconds (600), so
+hardware that advances the block time while it searches can be given work
+with the window's first time and keep it for the rest of the window; the
+stratum server does this. For a PoST block, it sets
 the lane in the block version, uses `pocp.postbits` as `nBits`, and adds the
 commitment output and the proof (specification, section 6).
 

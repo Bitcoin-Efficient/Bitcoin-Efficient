@@ -31,6 +31,7 @@ from test_framework.wallet import MiniWallet
 FORK = 120
 CREATOR_SCRIPT = bytes.fromhex("0014") + bytes(range(20))
 ROLLING_MASK = 0x1fffe000
+WINDOW = 600  # The time window of the block target in regtest, from the first block above the fork
 DIFFICULTY_1_TARGET = 0xffff << 208
 # A share target of 2^246: about a thousand attempts for a share, and a block
 # takes about 2^17 with -pocpretarget.
@@ -238,7 +239,7 @@ class StratumTest(BitcoinTestFramework):
         tip = self.nodes[0].getbestblockhash()
         return miner.wait_job(lambda job: previous_of(job) == tip)
 
-    def mine_block(self, miner, version_bits=None, job=None, expected_txids=()):
+    def mine_block(self, miner, version_bits=None, job=None, expected_txids=(), block_time=None):
         """Have a miner find a block and check what the node made of it."""
         node = self.nodes[0]
         height = node.getblockcount()
@@ -247,9 +248,9 @@ class StratumTest(BitcoinTestFramework):
         version = int(job[5], 16)
         if version_bits is not None:
             version = (version & ~ROLLING_MASK) | version_bits
-        prefix, coinbase = miner.header(job, extranonce2, version=version)
+        prefix, coinbase = miner.header(job, extranonce2, block_time=block_time, version=version)
         nonce = search(prefix, -1, uint256_from_compact(int(job[6], 16)))
-        assert_equal(miner.submit(job, extranonce2, nonce, version_bits=version_bits), (True, None))
+        assert_equal(miner.submit(job, extranonce2, nonce, block_time=block_time, version_bits=version_bits), (True, None))
         block_hash = hash256(prefix + struct.pack("<I", nonce))[::-1].hex()
         assert_equal(node.getbestblockhash(), block_hash)
         assert_equal(node.getblockcount(), height + 1)
@@ -588,28 +589,35 @@ class StratumTest(BitcoinTestFramework):
         assert "is the node running?" in log or "Cannot reach the node" in log
         assert "the node gives out work again" in log
 
-        self.log.info("While the chain waits for a block, the target depends on the block's time")
+        self.log.info("While the chain waits for a block, the target depends on the block's time, by time windows")
+        # Work carries the first time of the node's current window; its target holds for the whole window.
         mock = int(time.time()) + 3 * 3600
-        node.setmocktime(mock)
-        first = a.wait_job(lambda job: int(job[7], 16) >= mock)
-        node.setmocktime(mock + 600)
-        second = a.wait_job(lambda job: int(job[7], 16) >= mock + 600)
-        # A new time at the same tip refreshes work but does not clear the miner's work.
-        assert_equal(second[8], False)
+        mock -= mock % WINDOW
+        node.setmocktime(mock + 1)
+        first = a.wait_job(lambda job: int(job[7], 16) == mock)
+        assert_equal(node.getblocktemplate({"rules": ["segwit"]})["pocp"]["timewindow"], WINDOW)
+        node.setmocktime(mock + WINDOW)
+        second = a.wait_job(lambda job: int(job[7], 16) == mock + WINDOW)
+        # A new window at the same tip is new work that miners must take up, so that a time they
+        # roll forward does not leave the window the old work's target holds for.
+        assert_equal(second[8], True)
         assert_equal(previous_of(second), previous_of(first))
         assert uint256_from_compact(int(second[6], 16)) > uint256_from_compact(int(first[6], 16))
-        # Work that was sent earlier stays valid: a block's target goes by the time in the block.
-        self.mine_block(a, job=first)
+        # Work that was sent earlier stays valid: a block's target goes by the time in the block,
+        # anywhere in the work's window.
+        self.mine_block(a, job=first, block_time=mock + WINDOW - 1)
 
         mock += 4 * 3600
         node.setmocktime(mock)
-        job = a.wait_job(lambda job: int(job[7], 16) >= mock)
+        job = a.wait_job(lambda job: int(job[7], 16) == mock)
         height = node.getblockcount()
-        # A miner that moves the time forward meets the share target, but its block has the wrong target for its time.
-        (result, error), _ = a.share(job, above=-1, upto=uint256_from_compact(int(job[6], 16)), block_time=mock + 3600)
+        # A miner that moves the time out of the window meets the share target, but its block has the wrong target for its time.
+        (result, error), _ = a.share(job, above=-1, upto=uint256_from_compact(int(job[6], 16)), block_time=mock + WINDOW)
         assert_equal((result, error), (True, None))
         assert_equal(node.getblockcount(), height)
-        assert "was not accepted: bad-diffbits" in self.server_log()
+        log = self.server_log()
+        assert "was not accepted: bad-diffbits" in log
+        assert "outside the time window" in log
         self.mine_block(a, job=self.current_job(a))
 
         self.log.info("The share difficulty follows the miner, unless the miner fixes it")

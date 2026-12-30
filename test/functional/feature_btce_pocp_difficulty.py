@@ -24,6 +24,8 @@ LIMIT = (1 << 255) - 1
 LANE_SPACING = 1200
 HALF_LIFE = 86400
 GRACE = 7200
+# Regtest applies the time window from the first block above the fork.
+WINDOW = 600
 DAY = 86400
 LANES = {"hashcash": pocp.ALGO_HASHCASH, "post": pocp.ALGO_POST}
 
@@ -46,7 +48,7 @@ class PoCPDifficultyTest(BitcoinTestFramework):
     def expected_bits(self, lane, block_time):
         """Target a block of the given lane and time must have on top of the current chain."""
         return pocp.pocp_lane_bits(INITIAL_BITS, LIMIT, self.fork_time, self.times[-1], block_time,
-                                   self.lane_blocks[lane], LANE_SPACING, HALF_LIFE, GRACE)
+                                   self.lane_blocks[lane], LANE_SPACING, HALF_LIFE, GRACE, WINDOW)
 
     def expected_target(self, lane, block_time):
         return pocp.target_from_compact(self.expected_bits(lane, block_time))
@@ -61,7 +63,7 @@ class PoCPDifficultyTest(BitcoinTestFramework):
         curtime = template["curtime"]
         assert_equal(template["bits"], "%08x" % self.expected_bits("hashcash", curtime))
         assert_equal(template["pocp"]["postbits"], "%08x" % self.expected_bits("post", curtime))
-        assert_equal(template["pocp"]["bitsmaxtime"], max(self.times[-1] + GRACE, curtime))
+        assert_equal(template["pocp"]["bitsmaxtime"], pocp.pocp_bits_max_time(self.times[-1], curtime, GRACE, WINDOW))
         return template
 
     def mine(self, lane, advance=0):
@@ -121,7 +123,7 @@ class PoCPDifficultyTest(BitcoinTestFramework):
         template = self.check_template()
         assert_equal(template["bits"], "%08x" % INITIAL_BITS)
         assert_equal(template["pocp"]["postbits"], "%08x" % INITIAL_BITS)
-        assert_equal(template["pocp"]["bitsmaxtime"], self.fork_time + GRACE)
+        assert_equal(template["pocp"]["bitsmaxtime"], pocp.pocp_bits_max_time(self.fork_time, template["curtime"], GRACE, WINDOW))
         self.advance_clock(GRACE)
         template = self.check_template()
         assert_equal(template["bits"], "%08x" % INITIAL_BITS)
@@ -130,7 +132,8 @@ class PoCPDifficultyTest(BitcoinTestFramework):
         self.log.info("While no block arrives, both lanes get easier with time")
         self.advance_clock(600)
         template = self.check_template()
-        assert_equal(template["pocp"]["bitsmaxtime"], template["curtime"])
+        # The targets hold to the end of the ten-minute window the time falls in.
+        assert_equal(template["pocp"]["bitsmaxtime"], template["curtime"] - template["curtime"] % WINDOW + WINDOW - 1)
         assert pocp.target_from_compact(int(template["bits"], 16)) > initial_target
         assert pocp.target_from_compact(int(template["pocp"]["postbits"], 16)) > initial_target
         # Four days after the grace period, the target has doubled four times.
@@ -186,8 +189,14 @@ class PoCPDifficultyTest(BitcoinTestFramework):
         # The eased target is not valid for a block that claims to be on time,
         assert_raises_rpc_error(-25, "bad-diffbits", node.submitheader, self.solved_header(parent_time + GRACE, late_bits))
         assert_raises_rpc_error(-25, "bad-diffbits", node.submitheader, self.solved_header(parent_time + 600, late_bits))
-        # nor is the on-time target valid for a late block: the target is exact.
+        # nor is the on-time target valid for a late block: the target is exact
+        # for the ten-minute window the block time falls in.
         assert_raises_rpc_error(-25, "bad-diffbits", node.submitheader, self.solved_header(late_time, on_time_bits))
+        window_start = late_time - late_time % WINDOW
+        assert_equal(self.expected_bits("hashcash", window_start), late_bits)
+        assert_equal(self.expected_bits("hashcash", window_start + WINDOW - 1), late_bits)
+        assert self.expected_bits("hashcash", window_start - 1) != late_bits
+        assert self.expected_bits("hashcash", window_start + WINDOW) != late_bits
         # A block may not buy an easier target with a time further in the
         # future than nodes accept.
         future_time = self.now + 2 * 60 * 60 + 600
@@ -195,7 +204,14 @@ class PoCPDifficultyTest(BitcoinTestFramework):
         tip = node.getbestblockhash()
         node.submitheader(self.solved_header(parent_time + GRACE, on_time_bits))
         assert_equal(node.getbestblockhash(), tip)
-        header = self.mine("hashcash", advance=late_time - self.now)
+        # Within the window, mining hardware may advance nTime without the
+        # target changing: a header at the end of the window is valid with
+        # the bits computed at its start.
+        self.advance_clock(late_time - self.now)
+        node.submitheader(self.solved_header(window_start + WINDOW - 1, late_bits))
+        assert_raises_rpc_error(-25, "bad-diffbits", node.submitheader, self.solved_header(window_start + WINDOW, late_bits))
+        assert_equal(node.getbestblockhash(), tip)
+        header = self.mine("hashcash")
         assert_equal(header["time"], late_time)
         assert_equal(header["bits"], "%08x" % late_bits)
 

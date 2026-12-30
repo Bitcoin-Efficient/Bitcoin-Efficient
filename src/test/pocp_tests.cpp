@@ -523,6 +523,78 @@ BOOST_AUTO_TEST_CASE(lane_difficulty)
     BOOST_CHECK_EQUAL(GetNextWorkRequiredForAlgo(after, pocp::ALGO_POST, after->GetBlockTime() + 30 * 86400, params), initial_bits);
     BOOST_CHECK_EQUAL(GetNextWorkRequiredForAlgo(after, pocp::ALGO_HASHCASH, after->GetBlockTime() + 30 * 86400, params), initial_bits);
 }
+BOOST_AUTO_TEST_CASE(time_window)
+{
+    // From the time-window height on, the schedule sees the start of the
+    // ten-minute window a block time falls in, so one nBits holds for the
+    // whole window and mining hardware may advance nTime within it.
+    Consensus::Params params = VectorParams();
+    params.BTCEForkHeight = 10;
+    params.nPoCPInitialBits[pocp::ALGO_HASHCASH] = 0x17021673;
+    params.nPoCPInitialBits[pocp::ALGO_POST] = 0x17021673;
+    const unsigned int initial_bits = 0x17021673;
+    const int64_t grace = params.nPoCPStallGrace;
+    const int64_t window = params.nPoCPTimeWindow;
+    BOOST_CHECK_EQUAL(window, 600);
+
+    std::vector<std::unique_ptr<CBlockIndex>> chain;
+    for (int i = 0; i <= 10; ++i) {
+        auto index = std::make_unique<CBlockIndex>();
+        index->nHeight = i;
+        index->pprev = chain.empty() ? nullptr : chain.back().get();
+        // 7000 is not a multiple of the window, so windows and block times differ.
+        index->nTime = 1000 + i * 600;
+        index->nVersion = 0x20000000;
+        index->BuildSkip();
+        chain.push_back(std::move(index));
+    }
+    const CBlockIndex* fork_block = chain.back().get();
+    const int64_t fork_time = fork_block->GetBlockTime();
+    BOOST_CHECK_EQUAL(fork_time % window, 400);
+    const int64_t late = fork_time + grace + 3600; // 17800, in the window 17400..17999
+    const int64_t late_start = late - late % window;
+    BOOST_CHECK_EQUAL(late_start, 17400);
+
+    // Not active: every second has its own target.
+    params.nPoCPTimeWindowHeight = 12;
+    BOOST_CHECK(!params.IsPoCPTimeWindowActive(11));
+    BOOST_CHECK_EQUAL(GetNextWorkRequiredForAlgo(fork_block, pocp::ALGO_HASHCASH, late, params),
+                      CalculatePoCPBits(initial_bits, params.powLimit, 3600, 0, params));
+    BOOST_CHECK(GetNextWorkRequiredForAlgo(fork_block, pocp::ALGO_HASHCASH, late, params) !=
+                GetNextWorkRequiredForAlgo(fork_block, pocp::ALGO_HASHCASH, late + 1, params));
+    BOOST_CHECK_EQUAL(GetPoCPBitsMaxTime(fork_block, late, params), late);
+    BOOST_CHECK_EQUAL(GetPoCPBitsMaxTime(fork_block, fork_time + 600, params), fork_time + grace);
+
+    // Active: the window's start sets the target for all of the window.
+    params.nPoCPTimeWindowHeight = 11;
+    BOOST_CHECK(params.IsPoCPTimeWindowActive(11));
+    for (int algo : {pocp::ALGO_HASHCASH, pocp::ALGO_POST}) {
+        const uint256& limit = algo == pocp::ALGO_POST ? params.postLimit : params.powLimit;
+        // Within the grace period the parent's time still schedules the block.
+        for (int64_t gap : {int64_t{0}, int64_t{1}, int64_t{600}, grace, grace + (window - 1 - (fork_time + grace) % window)}) {
+            BOOST_CHECK_EQUAL(GetNextWorkRequiredForAlgo(fork_block, algo, fork_time + gap, params), initial_bits);
+        }
+        const unsigned int windowed = CalculatePoCPBits(initial_bits, limit, late_start - grace - fork_time, 0, params);
+        BOOST_CHECK(windowed != CalculatePoCPBits(initial_bits, limit, 3600, 0, params));
+        for (int64_t t : {late_start, late, late_start + window - 1}) {
+            BOOST_CHECK_EQUAL(GetNextWorkRequiredForAlgo(fork_block, algo, t, params), windowed);
+        }
+        BOOST_CHECK(GetNextWorkRequiredForAlgo(fork_block, algo, late_start - 1, params) != windowed);
+        BOOST_CHECK(GetNextWorkRequiredForAlgo(fork_block, algo, late_start + window, params) != windowed);
+    }
+    // The bits hold to the end of the window, also for the grace period's.
+    BOOST_CHECK_EQUAL(GetPoCPBitsMaxTime(fork_block, late, params), late_start + window - 1);
+    BOOST_CHECK_EQUAL(GetPoCPBitsMaxTime(fork_block, late_start, params), late_start + window - 1);
+    const int64_t grace_end = fork_time + grace;
+    BOOST_CHECK_EQUAL(GetPoCPBitsMaxTime(fork_block, fork_time + 600, params), grace_end - grace_end % window + window - 1);
+
+    // The header's time selects the window.
+    CBlockHeader header;
+    header.nVersion = 0x20000000;
+    header.nTime = late_start + window - 1;
+    BOOST_CHECK_EQUAL(GetNextWorkRequired(fork_block, &header, params), GetNextWorkRequiredForAlgo(fork_block, pocp::ALGO_HASHCASH, late_start, params));
+}
+
 BOOST_AUTO_TEST_CASE(miner_update_time)
 {
     // A block template that waits follows the clock in nTime and in nBits,
@@ -611,6 +683,12 @@ BOOST_AUTO_TEST_CASE(mainnet_parameters)
     BOOST_CHECK(!params.IsPoCPV11Active(fork));
     BOOST_CHECK(!params.IsPoCPV11Active(fork + 4));
     BOOST_CHECK(params.IsPoCPV11Active(fork + 5));
+    // One nBits per ten-minute window of block times from block 979224 on;
+    // the three blocks mined before it keep the exact rule.
+    BOOST_CHECK_EQUAL(params.nPoCPTimeWindowHeight, 979224);
+    BOOST_CHECK_EQUAL(params.nPoCPTimeWindow, params.nPowTargetSpacing);
+    BOOST_CHECK(!params.IsPoCPTimeWindowActive(fork + 3));
+    BOOST_CHECK(params.IsPoCPTimeWindowActive(fork + 4));
 
     // Both lanes start at the fork block's difficulty.
     BOOST_CHECK_EQUAL(params.nPoCPInitialBits[pocp::ALGO_HASHCASH], fork_block.nBits);

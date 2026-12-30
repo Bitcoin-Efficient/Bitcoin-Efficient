@@ -257,12 +257,27 @@ def pocp_bits(initial_bits, limit, time_delta, lane_blocks, lane_spacing, half_l
     return compact_from_target(target)
 
 
-def pocp_schedule_time(parent_time, block_time, grace):
+def pocp_window_time(block_time, window):
+    """The block time the schedule sees: the start of its window, or the time itself without windows."""
+    if window <= 1:
+        return block_time
+    return block_time - block_time % window
+
+
+def pocp_schedule_time(parent_time, block_time, grace, window=0):
     """Time a block is scheduled by: its parent's, or its own once it is late."""
-    return max(parent_time, block_time - grace)
+    return max(parent_time, pocp_window_time(block_time, window) - grace)
 
 
-def pocp_lane_bits(initial_bits, limit, fork_time, parent_time, block_time, lane_blocks, lane_spacing, half_life, grace):
+def pocp_bits_max_time(parent_time, block_time, grace, window=0):
+    """Latest block time that needs the same nBits as block_time."""
+    latest = max(parent_time + grace, block_time)
+    if window <= 1:
+        return latest
+    return pocp_window_time(latest, window) + window - 1
+
+
+def pocp_lane_bits(initial_bits, limit, fork_time, parent_time, block_time, lane_blocks, lane_spacing, half_life, grace, window=0):
     """nBits of a block, given the number of earlier blocks of its lane above the fork height."""
-    time_delta = pocp_schedule_time(parent_time, block_time, grace) - fork_time
+    time_delta = pocp_schedule_time(parent_time, block_time, grace, window) - fork_time
     return pocp_bits(initial_bits, limit, time_delta, lane_blocks, lane_spacing, half_life)

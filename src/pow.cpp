@@ -135,17 +135,35 @@ unsigned int CalculatePoCPBits(unsigned int initial_bits, const uint256& limit, 
 }
 
 /**
+ * The block time the schedule sees. From the time-window height on, it is the
+ * start of the window the block time falls in, so that every block time in the
+ * window needs the same nBits and a miner may advance nTime within it.
+ */
+static int64_t PoCPWindowedTime(const CBlockIndex* pindexLast, int64_t block_time, const Consensus::Params& params)
+{
+    if (!params.IsPoCPTimeWindowActive(pindexLast->nHeight + 1) || params.nPoCPTimeWindow <= 1) return block_time;
+    // Block times are never negative; floor division for the record.
+    const int64_t window = params.nPoCPTimeWindow;
+    int64_t start = block_time - block_time % window;
+    if (start > block_time) start -= window;
+    return start;
+}
+
+/**
  * Time a block is scheduled by: its parent's, or its own once it is more than
  * the grace period after its parent.
  */
 static int64_t PoCPScheduleTime(const CBlockIndex* pindexLast, int64_t block_time, const Consensus::Params& params)
 {
-    return std::max<int64_t>(pindexLast->GetBlockTime(), block_time - params.nPoCPStallGrace);
+    return std::max<int64_t>(pindexLast->GetBlockTime(), PoCPWindowedTime(pindexLast, block_time, params) - params.nPoCPStallGrace);
 }
 
 int64_t GetPoCPBitsMaxTime(const CBlockIndex* pindexLast, int64_t block_time, const Consensus::Params& params)
 {
-    return std::max<int64_t>(pindexLast->GetBlockTime() + params.nPoCPStallGrace, block_time);
+    const int64_t latest = std::max<int64_t>(pindexLast->GetBlockTime() + params.nPoCPStallGrace, block_time);
+    if (!params.IsPoCPTimeWindowActive(pindexLast->nHeight + 1) || params.nPoCPTimeWindow <= 1) return latest;
+    // The bits hold to the end of the window that `latest` falls in.
+    return PoCPWindowedTime(pindexLast, latest, params) + params.nPoCPTimeWindow - 1;
 }
 
 /** Find the parent block for one lane in the PoCP v1.1 schedule. */
@@ -199,7 +217,7 @@ unsigned int GetPoCPV11Bits(const CBlockIndex* pindexLast, int algo, int64_t blo
     const CBlockIndex* lane_parent = PoCPV11LaneParent(pindexLast, algo, params);
     assert(lane_parent != nullptr);
     const int64_t lane_time = std::max(lane_parent->GetBlockTime(),
-        block_time - params.nPoCPStallGrace);
+        PoCPWindowedTime(pindexLast, block_time, params) - params.nPoCPStallGrace);
     const int64_t time_delta = lane_time - activation->GetBlockTime();
     const int64_t lane_blocks = PoCPV11LaneBlocks(pindexLast, algo, params) + 1;
     const unsigned int initial_bits = params.nPoCPInitialBits[algo];

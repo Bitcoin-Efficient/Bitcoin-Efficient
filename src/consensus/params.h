@@ -131,6 +131,20 @@ struct Params {
      * Equal to the furthest a block time may lie in the future.
      */
     int64_t nPoCPStallGrace{2 * 60 * 60};
+    /**
+     * From nPoCPTimeWindowHeight on, the block time the schedule uses is rounded
+     * down to a multiple of this many seconds before the grace period is
+     * applied, so that nBits holds for a whole window of block times and a
+     * miner may advance nTime within it without recomputing nBits. Mainnet
+     * activates this at 979224, the block after the last one mined under the
+     * exact rule. A height of INT_MAX leaves the exact rule in force.
+     */
+    int64_t nPoCPTimeWindow{10 * 60};
+    int nPoCPTimeWindowHeight{std::numeric_limits<int>::max()};
+    bool IsPoCPTimeWindowActive(int nHeight) const
+    {
+        return IsPoCPActive(nHeight) && nHeight >= nPoCPTimeWindowHeight;
+    }
     /** Keep every lane at its initial target (regtest). */
     bool fPoCPNoRetargeting{false};
     /** Allowed PoST datastore sizes, as log2 of the entry count. */

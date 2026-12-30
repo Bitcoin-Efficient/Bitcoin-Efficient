@@ -149,6 +149,11 @@ public:
         // The PoCP v1.1 safety activation is block 979225: the fifth block
         // after the live fork block 979220.
         consensus.nPoCPV11ActivationHeight = 979225;
+        // Block 979224 is the first whose nBits holds for a ten-minute window
+        // of block times, so that mining hardware may roll nTime. Blocks up to
+        // 979223 were mined under the exact rule and are not affected.
+        consensus.nPoCPTimeWindow = consensus.nPowTargetSpacing;
+        consensus.nPoCPTimeWindowHeight = 979224;
 
         /**
          * Bitcoin Efficient's own message start, so that its nodes and
@@ -587,6 +592,8 @@ void CRegTestParams::UpdateActivationParametersFromArgs(const ArgsManager& args)
             throw std::runtime_error(strprintf("BTCE fork height %ld is out of valid range.", height));
         }
         consensus.BTCEForkHeight = static_cast<int>(height);
+        // Tests mine under the windowed schedule from the first block above the fork.
+        consensus.nPoCPTimeWindowHeight = consensus.BTCEForkHeight + 1;
     }
     if (args.IsArgSet("-pocpv11height")) {
         const int64_t height = args.GetArg("-pocpv11height", consensus.nPoCPV11ActivationHeight);
@@ -594,6 +601,13 @@ void CRegTestParams::UpdateActivationParametersFromArgs(const ArgsManager& args)
             throw std::runtime_error(strprintf("PoCP v1.1 activation height %ld is out of valid range.", height));
         }
         consensus.nPoCPV11ActivationHeight = static_cast<int>(height);
+    }
+    if (args.IsArgSet("-pocpwindowheight")) {
+        const int64_t height = args.GetArg("-pocpwindowheight", consensus.nPoCPTimeWindowHeight);
+        if (height < 0 || height > std::numeric_limits<int>::max()) {
+            throw std::runtime_error(strprintf("PoCP time window height %ld is out of valid range.", height));
+        }
+        consensus.nPoCPTimeWindowHeight = static_cast<int>(height);
     }
     if (args.GetBoolArg("-pocpretarget", false)) {
         // The difficulty arithmetic needs targets below 2^239.

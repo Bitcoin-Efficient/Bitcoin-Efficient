@@ -682,6 +682,7 @@ static RPCHelpMan getblocktemplate()
                         {RPCResult::Type::STR, "algo", "the lane this template is for"},
                         {RPCResult::Type::STR, "postbits", "compressed target a PoST block at this height would need"},
                         {RPCResult::Type::NUM_TIME, "bitsmaxtime", /* optional */ true, "latest block time for which 'bits' and 'postbits' hold; a later one makes both targets easier (absent where targets never change)"},
+                        {RPCResult::Type::NUM, "timewindow", "seconds of block time that share one 'bits': block times from a multiple of this up to the next need the same targets, so nTime may be advanced within the window (1 where every second has its own)"},
                         {RPCResult::Type::STR_HEX, "postepochseed", "hash of the block that seeds PoST datastores at this height"},
                         {RPCResult::Type::NUM, "postminsize", "log2 of the smallest allowed datastore"},
                         {RPCResult::Type::NUM, "postmaxsize", "log2 of the largest allowed datastore"},
@@ -1031,6 +1032,9 @@ static RPCHelpMan getblocktemplate()
             // Later block times need the targets to be computed again.
             pocp_info.pushKV("bitsmaxtime", GetPoCPBitsMaxTime(pindexPrev, pblock->GetBlockTime(), consensusParams));
         }
+        // Length of the window of block times that share one nBits; 1 when
+        // every second has its own. Miners may roll nTime within the window.
+        pocp_info.pushKV("timewindow", consensusParams.IsPoCPTimeWindowActive(pindexPrev->nHeight + 1) ? consensusParams.nPoCPTimeWindow : int64_t{1});
         pocp_info.pushKV("pocpv11", consensusParams.IsPoCPV11Active(pindexPrev->nHeight + 1));
         pocp_info.pushKV("posthashtype", consensusParams.IsPoCPV11Active(pindexPrev->nHeight + 1)
             ? pocp::POST_HASH_TYPE_VC

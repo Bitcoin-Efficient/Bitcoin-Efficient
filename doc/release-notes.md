@@ -1,6 +1,35 @@
 Bitcoin Efficient 1.0 release notes
 ===================================
 
+Version 1.0.11
+=============
+
+**Consensus change from block 979224: all nodes must upgrade before that block
+is found.** Blocks at or above height 979224 made by this version are refused
+by earlier versions (`bad-diffbits`), and the other way round.
+
+- Quantizes the time-based part of the PoCP target schedule to 600-second
+  windows (specification, section 7: `tb = time(B) - time(B) mod W`). From
+  block 979224, all block times in the same 600-second window give the same
+  `nBits`, where until now `nBits` changed with every 1.3 seconds of block
+  time. Mining hardware that advances `nTime` while it searches, as SHA-256
+  ASICs do, could only make a valid block with the exact time it was given;
+  now one piece of work is valid for the rest of its window. Both the v1.0
+  schedule and the lane-local v1.1 schedule use the window. Blocks up to
+  979223 are not affected. Regtest activates the window at the first block
+  above `-btceforkheight`, or at `-pocpwindowheight=<n>`.
+- `getblocktemplate` gives `pocp.timewindow`, the window in seconds (1 below
+  the window height). `pocp.bitsmaxtime` is now the last second of the
+  window.
+- The stratum server (`contrib/btce/btce-stratum.py`) gives out work with
+  the first time of the node's current window, sends new work (clean) when
+  the window changes, and logs a block candidate whose time left its work's
+  window.
+- The stratum server follows rental proxies' conventions: a difficulty
+  suggestion is answered with `mining.set_difficulty` and fresh work, a
+  resumed session is always honoured, `mining.set_extranonce` is sent after
+  subscribing, and per-share diagnostics are logged with `--verbose`.
+
 Version 1.0.10
 =============
 

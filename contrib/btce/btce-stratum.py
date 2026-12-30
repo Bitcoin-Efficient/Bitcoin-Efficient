@@ -235,7 +235,14 @@ class Work:
         self.height = template["height"]
         self.previous = template["previousblockhash"]
         self.previous_bytes = bytes.fromhex(self.previous)[::-1]
-        self.time = template["curtime"]
+        pocp = template.get("pocp") or {}
+        # Above the time-window height the node's targets hold for a whole window of
+        # block times. Work is sent with the window's first allowed time, so that a
+        # miner may advance nTime for the rest of the window without the block
+        # becoming invalid (bad-diffbits).
+        self.window = max(1, int(pocp.get("timewindow", 1)))
+        self.curtime = template["curtime"]
+        self.time = max(self.curtime - self.curtime % self.window, template.get("mintime", 0))
         self.bits = int(template["bits"], 16)
         self.target = target_from_compact(self.bits)
         self.version = template["version"] & 0xffffffff
@@ -278,6 +285,14 @@ class Work:
             # The coinbase's witness is the witness reserved value.
             coinbase = coinbase[:4] + b"\x00\x01" + coinbase[4:-4] + b"\x01\x20" + bytes(32) + coinbase[-4:]
         return header + compact_size(1 + len(self.transactions)) + coinbase + b"".join(bytes.fromhex(tx) for tx in self.transactions)
+
+    def bits_hold_at(self, block_time):
+        """Whether this work's nBits is the one a block with this time needs."""
+        return block_time // self.window == self.time // self.window if self.window > 1 else block_time == self.time
+
+    def window_passed(self, now):
+        """Whether the clock has moved into a later window than this work's."""
+        return self.window > 1 and now // self.window > self.time // self.window
 
 
 Job = collections.namedtuple("Job", "work before after difficulty target seen script created")
@@ -637,6 +652,10 @@ class Connection:
         self.server.shares.append((time.monotonic(), job.difficulty))
         self.window_shares += 1
         if value <= work.target:
+            if not work.bits_hold_at(block_time):
+                # The node is the judge, but say why it will refuse the block.
+                log("warning: the block found by {} has nTime {:+d} s from its work, outside the time window its nBits holds for; "
+                    "the node is likely to refuse it as bad-diffbits".format(self.describe(), block_time - work.time))
             await self.server.submit_block(self, work, header, coinbase, block_hash[::-1].hex())
         self.retarget(time.monotonic())
         return True
@@ -692,16 +711,23 @@ class Server:
         return self.scripts[address]
 
     async def update(self, force=False):
-        """Fetch new work if the chain's tip has changed, if the work is old, or if asked to."""
+        """Fetch new work if the chain's tip has changed, if the work is old, if the clock has
+        entered a new time window, or if asked to."""
         async with self.update_lock:
             tip = await self.call("getbestblockhash")
             now = time.monotonic()
-            if not (force or self.work is None or tip != self.work.previous or now - self.work_time >= self.args.refresh):
+            # The node's clock, as far as the last template tells: mock times in tests
+            # need not agree with this machine's.
+            new_window = self.work is not None and self.work.window_passed(self.work.curtime + int(now - self.work_time))
+            if not (force or self.work is None or tip != self.work.previous or new_window or now - self.work_time >= self.args.refresh):
                 return
             work = Work(await self.call("getblocktemplate", {"rules": ["segwit"]}))
-            clean = self.work is None or work.previous != self.work.previous
+            new_tip = self.work is None or work.previous != self.work.previous
+            # Work of an earlier time window keeps its own, now older, nBits. Miners drop
+            # it so that their nTime does not roll out of the window it is valid in.
+            clean = new_tip or (self.work is not None and work.time // work.window != self.work.time // self.work.window)
             self.work, self.work_time = work, now
-            if clean:
+            if new_tip:
                 # Work for the previous tip can no longer become a block.
                 self.jobs.clear()
                 log("work for block {}: difficulty {:.6g}, {} transactions, {} miners".format(
