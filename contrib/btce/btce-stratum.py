@@ -553,16 +553,19 @@ class Connection:
                 result["subscribe-extranonce"] = True
                 self.subscribe_extranonce = True
             elif extension == "minimum-difficulty":
+                # BIP 310: the extension needs a value; without one it is not configured.
                 requested = options.get("minimum-difficulty.value")
-                if requested is not None:
-                    difficulty = float(requested)
-                    if not (difficulty > 0 and math.isfinite(difficulty)):
-                        raise ValueError
-                    self.fixed_difficulty = True
-                    self.difficulty = min(
-                        self.server.args.max_difficulty,
-                        max(self.server.args.min_difficulty, difficulty),
-                    )
+                if requested is None:
+                    result["minimum-difficulty"] = False
+                    continue
+                difficulty = float(requested)
+                if not (difficulty > 0 and math.isfinite(difficulty)):
+                    raise ValueError
+                self.fixed_difficulty = True
+                self.difficulty = min(
+                    self.server.args.max_difficulty,
+                    max(self.server.args.min_difficulty, difficulty),
+                )
                 result["minimum-difficulty"] = True
             elif isinstance(extension, str):
                 result[extension] = False
@@ -597,16 +600,6 @@ class Connection:
         # address and carries the extranonce it was sent with.
         job = self.server.jobs.get(job_id) if isinstance(job_id, str) else None
         current = self.server.work
-        if job is None and current is not None:
-            # MRR and other rental proxies reconnect frequently and may submit a job
-            # identifier after the server's local job map has been replaced. In that
-            # case, rebuild only the share from the current template and this
-            # connection's extranonce instead of refusing the share as a stale job.
-            before, after = current.coinbase_parts(self.payout_script, self.server.tag)
-            difficulty = self.effective_difficulty()
-            job = Job(current, before + self.extranonce1, after, difficulty,
-                      max(share_target(difficulty), current.target),
-                      set(), self.payout_script, time.monotonic())
         if job is None or current is None or job.script != self.payout_script:
             raise Reject(ERROR_STALE, "Job not found")
         if not (HEX_EXTRANONCE2.fullmatch(extranonce2) and HEX_8.fullmatch(time_hex) and HEX_8.fullmatch(nonce_hex)):

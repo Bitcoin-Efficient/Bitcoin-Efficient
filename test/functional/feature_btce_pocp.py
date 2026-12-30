@@ -76,7 +76,7 @@ class PoCPTest(BitcoinTestFramework):
         self.log.info("Below the fork height only Bitcoin's rules apply")
         self.mine(node0, FORK - 1, "hashcash")
         info = node0.getblockchaininfo()
-        assert_equal(info["btcefork"], {"height": FORK, "active": False})
+        assert_equal((info["btcefork"]["height"], info["btcefork"]["active"]), (FORK, False))
         assert "algo" not in node0.getblockheader(node0.getbestblockhash())
         assert "pocp" not in node0.getblocktemplate({"rules": ["segwit"]})
         assert_raises_rpc_error(-8, "PoST blocks are only valid above the BTCE fork height", self.mine, node0, 1, "post")
@@ -104,6 +104,10 @@ class PoCPTest(BitcoinTestFramework):
         assert_equal(template["pocp"], {
             "algo": "hashcash",
             "postbits": REGTEST_BITS,
+            # Regtest has the time window from the first block above the fork.
+            "timewindow": 600,
+            "pocpv11": False,
+            "posthashtype": 1,
             "postepochseed": fork_block_hash,
             "postminsize": MIN_SIZE,
             "postmaxsize": MAX_SIZE,

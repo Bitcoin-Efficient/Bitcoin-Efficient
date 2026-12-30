@@ -136,10 +136,16 @@ class PoCPDifficultyTest(BitcoinTestFramework):
         assert_equal(template["pocp"]["bitsmaxtime"], template["curtime"] - template["curtime"] % WINDOW + WINDOW - 1)
         assert pocp.target_from_compact(int(template["bits"], 16)) > initial_target
         assert pocp.target_from_compact(int(template["pocp"]["postbits"], 16)) > initial_target
-        # Four days after the grace period, the target has doubled four times.
+        # Four days after the grace period, the target has doubled four times,
+        # less the part of the window the block's time is into: the schedule
+        # sees the start of the window.
         self.mine("post", advance=4 * DAY - 600)
         assert_equal(self.times[-1], self.fork_time + GRACE + 4 * DAY)
-        assert_equal(self.targets["post"], [pocp.target_from_compact(pocp.compact_from_target(initial_target << 4))])
+        into_window = self.times[-1] % WINDOW
+        assert 0 < into_window < WINDOW
+        expected = pocp.pocp_bits(INITIAL_BITS, LIMIT, 4 * DAY - into_window, 0, LANE_SPACING, HALF_LIFE)
+        assert_equal(self.targets["post"], [pocp.target_from_compact(expected)])
+        assert initial_target << 3 < self.targets["post"][0] < initial_target << 4
         assert_equal(self.expected_bits("hashcash", self.now), self.expected_bits("hashcash", self.now + GRACE))
 
         self.log.info("The stalled block carries its time forward")

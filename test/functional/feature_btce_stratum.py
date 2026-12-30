@@ -514,6 +514,8 @@ class StratumTest(BitcoinTestFramework):
                      {"version-rolling": True, "version-rolling.mask": "1fffe000", "subscribe-extranonce": True})
         subscribed = narrow.request("mining.subscribe", "braiins/hashpower")
         assert_equal(subscribed[1], None)
+        # The extranonce notification follows the answer the miner is waiting for.
+        narrow.listen(0.5)
         assert_equal(narrow.extranonce1.hex(), subscribed[0][1])
         narrow.close()
         mrr = Miner(port)
@@ -718,6 +720,10 @@ class StratumTest(BitcoinTestFramework):
         self.log.info("The server stops when asked to")
         process = self.servers[0][0]
         process.terminate()
+        if sys.platform == "win32":
+            # TerminateProcess gives the server no chance to stop in order.
+            process.wait(timeout=30)
+            return
         assert_equal(process.wait(timeout=30), 0)
         assert "stopped; " in self.server_log()
         try:
