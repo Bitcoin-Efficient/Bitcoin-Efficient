@@ -1,6 +1,23 @@
 Bitcoin Efficient 1.0 release notes
 ===================================
 
+Version 1.0.12
+==============
+
+- Removes inherited upstream reviewer metadata.
+- Adds signed GitHub artifact attestations to release builds. For every file
+  attached to a release, the publish workflow records SLSA provenance and
+  lets users verify a download with
+  `gh attestation verify <file> --repo Bitcoin-Efficient/Bitcoin-Efficient`.
+- Fixes release publishing for workflow runs that intentionally build only
+  Linux/Windows or only macOS. Partial platform selection no longer skips
+  checksum and attestation publishing.
+- Adds Dependabot and strengthened Renovate configuration for daily GitHub
+  Actions dependency checks, immediate vulnerability alerts, a dependency
+  dashboard, and security labels.
+- Adds a scheduled and pull-request-triggered grep security scan for common
+  private-key and credential formats.
+
 Version 1.0.11
 =============
 

@@ -138,7 +138,7 @@ attestations; they are listed at
 A user checks a download with the GitHub CLI:
 
 ```
-gh attestation verify bitcoin-efficient-1.0.11-win64-setup.exe --repo Bitcoin-Efficient/Bitcoin-Efficient
+gh attestation verify bitcoin-efficient-1.0.12-win64-setup.exe --repo Bitcoin-Efficient/Bitcoin-Efficient
 ```
 
 This succeeds only if the file is byte for byte one that `release.yml` in
